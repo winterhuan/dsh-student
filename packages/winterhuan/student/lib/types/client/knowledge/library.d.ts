@@ -1,6 +1,6 @@
 import type { PropsLocale, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots';
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client';
-import type { KnowledgeBook } from '../../knowledge/schema.ts';
+import type { KnowledgeBook, KnowledgeLessonSelection } from '../../knowledge/schema.ts';
 import type { StudentSessionId } from '../../types.ts';
 import { type KnowledgeResource } from '../resource.ts';
 import { NS, type Translate } from './copy.ts';
@@ -11,6 +11,7 @@ interface ReadProps {
     t: Translate;
     refresh: number;
     retry: () => void;
+    startLesson?: ((sessionId: StudentSessionId, selection: KnowledgeLessonSelection, requestId: string) => Promise<void>) | undefined;
 }
 /** Remove only importer metadata; retain later subheadings and all source text. */
 export declare function readingText(markdown: string, first: boolean): {
@@ -21,7 +22,7 @@ export declare function readingText(markdown: string, first: boolean): {
 export declare function KnowledgeContent(props: ReadProps & {
     books: KnowledgeBook[];
 }): import("react/jsx-runtime").JSX.Element;
-type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'>;
-export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot }: Props): import("react/jsx-runtime").JSX.Element;
+type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson'>;
+export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson }: Props): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=library.d.ts.map

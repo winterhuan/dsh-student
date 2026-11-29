@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { KnowledgeBook } from '../src/knowledge/schema.ts'
@@ -18,14 +18,14 @@ const books: KnowledgeBook[] = ['Chinese', 'Math'].map((title, n) => ({
     concepts: [{ id: 'one', name: `${title} concept`, definition: `${title} definition`, example: 'Example', foundation: 'Foundation', sources: [{ lessonId: 'first', pageId: 'page2' }], related: [] }],
   },
 }))
-function fixture() {
+function fixture(startLesson?: (sessionId: import('../src/types.ts').StudentSessionId, selection: import('../src/knowledge/schema.ts').KnowledgeLessonSelection, requestId: string) => Promise<void>) {
   const retry = vi.fn()
   const useResource = vi.fn((address: string): ResourceSnapshot<KnowledgeResource> => {
     const request = JSON.parse(new URL(address).searchParams.get('query')!)
     if (request.kind === 'image') return { status: 'live', value: { kind: 'image', data: 'AA==', mediaType: 'image/png' }, failure: undefined }
     return { status: 'live', value: { kind: 'page', markdown: `# Page\n\nText from ${request.bookId} ${request.pageId}\n\n## 原页注音\n\nPronunciation`, page: { id: request.pageId } as never }, failure: undefined }
   })
-  const props = { sessionId: SessionId('library-test'), books, useResource, t: (key: keyof typeof en) => en[key], refresh: 0, retry }
+  const props = { sessionId: SessionId('library-test'), books, useResource, startLesson, t: (key: keyof typeof en) => en[key], refresh: 0, retry }
   const view = render(<KnowledgeContent {...props} />)
   return { ...view, props, useResource, retry }
 }
@@ -79,4 +79,35 @@ it('preserves text and subheadings while folding only importer pronunciation met
   expect(readingText('# First\n\nBody\n\n## 原页注音\n\nNotes\n---\n\n印刷页码：1', true)).toEqual({ text: 'Body\n', annotation: '\n## 原页注音\n\nNotes' })
   expect(readingText('# A new poem\n\nPoem', false).text).toContain('## A new poem')
   expect(readingText('# Lesson（续）\n\nRest', false).text).toBe('Rest')
+})
+
+
+it('starts the searched lesson with its exact source identity and reuses the request on retry', async () => {
+  const start = vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValue(undefined)
+  fixture(start)
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Math concept' } })
+  fireEvent.click(within(screen.getByRole('region', { name: en.searchResults })).getByRole('button', { name: /Math · Math concept/ }))
+  fireEvent.click(screen.getByRole('button', { name: en.startLesson }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Connection lost')
+  fireEvent.click(screen.getByRole('button', { name: en.startLesson }))
+  await waitFor(() => expect(start).toHaveBeenCalledTimes(2))
+  expect(start.mock.calls[0]).toEqual([SessionId('library-test'), { bookId: 'book1', lessonId: 'first', indexSha256: 'a'.repeat(64) }, expect.any(String)])
+  expect(start.mock.calls[1]).toEqual(start.mock.calls[0])
+})
+
+it('blocks duplicate in-flight starts and unconfirmed pages', async () => {
+  let finish!: () => void
+  const start = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
+  const { rerender, props } = fixture(start)
+  fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
+  fireEvent.click(screen.getByRole('button', { name: en.startLesson }))
+  fireEvent.click(screen.getByRole('button', { name: en.starting }))
+  expect(start).toHaveBeenCalledTimes(1)
+  finish()
+  await waitFor(() => expect(screen.getByRole('button', { name: en.startLesson }).hasAttribute('disabled')).toBe(false))
+  const pending = structuredClone(books)
+  pending[0]!.pages[0]!.status = 'review'
+  rerender(<KnowledgeContent {...props} books={pending} />)
+  expect(screen.getByRole('button', { name: en.startLesson }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByText(en.proofreadFirst)).toBeTruthy()
 })

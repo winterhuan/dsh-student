@@ -104,7 +104,7 @@ export function MapView({ study, curriculum, subject, selectedConceptId, setSele
               <button type="button" className={`student-mindmap-concept student-level-${item.level}`} aria-pressed={selectedConceptId === item.id} onClick={() => setSelectedConceptId(item.id)}>
                 <span className={`student-dot student-level-${item.level}`} />{item.name}{item.association === 'missing' ? ` · ${t('needsAssociation')}` : item.association === 'partial' ? ` · ${t('partialKnowledge')}` : ''}
               </button>
-              {selectedConceptId === item.id && <ConceptDetail curriculum={curriculum} concept={item} selectedObjectiveId={selectedObjectiveId} chooseGoal={chooseGoal} setSelectedConceptId={setSelectedConceptId} t={t} />}
+              {selectedConceptId === item.id && <ConceptDetail disabled={disabled || running} curriculum={curriculum} concept={item} selectedObjectiveId={selectedObjectiveId} chooseGoal={chooseGoal} setSelectedConceptId={setSelectedConceptId} t={t} />}
             </li>)}
           </ul>}
         </details>
@@ -121,7 +121,7 @@ export function MapView({ study, curriculum, subject, selectedConceptId, setSele
       </details>)}
       {study.relations.map(item => <p key={item.id}>{study.concepts.find(concept => concept.id === item.fromId)?.name ?? item.fromId} · {t(item.kind)} · {study.concepts.find(concept => concept.id === item.toId)?.name ?? item.toId}: {item.explanation} · {t('source')}: {item.source}</p>)}
       {study.objectives.map(item => <div key={item.id}><p>{item.title} · {t(item.method)}: {item.goal}</p>
-        <button type="button" aria-pressed={selectedObjectiveId === item.id} onClick={() => chooseGoal({ id: item.id, subject })}>{t('chooseGoal')} · {item.title}</button>
+        <button type="button" disabled={disabled || running} aria-pressed={selectedObjectiveId === item.id} onClick={() => chooseGoal({ id: item.id, subject })}>{t('chooseGoal')} · {item.title}</button>
       </div>)}
       <button type="button" disabled={disabled || running} onClick={organize}>{t('organizeConcepts')}</button>
     </section>}
@@ -176,9 +176,10 @@ export function MapView({ study, curriculum, subject, selectedConceptId, setSele
   </>
 }
 
-function ConceptDetail({ curriculum, concept, selectedObjectiveId, chooseGoal, setSelectedConceptId, t }: {
+function ConceptDetail({ curriculum, concept, disabled, selectedObjectiveId, chooseGoal, setSelectedConceptId, t }: {
   curriculum: Curriculum
   concept: Concept
+  disabled: boolean
   selectedObjectiveId: string
   chooseGoal: (goal: { id: string; subject: Subject }) => void
   setSelectedConceptId: (id: string) => void
@@ -200,7 +201,7 @@ function ConceptDetail({ curriculum, concept, selectedObjectiveId, chooseGoal, s
       {item.capabilityIds?.length ? <p className="student-muted">{t('capabilityProgressTitle')}: {item.capabilityTitles?.join(' · ')}</p> : null}
       <p className="student-muted">{item.goal}</p>
       {item.reasons.length > 0 && item.level !== 'untouched' && <p className="student-muted">{reasonText(item.reasons, t)}</p>}
-      {curriculum.scope.current && <button type="button" aria-pressed={selectedObjectiveId === item.id} onClick={() => chooseGoal(item)}>{t('chooseGoal')} · {item.title}</button>}
+      {curriculum.scope.current && <button type="button" disabled={disabled} aria-pressed={selectedObjectiveId === item.id} onClick={() => chooseGoal(item)}>{t('chooseGoal')} · {item.title}</button>}
     </div>)}
     {relations.length > 0 && <div className="student-map-links">
       <p className="student-muted">{t('relationsLabel')}</p>

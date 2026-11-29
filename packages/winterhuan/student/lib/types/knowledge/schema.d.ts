@@ -1,6 +1,14 @@
 /** Source-bound navigation metadata; it never grants learner mastery. */
 import { z } from 'zod';
 import { type Textbook, type TextbookPage } from '../textbooks/schema.ts';
+/** Explicit lesson choice; the Host checks this index revision before admitting teaching. */
+export declare const knowledgeLessonSelectionSchema: z.ZodObject<{
+    bookId: z.ZodString;
+    lessonId: z.ZodString;
+    indexSha256: z.ZodString;
+}, z.core.$strict>;
+/** A source selection carries no school confirmation or learner evidence. */
+export type KnowledgeLessonSelection = z.infer<typeof knowledgeLessonSelectionSchema>;
 export declare const knowledgeIndexSchema: z.ZodObject<{
     format: z.ZodLiteral<1>;
     bookId: z.ZodString;

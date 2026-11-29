@@ -1,5 +1,6 @@
 /** Typed application-owned manual saves share official validation and current-version CAS. */
 import { z } from 'zod'
+import { randomUUID } from 'node:crypto'
 import type { FsVersion } from '@deepseek-ai/dsh-fs'
 import type { Command } from '../schema.ts'
 import { updateStudy } from '../learning/update/index.ts'
@@ -7,7 +8,7 @@ import { canonical } from '../learning/shared.ts'
 import { projectWorkspace } from './projection.ts'
 import { readWorkspace, type StudyFiles, type WorkspaceRead } from './read.ts'
 import { validateStudyFiles } from './validation.ts'
-import type { TermId, TermSettings, Assessment, WorksheetId, ResponseId, AnswerDate, LearnerResponse } from './schema.ts'
+import type { TermId, TermSettings, Assessment, WorksheetId, ResponseId, AnswerDate, LearnerResponse, BlockId } from './schema.ts'
 import { retainObservedBackups } from './recovery.ts'
 
 /** Existing handler families retain settings business ownership. */
@@ -23,12 +24,17 @@ export interface ManualWorksheetIntent {
   answerDate?: Exclude<AnswerDate, { kind: 'instant' }>
   responseUpdates?: { responseId: ResponseId; assistance?: LearnerResponse['assistance']; answerDate?: Exclude<AnswerDate, { kind: 'instant' }>; userConfirmation: string }[]
 }
+/** Pause and finish preserve evidence; continue resumes an unplanned paused block without ending its round. */
+export interface ManualDailyIntent {
+  kind: 'daily-control'; action: 'pause' | 'stop' | 'continue'
+  owner: { kind: 'plan'; day: string } | { kind: 'block'; id: BlockId }
+}
 /** Manual request captures term identity, actual observed versions and edited-field values. */
 export interface ManualSaveRequest {
   termId: TermId
   expectedVersions: { path: string; version: FsVersion }[]
   baseline: ManualBaseline
-  intent: ManualSettingsIntent | ManualWorksheetIntent
+  intent: ManualSettingsIntent | ManualWorksheetIntent | ManualDailyIntent
 }
 /** Outcomes keep current edited values available for retained-draft conflicts. */
 export interface ManualSaveResult { status: 'saved' | 'unchanged' | 'conflict' | 'invalid' | 'old-term' | 'unknown'; current: Record<string, import('../types.ts').StudentJsonValue>; read: WorkspaceRead; reason?: string }
@@ -46,6 +52,15 @@ export function manualFields(read: WorkspaceRead, intent: ManualSaveRequest['int
 function editedFields(read: WorkspaceRead, intent: ManualSaveRequest['intent']): ManualBaseline {
   const workspace = read.workspace
   if (!workspace) return {}
+  if (intent.kind === 'daily-control') {
+    const owner = intent.owner
+    if (owner.kind === 'block') {
+      const block = workspace.blocks.find(block => block.id === owner.id)
+      return { endedAt: block?.endedAt ?? null, pausedAt: block?.pausedAt ?? null }
+    }
+    const plan = workspace.plans?.find(plan => plan.day === owner.day)
+    return { state: plan?.state ?? null, revision: plan?.revision ?? null, tasks: plan?.tasks.map(({ id, state }) => ({ id, state })) ?? [] }
+  }
   if (intent.kind === 'worksheet-assessments') {
     const sheet = workspace.worksheets.find(sheet => sheet.id === intent.worksheetId)
     return Object.fromEntries([
@@ -82,7 +97,8 @@ export async function saveManual(fs: StudyFiles, request: ManualSaveRequest, now
   const backupIssues = read.backupIssues ?? []
   read.backupIssues = backupIssues
   const current = manualFields(read, request.intent)
-  const path = request.intent.kind === 'settings' ? '.study/settings.json' : `.study/worksheets/${request.intent.worksheetId}.json`
+  const intent = request.intent
+  const path = intent.kind === 'settings' ? '.study/settings.json' : intent.kind === 'worksheet-assessments' ? `.study/worksheets/${intent.worksheetId}.json` : intent.owner.kind === 'plan' ? `.study/plans/${intent.owner.day}.json` : `.study/blocks/${intent.owner.id}.json`
   if (!read.workspace || read.issues.some(issue => issue.path === path || path.startsWith(`${issue.path}/`) || issue.path === '.study/settings.json') || !fs.write) return { status: 'invalid', current, read }
   if (read.workspace.settings.termId !== request.termId) return { status: 'old-term', current, read }
   if (!request.expectedVersions.some(entry => entry.path === path) || canonical(current) !== canonical(request.baseline)) return { status: 'conflict', current, read }
@@ -106,6 +122,32 @@ export async function saveManual(fs: StudyFiles, request: ManualSaveRequest, now
       ...(updated.interests ? { interests: updated.interests } : {}), ...(updated.openmaic ? { openmaic: updated.openmaic } : {}) }
     if (!updated.openmaic) delete settings.openmaic
     next = settings
+  } else if (request.intent.kind === 'daily-control') {
+    if (next.kind === 'daily-plan') {
+      if (request.intent.action === 'continue') return { status: 'invalid', current, read }
+      const taskIds: string[] = []
+      for (const task of next.tasks) {
+        if (task.state === 'active' || request.intent.action === 'stop' && task.state === 'ready') {
+          task.state = task.state === 'active' ? 'paused' : 'deferred'
+          taskIds.push(task.id)
+        }
+      }
+      if (next.state !== 'completed') next.state = request.intent.action === 'pause' ? 'paused' : 'stopped'
+      if (canonical(next) === canonical(observed.file)) return { status: 'unchanged', current, read }
+      next.revision++
+      next.updatedAt = now
+      next.choices.push({ id: randomUUID(), at: now, revision: next.revision, action: request.intent.action, reason: request.intent.action === 'pause' ? 'Learner paused the activity.' : 'Learner finished for today.', taskIds, replacedTaskIds: [] })
+    } else if (next.kind === 'block') {
+      const blockId = next.id
+      if (next.plan || read.workspace.plans?.some(plan => plan.tasks.some(task => task.activity?.blockId === blockId))) return { status: 'invalid', current, read }
+      if (next.endedAt !== undefined) return { status: request.intent.action === 'stop' ? 'unchanged' : 'invalid', current, read }
+      if (request.intent.action === 'pause') next.pausedAt ??= now
+      else {
+        delete next.pausedAt
+        if (request.intent.action === 'stop') next.endedAt = now
+      }
+      if (canonical(next) === canonical(observed.file)) return { status: 'unchanged', current, read }
+    } else return { status: 'invalid', current, read }
   } else {
     if (next.kind !== 'worksheet') return { status: 'invalid', current, read }
     if (request.intent.answerDate) next.answerDate = request.intent.answerDate

@@ -13,10 +13,10 @@ type Study = NonNullable<Dashboard['study']>
 type Act = (command: Command, withTutor?: boolean, prompt?: string) => Promise<void>
 
 /** The active activity keeps one question, its original answer and the next permitted action. */
-export function TodayView({ nextAction, legalActions, onAction, learnerId, termId, classroomBindingId, onContinue, study, openParent, disabled, pending, running, act, tutor, t, lessons, generationProgress = {}, onQuery, onRevise, onOpenClassroom, onHome, onPause, onStop, draftScope, legacyDraftScope, useStore, actions }: DraftProps & {
+export function TodayView({ nextAction, legalActions, onAction, learnerId, termId, classroomBindingId, onContinue, study, openParent, disabled, controlsDisabled, pending, running, act, tutor, t, lessons, generationProgress = {}, onQuery, onRevise, onOpenClassroom, onHome, onPause, onStop, draftScope, legacyDraftScope, useStore, actions }: DraftProps & {
   learnerId: string | undefined; termId: string | undefined; classroomBindingId: string | undefined
   nextAction: LearningNextAction | null; legalActions: string[]; onAction: (action: string) => void; onContinue: () => void
-  draftScope?: string; legacyDraftScope?: string | undefined; study: Study; openParent: () => void; disabled: boolean; pending: boolean; running: boolean
+  draftScope?: string; legacyDraftScope?: string | undefined; study: Study; openParent: () => void; disabled: boolean; controlsDisabled: boolean; pending: boolean; running: boolean
   act: Act; tutor: (text: string, currentBlock?: boolean) => Promise<void>; t: Translate
   generationProgress?: Record<string, import('../openmaic/playback.ts').LessonGenerationStatus>
   onRevise: (lessonId: string) => void
@@ -53,7 +53,7 @@ export function TodayView({ nextAction, legalActions, onAction, learnerId, termI
     {task && !waitingCourse && <section className="student-focus"><Task useStore={useStore} actions={actions} draftScope={draftScope} legacyDraftScope={legacyDraftScope} key={`${task.sessionId}:${task.id}`} study={study} goalTitle={nextAction?.title ?? goalTitle(study, task.objectiveId)} goalText={undefined} disabled={blocked || nextAction?.kind === 'hold'} t={t} act={act} tutor={tutor} /></section>}
     {(running || pending) && <p role="status">{t('tutorWorking')}</p>}
     <p className="student-muted">{t('chatHelp')}</p>
-    <div className={css.practiceActions}><button type="button" disabled={disabled} onClick={onPause}>{t('pauseLearning')}</button><button type="button" disabled={disabled} onClick={onStop}>{t('finishToday')}</button><button type="button" onClick={onHome}>{t('changeContent')}</button></div>
+    <div className={css.practiceActions}><button type="button" disabled={controlsDisabled} onClick={onPause}>{t('pauseLearning')}</button><button type="button" disabled={controlsDisabled} onClick={onStop}>{t('finishToday')}</button><button type="button" onClick={onHome}>{t('changeContent')}</button></div>
   </>
 }
 

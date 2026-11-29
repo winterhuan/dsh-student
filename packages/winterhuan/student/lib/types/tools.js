@@ -4,6 +4,7 @@ import { readStudentWorkspace } from "./transport.js";
 import { queryWorkspace } from "./learning/queries.js";
 import { applicationStudyFiles } from "./files/application.js";
 import { TextbookStore } from "./textbooks/store.js";
+import { readKnowledge, selectedKnowledgeLesson } from "./knowledge/read.js";
 function boundedRead(result, paths) {
     const versions = result.versions.filter(file => paths.includes(file.path));
     return { ...result, versions: versions.slice(0, 20), omittedVersions: result.versions.length - Math.min(versions.length, 20), issues: result.issues?.slice(0, 20).map(issue => ({ path: issue.path.slice(0, 240), field: issue.field.slice(0, 240), rule: issue.rule.slice(0, 80), correction: issue.correction.slice(0, 500) })), omittedIssues: Math.max(0, (result.issues?.length ?? 0) - 20) };
@@ -17,6 +18,7 @@ export function registerStudyTools(context) {
             kind: { type: 'string', enum: ['status', 'daily-plan', 'capability-progress', 'capabilities', 'families', 'knowledge-sources', 'legacy-references', 'learning-context', 'files', 'settings', 'summary', 'materials', 'mistakes', 'due', 'pending', 'attempts', 'sessions', 'progress', 'concepts', 'objectives', 'relations', 'worksheets', 'paper-results', 'curriculum', 'weak', 'elements', 'exercises', 'diagnose', 'review-sheet'], description: 'daily-plan returns the deterministic preview, saved arrangement, legal continuation and actual summary; capability-progress returns the shared capability/range evidence projection. status (default) returns validated status and learning context; capabilities and families page source-backed goals and canonical mothers (optional subject/id); knowledge-sources returns official curriculum sources and coverage limits; legacy-references pages pending old-ID routes and never grants mastery; learning-context returns current block/question, saved responses, pending assessment, selected scope, target facts/method and at most three seeds; files pages official file identities and paths; settings returns term setup; materials pages registered sources and lists available knowledge maps and default textbook indexes for the current profile; summary returns seven Shanghai calendar days; collections page 20 records with offset. curriculum needs subject (grade and term browse another map); elements needs subject and returns question-writing elements, exercises and the hint ladder; exercises pages shipped and workspace exercises (optional subject, unit or id/objectiveId); diagnose returns check-in plans (grade, term or unit narrow the scope); review-sheet needs subject; weak lists weak points.' },
             offset: { type: 'integer', description: 'Zero-based collection offset; defaults to 0.' },
             id: { type: 'string', description: 'Optional exact record ID (or objectiveId for kind=exercises) for materials, mistakes, attempts, sessions, concepts, objectives, exercises or worksheets.' },
+            lessonId: { type: 'string', description: 'With kind=materials and id=imported book ID, return one reviewed lesson and its exact source paths. Reuse the reading selection from the latest panel intent.' },
             subject: { type: 'string', enum: ['chinese', 'math', 'english'], description: 'Optional subject filter for subject-owned records; required for kind=curriculum and kind=elements.' },
             unit: { type: 'string', description: 'Optional map unit filter for kind=elements and kind=exercises; for kind=diagnose with grade/term, narrow the cross-grade plan to one unit.' },
             grade: { type: 'integer', description: 'Optional grade (1 or 2) to browse another map (kind=curriculum) or build a cross-grade check-in plan (kind=diagnose); defaults to the learner profile.' },
@@ -39,6 +41,15 @@ export function registerStudyTools(context) {
                 const book = args.id && books[0];
                 const pages = book ? (await store.pages(book.id)).filter(page => !page.excluded) : undefined;
                 result.data = { ...(result.data ? z.record(z.string(), z.unknown()).parse(result.data) : {}), importedTextbooks: { total: pages?.length ?? books.length, items: pages ? pages.slice(offset, offset + 20).map(page => ({ id: page.id, position: page.position, printedPage: page.printedPage, status: page.status, original: page.original, markdown: page.content?.path, hasCandidate: !!page.candidate })) : books.slice(offset, offset + 20).map(book => ({ ...book, path: `.study/textbooks/${book.id}/book.json` })), nextOffset: offset + 20 < (pages?.length ?? books.length) ? offset + 20 : null, guide: 'Use materials with id=book ID to list page Markdown paths. Read confirmed pages before tutoring. review/failed content is unverified. Importing a book does not confirm school edition, curriculum alignment or learner mastery.' } };
+                if (args.lessonId) {
+                    if (!args.id)
+                        throw new Error('Use the imported book id with lessonId.');
+                    const catalog = await readKnowledge(exec.agent.session.header.cwd, applicationStudyFiles(exec), { kind: 'catalog' }, exec.signal);
+                    const book = catalog.kind === 'catalog' ? catalog.books.find(book => book.book.id === args.id) : undefined;
+                    const reading = source.inputs.at(-1)?.intention?.reading;
+                    const selected = selectedKnowledgeLesson(book ? [book] : [], { bookId: args.id, lessonId: args.lessonId, indexSha256: reading?.bookId === args.id && reading.lessonId === args.lessonId ? reading.indexSha256 : book?.index?.review.candidateSha256 ?? '' });
+                    result.data = { ...z.record(z.string(), z.unknown()).parse(result.data), selectedLesson: { ...selected, pages: selected.pages.map(page => ({ ...page, original: pages?.find(item => item.id === page.id)?.original })) } };
+                }
             }
             if (args.kind === 'files') {
                 const matching = read.files.filter(file => args.id === undefined || (file.file && 'id' in file.file && file.file.id === args.id));
@@ -52,7 +63,7 @@ export function registerStudyTools(context) {
                 const data = z.record(z.string(), z.unknown()).parse(result.data);
                 if (data.curriculum !== null) {
                     const curriculum = z.record(z.string(), z.unknown()).parse(data.curriculum);
-                    result.data = { curriculum: { ...Object.fromEntries(['id', 'subject', 'grade', 'term', 'title', 'scope', 'units'].filter(key => key in curriculum).map(key => [key, curriculum[key]])), more: 'Use elements with a subject and goal ID for facts/methods, or read the matching installed knowledge/curriculum JSON for the full map.' } };
+                    result.data = { curriculum: { ...Object.fromEntries(['id', 'subject', 'grade', 'term', 'title', 'basis', 'scope', 'units'].filter(key => key in curriculum).map(key => [key, curriculum[key]])), more: 'Use elements with a subject and goal ID for facts/methods, or read the matching installed knowledge/curriculum JSON for the full map.' } };
                 }
             }
             const context = args.kind === 'learning-context' ? result : args.kind === undefined || args.kind === 'status' ? boundedRead(queryWorkspace(read, { kind: 'learning-context', ...(args.subject ? { subject: args.subject } : {}) }, now), paths) : undefined;

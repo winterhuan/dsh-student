@@ -19,7 +19,7 @@ Images and text are fetched separately at exact revisions; the book catalog cont
 
 ## Jev integration
 
-The repeatable project review tools live in `/Users/winter/workspace/phone/scripts/textbooks/`: `index-knowledge.mjs` reuses the existing request cache, mutex and cumulative cost ledger in `jev.mjs`. That directory's `README.md` documents commands and maintenance. The browser does not generate indices, and server credentials never enter the client.
+The repeatable project review tools live in `/Users/winter/dsh-creative/phone/scripts/textbooks/`: `index-knowledge.mjs` reuses the existing request cache, mutex and cumulative cost ledger in `jev.mjs`. That directory's `README.md` documents commands and maintenance. The browser does not generate indices, and server credentials never enter the client.
 
 The Agent submits candidates; Jev judges titles, page membership, units and concept evidence. Code computes directory ranges, validates relationships, preserves reading order and decides whether to publish. Every judgment must reach 0.7, and source content and the destination revision must remain unchanged before a write. Failed reviews retain reports; revised candidates are reviewed again without manual item-by-item approval. New uploads do not yet trigger this project script automatically.
 

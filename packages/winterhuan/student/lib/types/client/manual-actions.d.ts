@@ -1,7 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { Dashboard } from '../dashboard.ts';
 import type { Command } from '../schema.ts';
-import type { ManualSaveRequest } from '../files/manual.ts';
+import type { ManualSaveRequest, ManualDailyIntent } from '../files/manual.ts';
 import type { StudentJsonValue, StudentManualReply, StudentSessionId, StudentSubmissionRequest } from '../types.ts';
 import type { Translate } from './locales.ts';
 /**
@@ -13,7 +13,8 @@ export declare function createStudentManualActions(remote: Pick<Context['remote'
     saveSettings: (sessionId: StudentSessionId, command: Command, data: Dashboard, termId: string, original: string | undefined, t: Translate) => Promise<Dashboard & {
         manual?: StudentManualReply;
     }>;
-    saveWorksheet: (sessionId: StudentSessionId, intent: ManualSaveRequest["intent"], baseline: Record<string, StudentJsonValue>, termId: string, t: Translate) => Promise<StudentManualReply>;
+    saveWorksheet: (sessionId: StudentSessionId, intent: ManualSaveRequest["intent"], baseline: Record<string, StudentJsonValue> | undefined, termId: string, t: Translate) => Promise<StudentManualReply>;
+    saveDaily: (sessionId: StudentSessionId, intent: ManualDailyIntent, termId: string, t: Translate) => Promise<StudentManualReply>;
     inspectSubmission: (sessionId: StudentSessionId, request: StudentSubmissionRequest) => Promise<import("../types.ts").StudentSubmissionInspection>;
 };
 export type StudentManualActions = ReturnType<typeof createStudentManualActions>;

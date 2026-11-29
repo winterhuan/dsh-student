@@ -288,12 +288,12 @@ export function queryStudy(state, kind, offset, options = {}, now = Date.now()) 
     const availableSources = kind === 'materials' ? (subject ? [subject] : ['chinese', 'math', 'english']).map(selectedSubject => {
         const map = curriculumFor(state.profile, selectedSubject);
         const defaultTextbook = state.profile.grade === 2 && state.profile.term === 'first' && selectedSubject !== 'english'
-            ? { title: selectedSubject === 'chinese' ? '人教版语文二年级上册' : '北师大版数学二年级上册', index: `textbooks/${selectedSubject}-grade2-first/index.md`, schoolMatchQuestion: selectedSubject === 'chinese' ? '学校用的也是人教版二年级上册语文（封面标注2024年审定）吗？现在学到哪一篇？' : '学校用的也是北师大版二年级上册数学（2025年7月第1版）吗？现在学到哪一课？', reuse: 'Already bundled: cover, copyright page, contents and lesson pages. Read these locally first. If school matching is unconfirmed, ask schoolMatchQuestion before asking for photos; request only missing or different pages after the answer.' }
+            ? { title: selectedSubject === 'chinese' ? '人教版语文二年级上册' : '北师大版数学二年级上册', index: `textbooks/${selectedSubject}-grade2-first/index.md`, schoolMatchQuestion: selectedSubject === 'chinese' ? '学校用的也是人教版二年级上册语文（封面标注2024年审定）吗？现在学到哪一篇？' : '学校用的也是北师大版二年级上册数学（2025年7月第1版）吗？现在学到哪一课？', reuse: 'Already bundled: cover, copyright page, contents and lesson pages. Read these locally first. Reuse available pages for the selected learning scope. Only for explicit school synchronization, ask schoolMatchQuestion if matching is unconfirmed; request photos only for missing or different pages.' }
             : null;
-        return { subject: selectedSubject, knowledgeMap: map ? { id: map.id, query: { kind: 'curriculum', subject: selectedSubject } } : null, defaultTextbook };
+        return { subject: selectedSubject, knowledgeMap: map ? { id: map.id, basis: map.basis, query: { kind: 'curriculum', subject: selectedSubject } } : null, defaultTextbook };
     }) : undefined;
     return { revision: state.revision, total: selected.length, items: selected.slice(offset, offset + 20), nextOffset: offset + 20 < selected.length ? offset + 20 : null,
-        ...(availableSources ? { availableSources, sourceGuide: 'Study skill references/unit-courses.md selects sources. Textbook indexes are relative to the study skill directory; read the actual pages before using them. Availability does not confirm the school edition or progress. User-provided materials take priority.' } : {}) };
+        ...(availableSources ? { availableSources, sourceGuide: 'Study skill references/unit-courses.md selects sources. Textbook indexes are relative to the study skill directory; read the actual pages before using them. Availability does not confirm the school edition or progress. User-selected materials take priority. Maps are edition-specific references: their unit order and omissions do not restrict another textbook. Match capabilities to the selected source; never equate units by number.' } : {}) };
 }
 /**
  * Compute the next relevant evidence, diagnosis, due-date or Shanghai-day refresh.

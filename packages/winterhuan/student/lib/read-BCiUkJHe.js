@@ -1,151 +1,10 @@
+import { C as textbookId, b as bookSchema, v as knowledgeIndexSchema, x as pageSchema, y as TextbookError } from "./generation-B9XVk2xX.js";
 import { link, lstat, mkdir, open, realpath, unlink } from "node:fs/promises";
-import { z } from "zod";
 import { createHash, randomUUID } from "node:crypto";
 import { constants as constants$1 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import sharp from "sharp";
 import { fromMarkdown } from "mdast-util-from-markdown";
-//#region lib/types/textbooks/schema.js
-/** Validated textbook files and commands shared by the desktop and phone. */
-const textbookId = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
-const revision = z.number().int().min(0);
-const label = z.string().trim().min(1).max(200);
-const modelSchema = z.object({
-	provider: label,
-	model: label
-}).strict();
-const assetSchema = z.object({
-	path: z.string().max(300),
-	left: z.number().int().min(0),
-	top: z.number().int().min(0),
-	width: z.number().int().positive(),
-	height: z.number().int().positive()
-}).strict();
-const contentSchema = z.object({
-	path: z.string().max(300),
-	assets: z.array(assetSchema).max(40),
-	issues: z.array(z.string().max(1e3)).max(100),
-	source: z.enum(["agent", "manual"])
-}).strict();
-const bookSchema = z.object({
-	format: z.literal(1),
-	id: textbookId,
-	title: label,
-	subject: z.enum([
-		"chinese",
-		"math",
-		"english",
-		"other"
-	]),
-	expectedPages: z.number().int().min(1).max(2e3).nullable(),
-	revision,
-	confirmedAt: z.number().optional()
-}).strict();
-const pageSchema = z.object({
-	format: z.literal(1),
-	id: textbookId,
-	bookId: textbookId,
-	position: z.number().int().min(1).max(2e3),
-	printedPage: z.string().max(40),
-	sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-	mediaType: z.enum([
-		"image/jpeg",
-		"image/png",
-		"image/webp"
-	]),
-	width: z.number().int().positive(),
-	height: z.number().int().positive(),
-	original: z.string().max(300),
-	revision,
-	status: z.enum([
-		"received",
-		"queued",
-		"parsing",
-		"review",
-		"confirmed",
-		"failed"
-	]),
-	updatedAt: z.number(),
-	excluded: z.boolean().optional(),
-	content: contentSchema.optional(),
-	candidate: contentSchema.optional(),
-	job: z.object({
-		id: textbookId,
-		model: modelSchema
-	}).strict().optional(),
-	error: z.string().max(1e3).optional()
-}).strict();
-const textbookCommand = z.discriminatedUnion("action", [
-	z.object({ action: z.literal("list") }).strict(),
-	z.object({
-		action: z.literal("create"),
-		id: textbookId,
-		title: label,
-		subject: bookSchema.shape.subject,
-		expectedPages: bookSchema.shape.expectedPages
-	}).strict(),
-	z.object({
-		action: z.literal("book"),
-		bookId: textbookId
-	}).strict(),
-	z.object({
-		action: z.literal("configure"),
-		bookId: textbookId,
-		revision,
-		title: label,
-		expectedPages: bookSchema.shape.expectedPages
-	}).strict(),
-	z.object({
-		action: z.literal("page"),
-		bookId: textbookId,
-		pageId: textbookId
-	}).strict(),
-	z.object({
-		action: z.literal("queue"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		requestId: textbookId.optional()
-	}).strict(),
-	z.object({
-		action: z.literal("exclude"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		excluded: z.boolean()
-	}).strict(),
-	z.object({
-		action: z.literal("edit"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		markdown: z.string().min(1).max(262144),
-		printedPage: z.string().max(40),
-		position: z.number().int().min(1).max(2e3),
-		confirm: z.boolean(),
-		useCandidate: z.boolean()
-	}).strict(),
-	z.object({
-		action: z.literal("complete"),
-		bookId: textbookId,
-		revision
-	}).strict()
-]);
-const uploadSchema = z.object({
-	bookId: textbookId,
-	pageId: textbookId,
-	position: z.coerce.number().int().min(1).max(2e3),
-	printedPage: z.string().max(40)
-}).strict();
-/** Expected failures safe to show without leaking filesystem or provider credentials. */
-var TextbookError = class extends Error {
-	code;
-	constructor(code, message) {
-		super(message);
-		this.code = code;
-	}
-};
-//#endregion
 //#region lib/types/textbooks/store.js
 /** Durable Markdown revisions, original photos and compare-and-swap page records. */
 const root = ".study/textbooks";
@@ -477,4 +336,100 @@ var TextbookStore = class {
 	}
 };
 //#endregion
-export { uploadSchema as a, textbookId as i, TextbookError as n, textbookCommand as r, TextbookStore as t };
+//#region lib/types/knowledge/read.js
+/** Resolve an explicit lesson against a current reviewed index and confirmed pages.
+* @param books - Independently read catalog.
+* @param selection - Observed book, lesson and index fingerprint.
+* @returns Exact lesson sources; throws when the selection needs refreshing or proofreading.
+*/
+function selectedKnowledgeLesson(books, selection) {
+	const book = books.find((book) => book.book.id === selection.bookId);
+	const lesson = book?.index?.lessons.find((lesson) => lesson.id === selection.lessonId);
+	if (!book || book.indexState !== "current" || book.index?.review.candidateSha256 !== selection.indexSha256 || !lesson || lesson.supplemental) throw new TextbookError("conflict", "课文目录已改变或尚未审核，请刷新后重新选择");
+	if (lesson.pageIds.some((id) => !book.pages.some((page) => page.id === id && page.status === "confirmed" && page.hasContent))) throw new TextbookError("conflict", "本课还有待校对页面，请先核对原页");
+	return {
+		book: book.book,
+		lesson,
+		indexSha256: selection.indexSha256,
+		pages: lesson.pageIds.map((id) => book.index.pages.find((page) => page.id === id)),
+		concepts: book.index.concepts.filter((concept) => concept.sources.some((source) => source.lessonId === lesson.id))
+	};
+}
+/** Read navigation or one exact page revision without activating a tutor or changing records. */
+async function readKnowledge(workspace, files, request, signal) {
+	const store = new TextbookStore(workspace, files);
+	signal.throwIfAborted();
+	if (request.kind === "catalog") {
+		const books = [];
+		for (const book of await store.books()) {
+			signal.throwIfAborted();
+			const pages = (await store.pages(book.id)).filter((page) => !page.excluded);
+			const entry = {
+				book,
+				pages: pages.map((page) => ({
+					id: page.id,
+					position: page.position,
+					printedPage: page.printedPage,
+					revision: page.revision,
+					status: page.status,
+					hasContent: !!page.content
+				})),
+				index: null,
+				indexState: "missing"
+			};
+			const path = `.study/textbooks/${book.id}/knowledge.json`;
+			if (await files.stat(path, signal)) try {
+				const index = knowledgeIndexSchema.parse(JSON.parse(Buffer.from(await files.read(path, signal, 2097152)).toString("utf8")));
+				if (index.bookId !== book.id) throw new TextbookError("invalid", "知识目录不属于当前课本");
+				const hash = (text) => createHash("sha256").update(text).digest("hex");
+				if (index.review.candidateSha256 !== hash(JSON.stringify({
+					bookId: index.bookId,
+					pages: index.pages,
+					lessons: index.lessons,
+					concepts: index.concepts
+				}))) throw new TextbookError("invalid", "知识目录与审核记录不一致，请重新审核");
+				let current = index.pages.length === pages.length;
+				for (const source of index.pages) {
+					const page = pages.find((page) => page.id === source.id);
+					if (!page || page.sha256 !== source.sha256 || (page.content?.path ?? "") !== source.contentPath || page.position !== source.position) {
+						current = false;
+						break;
+					}
+					if (hash(page.content ? (await store.bytes(page.content.path)).toString("utf8") : "") !== source.contentSha256) {
+						current = false;
+						break;
+					}
+				}
+				entry.index = index;
+				entry.indexState = current ? index.review.minimumScore >= index.review.threshold ? "current" : "unreviewed" : "stale";
+			} catch (error) {
+				signal.throwIfAborted();
+				entry.indexState = "invalid";
+				entry.error = error instanceof TextbookError ? error.message : "知识目录无法读取，请重新生成目录";
+			}
+			books.push(entry);
+		}
+		return {
+			kind: "catalog",
+			books
+		};
+	}
+	const page = await store.page(textbookId.parse(request.bookId), textbookId.parse(request.pageId));
+	if (page.excluded || page.revision !== request.revision) throw new TextbookError("conflict", "课页已更新，请刷新知识库");
+	if (request.kind === "page") return {
+		kind: "page",
+		page,
+		markdown: page.content ? (await store.bytes(page.content.path)).toString("utf8") : ""
+	};
+	const path = request.image === "original" ? page.original : page.content?.assets[request.index]?.path;
+	if (!path || !Number.isSafeInteger(request.index) || request.index < 0) throw new TextbookError("missing", "课页图片不存在");
+	const bytes = await store.bytes(path);
+	if (request.image === "original" && createHash("sha256").update(bytes).digest("hex") !== page.sha256) throw new TextbookError("conflict", "原页图片与课本记录不一致，请重新导入并审核");
+	return {
+		kind: "image",
+		data: bytes.toString("base64"),
+		mediaType: request.image === "original" ? page.mediaType : "image/png"
+	};
+}
+//#endregion
+export { selectedKnowledgeLesson as n, TextbookStore as r, readKnowledge as t };

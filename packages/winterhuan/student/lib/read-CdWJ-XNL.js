@@ -3016,6 +3016,7 @@ const blockSchema = z.object({
 	intensity: stateSchema.shape.sessions.element.shape.intensity,
 	startedAt: time,
 	endedAt: time.optional(),
+	pausedAt: time.optional(),
 	spentMs: time.optional(),
 	reflection: z.string().max(2e3).optional(),
 	context: z.object({
@@ -4068,6 +4069,7 @@ function validateStudyFiles(input, prior = [], nativeSources = [], openmaicSourc
 		}
 		if (file.kind !== "block" && file.kind !== "worksheet") continue;
 		if (file.kind === "block" && file.mode !== "diagnose" && file.intensity !== void 0) fail(path, "intensity", "diagnostic-intensity", "Record intensity only for a diagnostic block; omit it for other activities.");
+		if (file.kind === "block" && file.pausedAt !== void 0 && file.pausedAt < file.startedAt) fail(path, "pausedAt", "block-pause-time", "Record a pause no earlier than the original activity start.");
 		const questions = file.kind === "block" ? file.questions : file.items;
 		unique(path, "questions", questions);
 		unique(path, "responses", file.responses);

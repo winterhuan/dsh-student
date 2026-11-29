@@ -19,7 +19,7 @@ Host 校验结构、候选摘要和当前源内容。缺失、未通过、过期
 
 ## Jev 接入
 
-本项目的可重复审核工具位于 `/Users/winter/workspace/phone/scripts/textbooks/`：`index-knowledge.mjs` 复用已有 `jev.mjs` 的请求缓存、互斥锁和累计费用账本。具体命令及维护流程见该目录 `README.md`。索引不由浏览器生成；服务端密钥不进入客户端。
+本项目的可重复审核工具位于 `/Users/winter/dsh-creative/phone/scripts/textbooks/`：`index-knowledge.mjs` 复用已有 `jev.mjs` 的请求缓存、互斥锁和累计费用账本。具体命令及维护流程见该目录 `README.md`。索引不由浏览器生成；服务端密钥不进入客户端。
 
 Agent 提交候选，Jev 判断标题、页归属、单元与概念依据；代码计算目录范围、检查关系、保持阅读顺序，并决定是否发布。全部判断至少达到 0.7，且源内容和目标版本未变化才写入。失败保留报告，修订候选后重新审核，不依赖人工逐项放行。新增上传暂不自动触发这条项目脚本。
 

@@ -48,6 +48,8 @@ export function dailyLearning(read, state, now, selectedSubject, requestedDay) {
     const unplanned = !requestedDay && active && !active.plan && !plans.some(plan => plan.tasks.some(task => task.activity?.blockId === active.id)) ? {
         ...(all.nextAction?.blockId === active.id ? suggestion(all.nextAction).task : { id: `task-${createHash('sha256').update(canonical([day, 'resume', active.id])).digest('hex').slice(0, 20)}`, subject: active.subject, purpose: 'resume', ...(question?.capability ? { goalId: question.capability.goalId, scope: question.capability.scope } : {}), familyIds: [], reason: question?.topic ?? active.subject, basis: [], ending: 'original-activity', outcomes: [], activity: { blockId: active.id, ...(question ? { questionId: question.id } : {}), ...(round ? { roundId: round.id } : {}) } }), state: 'active',
     } : null;
+    if (unplanned && active?.pausedAt !== undefined)
+        unplanned.state = 'paused';
     const mains = subjectOrder.flatMap(subject => { const next = continuation(subject, true).nextAction; return executable(next) ? [suggestion(next)] : []; });
     const priority = (item) => item.nextAction.blockId ? 0 : item.nextAction.kind === 'teach' ? 1 : 2;
     mains.sort((a, b) => priority(a) - priority(b));
@@ -81,7 +83,7 @@ export function dailyLearning(read, state, now, selectedSubject, requestedDay) {
     }).filter(item => item.attempted > 0);
     const currentAction = unplanned ? all.nextAction : saved?.state === 'completed' && !current?.optional ? null : current?.activity ? continuation(current.subject).nextAction : current ? suggestions.find(item => item.task.subject === current.subject && item.task.goalId === current.goalId)?.nextAction ?? null : all.nextAction;
     const optionalActive = saved?.tasks.some(task => task.optional && task.state === 'active');
-    const phase = unplanned ? 'learning' : saved && ['completed', 'stopped', 'paused'].includes(saved.state) && !optionalActive ? 'summary' : active || saved?.state === 'active' || optionalActive ? 'learning' : !saved && finished ? 'summary' : 'home';
+    const phase = unplanned ? unplanned.state === 'paused' ? 'summary' : 'learning' : saved && ['completed', 'stopped', 'paused'].includes(saved.state) && !optionalActive ? 'summary' : active || saved?.state === 'active' || optionalActive ? 'learning' : !saved && finished ? 'summary' : 'home';
     const defaults = automaticLearningScopes(workspace);
     const scopeSuggestions = SUBJECT_ORDER.flatMap(subject => {
         const selection = settings.learningScopes?.find(scope => scope.subject === subject) ?? defaults.find(scope => scope.subject === subject);

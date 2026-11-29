@@ -205,6 +205,34 @@ it('captures the actual edited-field baseline and rejects old-term or competing 
   expect(await ctx.student.saveManual(id, request, signal)).toMatchObject({ status: 'old-term', termId: 'term-2' })
   expect(JSON.stringify(original)).not.toContain('"bytes"')
 })
+
+it('saves a nickname through the authorized gateway without reading tutoring history', async () => {
+  const { ctx, id, cwd } = await fixture()
+  const observe = vi.spyOn(ctx.sessionQuery, 'observeSession').mockRejectedValue(new Error('Tutoring history unavailable'))
+  onTestFinished(() => observe.mockRestore())
+  const peer = new Peer(ctx.root, { principal: { kind: 'owner' } })
+  const intent: ManualSaveRequest['intent'] = { kind: 'settings', command: { ...setup, profile: { ...setup.profile, nickname: 'New nickname' } }, editedProfileFields: ['nickname'] }
+  const current = await ctx.typertGateway.invoke({ peer, namespace: 'student', method: 'manualContext', args: { sessionId: id, intent } }) as Awaited<ReturnType<typeof ctx.student.manualContext>>
+  const request: StudentManualSaveRequest = { termId: current.termId!, expectedVersions: current.versions, baseline: current.baseline, intent }
+  expect(await ctx.typertGateway.invoke({ peer, namespace: 'student', method: 'saveManual', args: { sessionId: id, request } })).toMatchObject({ status: 'saved' })
+  expect(JSON.parse(await readFile(join(cwd, '.study/settings.json'), 'utf8')).profile.nickname).toBe('New nickname')
+  expect(observe).not.toHaveBeenCalled()
+})
+it('finishes through the authorized Remote without waiting for original chat or classroom sources', async () => {
+  const { ctx, id, cwd } = await fixture()
+  await mkdir(join(cwd, '.study/blocks'))
+  const block = blockSchema.parse({ format: 2, kind: 'block', termId: 'term-1', id: 'current', subject: 'chinese', mode: 'foundation', startedAt: NOW, context: { profile: setup.profile }, questions: [], responses: [], assessments: [], hints: [] })
+  await writeFile(join(cwd, '.study/blocks/current.json'), JSON.stringify(block))
+  const observe = vi.spyOn(ctx.sessionQuery, 'observeSession').mockRejectedValue(new Error('Original source unavailable'))
+  onTestFinished(() => observe.mockRestore())
+  const peer = new Peer(ctx.root, { principal: { kind: 'owner' } })
+  const intent: ManualSaveRequest['intent'] = { kind: 'daily-control', action: 'stop', owner: { kind: 'block', id: block.id } }
+  const context = await ctx.typertGateway.invoke({ peer, namespace: 'student', method: 'manualContext', args: { sessionId: id, intent } }) as Awaited<ReturnType<typeof ctx.student.manualContext>>
+  const request: StudentManualSaveRequest = { termId: context.termId!, expectedVersions: context.versions, baseline: context.baseline, intent }
+  expect(await ctx.typertGateway.invoke({ peer, namespace: 'student', method: 'saveManual', args: { sessionId: id, request } })).toMatchObject({ status: 'saved' })
+  expect(JSON.parse(await readFile(join(cwd, '.study/blocks/current.json'), 'utf8'))).toMatchObject({ endedAt: expect.any(Number), responses: [], questions: [] })
+  expect(observe).not.toHaveBeenCalled()
+})
 it('follows changed file versions, exposes invalid current reads and settles cancellation', async () => {
   const { ctx, id, cwd } = await fixture()
   const abort = new AbortController()

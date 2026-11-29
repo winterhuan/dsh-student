@@ -12,8 +12,9 @@ import { registerTeachingAids } from "./teaching-aids.js";
 import { mountStudentResource } from "./resource.js";
 import { createStudentDraftStore } from "./drafts.js";
 import { createStudentManualActions } from "./manual-actions.js";
+import { readingLessonPrompt } from "./prompts.js";
 export const name = 'student';
-export const inject = ['slots', 'sessions', 'uiSession', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout'];
+export const inject = ['slots', 'sessions', 'uiSession', 'uiWorkspace', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout'];
 const knowledgePanel = 'student-knowledge';
 function studentCallbacks(scope) {
     const t = scope.locale.bind(NS);
@@ -42,13 +43,13 @@ function studentCallbacks(scope) {
         askStudent: (sessionId, text, photo) => tutorBridge(scope, sessionId, t('sessionError'), t('sendError'))(text, photo),
     };
 }
-function Desk({ sessionId, visible, running, pending, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, openKnowledge }) {
-    return _jsx(StudyDesk, { sessionId, visible, running, pending, openKnowledge, ...sessionActions(sessionId), ask: (text, photo) => askStudent(sessionId, text, photo), t: t, useResource: (useResource), readMini: miniId => readMini(sessionId, miniId), openLesson: lessonId => openLesson(sessionId, lessonId), pollLesson: (lessonId, signal) => pollLesson(sessionId, lessonId, signal), useStore, actions, saveSettings, saveWorksheet, inspectSubmission }, sessionId);
+function Desk({ sessionId, visible, running, pending, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, saveDaily, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, openKnowledge }) {
+    return _jsx(StudyDesk, { sessionId, visible, running, pending, openKnowledge, ...sessionActions(sessionId), ask: (text, photo) => askStudent(sessionId, text, photo), t: t, useResource: (useResource), readMini: miniId => readMini(sessionId, miniId), openLesson: lessonId => openLesson(sessionId, lessonId), pollLesson: (lessonId, signal) => pollLesson(sessionId, lessonId, signal), useStore, actions, saveSettings, saveWorksheet, saveDaily, inspectSubmission }, sessionId);
 }
 function KnowledgeIcon({ size }) { return _jsx(IconLayersOutlineRegular, { size: size }); }
-function KnowledgeTools({ sessionId, useSessions, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, textbookActions }) {
+function KnowledgeTools({ sessionId, useSessions, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, saveDaily, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, textbookActions }) {
     const running = useSessions(state => state.byId[sessionId]?.running ?? false);
-    return _jsxs(_Fragment, { children: [_jsx(TextbookLibrary, { api: textbookActions(sessionId), t: t, scope: sessionId }, `textbooks:${sessionId}`), _jsx(StudyDesk, { surface: "library", sessionId: sessionId, visible: true, running: running, ...sessionActions(sessionId), ask: (text, photo) => askStudent(sessionId, text, photo), t: t, useResource: (useResource), readMini: miniId => readMini(sessionId, miniId), openLesson: lessonId => openLesson(sessionId, lessonId), pollLesson: (lessonId, signal) => pollLesson(sessionId, lessonId, signal), useStore, actions, saveSettings, saveWorksheet, inspectSubmission }, sessionId)] });
+    return _jsxs(_Fragment, { children: [_jsx(TextbookLibrary, { api: textbookActions(sessionId), t: t, scope: sessionId }, `textbooks:${sessionId}`), _jsx(StudyDesk, { surface: "library", sessionId: sessionId, visible: true, running: running, ...sessionActions(sessionId), ask: (text, photo) => askStudent(sessionId, text, photo), t: t, useResource: (useResource), readMini: miniId => readMini(sessionId, miniId), openLesson: lessonId => openLesson(sessionId, lessonId), pollLesson: (lessonId, signal) => pollLesson(sessionId, lessonId, signal), useStore, actions, saveSettings, saveWorksheet, saveDaily, inspectSubmission }, sessionId)] });
 }
 function Sidebar({ sessionId, useTabInfo, useSession, useSessions, renderSlot }) {
     const preset = useSessions(state => state.byId[sessionId]?.projectionValues?.agentPreset);
@@ -71,7 +72,14 @@ export async function apply(context) {
     }), 'student: sidebar');
     context.inject(['remote.student', 'remote.studentOpenmaicPlayback'], scope => {
         const store = createStudentDraftStore();
-        scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeLibrary));
+        scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({
+                async startLesson(sessionId, reading, requestId) {
+                    const result = await scope.remote.student.submitIntent(sessionId, { requestId, intent: { version: 2, nativeSessionId: sessionId, reading, request: readingLessonPrompt } }, new AbortController().signal);
+                    if (!result.ok)
+                        throw new Error(result.error.message);
+                    scope.uiWorkspace.openSession(sessionId);
+                },
+            }) }, KnowledgeLibrary));
         scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => scope.locale.bind(knowledgeNS)('title'), locale: knowledgeNS }, KnowledgeIcon));
         scope.slots.inject('student.knowledge.tools', () => scope.slots.register({ name: 'student.knowledge.tools', locale: NS, store, inject: () => studentCallbacks(scope) }, KnowledgeTools));
         scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: '@winterhuan/dsh-student', children: { 'student.desk': { kind: 'single', scope: 'root' } } }, Sidebar));

@@ -83,8 +83,10 @@ export const workbookPhotoPrompt = '请加载 study 技能。这是练习册照�
 export function nativeIntentPrompt(intent, request) {
     return PANEL_PREFIX + JSON.stringify(panelIntentSchema.strip().parse(JSON.parse(JSON.stringify({ ...intent, version: 2, request }))));
 }
+/** Start the exact reviewed lesson selected in the reader. */
+export const readingLessonPrompt = '请加载 study，先读 study_status kind=learning-context，再按最新 native.inputs[].intention.reading 的 bookId、lessonId、indexSha256 用 study_status kind=materials id=bookId lessonId=lessonId 获取本课已核对来源。以用户选定教材和课文为本次范围，读取对应正文与必要原图；复用已生成且来源版本一致的课程，否则按 references/unit-courses.md 开始完整互动课。不要套用另一教材的单元序号或内容禁令，不重复索要已有资料；缺少旧地图对应目标时按能力与题目家族建立有依据的关联，不伪造校内确认。保留原活动和回答，切换学科时同步原计划。';
 /** Daily choices are persisted by the native executor after checking observed versions. */
-export const dailyPlanPrompt = '请加载 study，先读 study_status kind=daily-plan，按 references/daily-planning.md 执行 dailyAction。保留选中 suggestion 的任务身份与 nextAction.requirement；核对相关文件实际版本和计划 revision 后写入，再运行只读 CLI 并独立读取。新学按 references/unit-courses.md 先确认教材与学校位置，再建立目录和完整互动课；缺资料时只询问缺项并结束，不探索 schema、写计划或自动摸底。继续沿原活动、题目、回答和额度；暂停和结束不制造完成或掌握。';
+export const dailyPlanPrompt = '请加载 study，先读 study_status kind=daily-plan，按 references/daily-planning.md 执行 dailyAction。保留选中 suggestion 的任务身份与 nextAction.requirement；核对相关文件实际版本和计划 revision 后写入，再运行只读 CLI 并独立读取。新学按 references/unit-courses.md 先复用用户选定正文、默认课页或已核实 facts，沿明确范围制作完整互动课。只有明确要求校内同步时才核对学校版本和位置；不重复索要已有材料。确实缺少本课内容或范围时只问关键缺项，不自动摸底。继续沿原活动、题目、回答和额度；暂停和结束不制造完成或掌握。';
 /** Adjust an optional family preference while retaining existing profile and school progress. */
 export function scopeConfirmationPrompt(subject, suggestion) {
     return `请加载 study，读取 references/daily-planning.md。家长想调整 ${subject} 的学习内容。先读取已有档案、教材、学校进度、有效作答和当前建议：${JSON.stringify(suggestion ?? null)}。说明当前依据，询问希望改变的内容；默认沿用已有资料，不要求逐科解锁。只有家长明确提出额外限制时才保存此学科的 learningScopes 与原话，不替其他学科补写确认。缺少学校进度时只补问实际位置，不猜正在教的单元。保存后只读校验并独立读取，再回到今日推荐。`;

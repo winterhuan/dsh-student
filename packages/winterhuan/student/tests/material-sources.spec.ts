@@ -27,7 +27,7 @@ it('does not advertise nonexistent default books for English or another term, bu
 it('preserves supplied materials, exact-ID pagination and the school selection alongside default candidates', () => {
   const state = stateSchema.parse({ ...updateStudy(undefined, setup, NOW), materials: [material], courses: [{ subject: 'math', materialId: material.id, unit: '家长指定单元', parentConfirmation: '按学校教材学习' }] })
   const original = structuredClone(state)
-  expect(queryStudy(state, 'materials', 0, { subject: 'math', id: material.id }, NOW)).toMatchObject({ total: 1, items: [material], availableSources: [{ defaultTextbook: { index: 'textbooks/math-grade2-first/index.md' } }] })
+  expect(queryStudy(state, 'materials', 0, { subject: 'math', id: material.id }, NOW)).toMatchObject({ total: 1, items: [material], availableSources: [{ knowledgeMap: { basis: expect.stringContaining('沪教') }, defaultTextbook: { index: 'textbooks/math-grade2-first/index.md', reuse: expect.stringContaining('Only for explicit school synchronization') } }] })
   expect(queryStudy(state, 'materials', 20, { subject: 'math' }, NOW)).toMatchObject({ total: 1, items: [], nextOffset: null })
   expect(state).toEqual(original)
 })

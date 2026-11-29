@@ -22,7 +22,7 @@ import { IdeasView } from './ideas-view.tsx'
 import { MapView } from './map-view.tsx'
 import { PracticeView } from './practice-view.tsx'
 import { LessonsPanel, lessonsForSubject } from './lessons-view.tsx'
-import { unitCoursePrompt, dailyPlanPrompt, scopeConfirmationPrompt, continuePrompt, loadLearningPrompt, diagnosePrompt, goalPrompt, openmaicQueryPrompt, openmaicRetryPrompt, openmaicReviewPrompt, organizePrompt, nativeIntentPrompt, pendingRecordPrompt, pendingRecordsPrompt } from './prompts.ts'
+import { unitCoursePrompt, dailyPlanPrompt, scopeConfirmationPrompt, continuePrompt, loadLearningPrompt, diagnosePrompt, goalPrompt, reviewPrompt, openmaicQueryPrompt, openmaicRetryPrompt, openmaicReviewPrompt, organizePrompt, nativeIntentPrompt, pendingRecordPrompt, pendingRecordsPrompt } from './prompts.ts'
 import { CapabilityProgressView } from './capability-progress.tsx'
 import { TodayView } from './today-view.tsx'
 import css from './desk.module.css'
@@ -39,7 +39,7 @@ function storeSubject(value: Subject) {
 }
 
 /** Workbench actions share the same persisted state as the native tutoring tools. */
-export function StudyDesk({ sessionId, visible, ask, running, pending = false, syncFeedback, cancel, t, useResource, saveSettings, saveWorksheet: saveWorksheetRecord, openLesson, pollLesson, readMini, useStore, actions, surface = 'desk', openKnowledge }: DraftProps & StudentManualActions & Partial<StudentSessionActions> & { surface?: 'desk' | 'library'; openKnowledge?: () => void; sessionId: StudentSessionId; useResource: UseStudentResource; visible: boolean; ask: AskTutor; running: boolean; pending?: boolean; t: Translate; readMini?: (miniId: string) => Promise<{ id: string; html: string }>; openLesson?: (lessonId: string) => Promise<import('../openmaic/playback.ts').OpenmaicPlaybackResult>; pollLesson?: (lessonId: string, signal: AbortSignal) => Promise<import('../openmaic/playback.ts').LessonGenerationStatus> }) {
+export function StudyDesk({ sessionId, visible, ask, running, pending = false, syncFeedback, cancel, t, useResource, saveSettings, saveDaily, saveWorksheet: saveWorksheetRecord, openLesson, pollLesson, readMini, useStore, actions, surface = 'desk', openKnowledge }: DraftProps & StudentManualActions & Partial<StudentSessionActions> & { surface?: 'desk' | 'library'; openKnowledge?: () => void; sessionId: StudentSessionId; useResource: UseStudentResource; visible: boolean; ask: AskTutor; running: boolean; pending?: boolean; t: Translate; readMini?: (miniId: string) => Promise<{ id: string; html: string }>; openLesson?: (lessonId: string) => Promise<import('../openmaic/playback.ts').OpenmaicPlaybackResult>; pollLesson?: (lessonId: string, signal: AbortSignal) => Promise<import('../openmaic/playback.ts').LessonGenerationStatus> }) {
   const [homeSubject, setHomeSubject] = useState<Subject | 'all'>('all')
   const [viewAt, setViewAt] = useState<{ identity: string; scene: 'home' | 'summary' }>()
   const [extra, setExtra] = useState(false)
@@ -64,6 +64,7 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
   const [selectedObjectiveId, setSelectedObjectiveId] = useState('')
   const [localNow, setLocalNow] = useState(Date.now())
   const [sending, setSending] = useState(false)
+  const submitting = useRef(false)
   const [miniContent, setMiniContent] = useState<{ id: string; html: string }>()
   const [sendError, setSendError] = useState('')
   const [syncStatus, setSyncStatus] = useState<'queued' | 'coalesced' | 'paused' | 'unavailable'>()
@@ -99,22 +100,24 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
     if (command?.action === 'answer' && !responseIds.current.has(key)) responseIds.current.set(key, crypto.randomUUID())
     return { learnerId: workspace.learnerId, termId: workspace.termId, blockId: ownerId, questionId: task?.id, responseId: task?.responseId ?? responseIds.current.get(key) }
   }
-  async function tutor(text = continuePrompt, photo?: StudyPhoto, command?: Command, currentBlock = false, continuation = false, continuationAction?: string, dailyAction?: { action: string; suggestion?: DailySuggestion }, courseAction?: { action: string; courseId?: string; sectionId?: string }) {
+  async function tutor(text = continuePrompt, photo?: StudyPhoto, command?: Command, currentBlock = false, continuation = false, continuationAction?: string, dailyAction?: { action: string; suggestion?: DailySuggestion }, courseAction?: { action: string; courseId?: string; sectionId?: string }, chosen?: { subject: Subject; goalId?: string }) {
     if (readOnly) throw new Error(t('legacyFilesHelp'))
+    if (running || nativePending || sending || submitting.current) throw new Error(t('tutorWorking'))
     const previous = identity(command)
     const next = dailyAction?.suggestion?.nextAction ?? (continuation ? workspace.nextAction : null)
     if (continuation && (!workspace.contextReady || !next)) return
-    const ids = next ? { learnerId: workspace.learnerId, termId: workspace.termId, blockId: next.blockId, questionId: next.questionId, responseId: next.responseId } : previous
+    const ids = chosen ? { learnerId: workspace.learnerId, termId: workspace.termId, blockId: undefined, questionId: undefined, responseId: undefined } : next ? { learnerId: workspace.learnerId, termId: workspace.termId, blockId: next.blockId, questionId: next.questionId, responseId: next.responseId } : previous
     if (command?.action === 'answer' && submissions.some(item => item.response?.responseId === ids.responseId && item.admission === 'unknown')) { setSendError(t('messageUnknown')); throw new Error(t('messageUnknown')) }
+    submitting.current = true
     setSending(true); setSendError('')
     const active = data?.study?.active
     const retainBlock = active && (currentBlock || command?.action === 'answer' || command?.action === 'hint' || command?.action === 'stuck' || command?.action === 'stop')
-    const selection = next ? { subject: next.subject, goalId: next.goalId, scope: next.scope } : retainBlock ? { subject: active.subject, goalId: data?.study?.task?.objectiveId, scope: active.scope } : { subject: command?.action === 'start' ? command.subject : subject, goalId: selectedObjectiveId || undefined, scope: command?.action === 'start' ? command.scope : scopeCommand(subject).scope }
+    const selection = chosen ? { ...chosen, scope: scopeCommand(chosen.subject).scope } : next ? { subject: next.subject, goalId: next.goalId, scope: next.scope } : retainBlock ? { subject: active.subject, goalId: data?.study?.task?.objectiveId, scope: active.scope } : { subject: command?.action === 'start' ? command.subject : subject, goalId: selectedObjectiveId || undefined, scope: command?.action === 'start' ? command.scope : scopeCommand(subject).scope }
     const intent = { ...(courseAction ? { courseAction } : {}), nativeSessionId: sessionId, observedVersions: workspace.contextState.versions, ...(workspace.daily ? { dailyContext: { planId: workspace.daily.saved?.id, revision: workspace.daily.saved?.revision, taskId: workspace.daily.currentTaskId, day: workspace.daily.day } } : {}), ...(dailyAction ? { dailyAction: { ...dailyAction, operationId: crypto.randomUUID() } } : {}), ...ids, selection, nextAction: dailyAction?.suggestion ? undefined : next, round: workspace.round, legalActions: workspace.legalActions, ...(continuation ? { previousActivity: { blockId: previous.blockId, questionId: previous.questionId, responseId: previous.responseId }, continuationAction } : {}), ...(command ? { operation: command } : {}), request: text.trim() === '' ? continuePrompt : text }
     const retain = (requestId: string, admission: 'accepted' | 'unknown') => setSubmissions(previous => [...previous, { requestId, admission, ...(ids.questionId ? { questionId: ids.questionId } : {}), ...(command?.action === 'answer' && ids.termId && ids.blockId && ids.responseId ? { response: { termId: ids.termId as TermId, owner: { kind: 'block' as const, id: ids.blockId as BlockId }, responseId: ids.responseId as ResponseId } } : {}) }].slice(-12))
     try { const result = await ask(nativeIntentPrompt(intent, intent.request), photo); if (result) retain(result.requestId, result.admission) }
     catch (reason) { if (reason instanceof StudySubmissionError) retain(reason.requestId, 'unknown'); setSendError(reason instanceof Error ? reason.message : t('sendError')); throw reason }
-    finally { setSending(false) }
+    finally { submitting.current = false; setSending(false) }
   }
   async function openSavedLesson(lessonId: string) {
     if (!openLesson) { await tutor(openmaicQueryPrompt(lessonId), undefined, undefined, true); return }
@@ -212,10 +215,28 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
   function home(adding = false) { setViewAt({ identity: flowIdentity, scene: 'home' }); setExtra(adding); setTab('today') }
   function scopeSetup(target: Subject) { setScopeStep(target); selectSubject(target); setTab('parent') }
   async function dailyChoice(action: string, suggestion?: DailySuggestion) {
-    if (!workspace.contextReady || sending || nativePending && action !== 'pause' && action !== 'stop') return
-    if (!daily && (action === 'pause' || action === 'stop')) { if (active) await act({ action: 'stop', sessionId: active.id, reflection: '' }); return }
-    if (action === 'pause' || action === 'stop') { paused.current = true; if (currentLesson && syncFeedback) await requestSync(currentLesson.id, 'pause'); await cancel?.() }
-    else paused.current = false
+    if (!workspace.contextReady || sending || submitting.current || (nativePending || running) && action !== 'pause' && action !== 'stop') return
+    const plan = daily?.saved
+    const owner = plan && (!active || plan.tasks.some(task => task.activity?.blockId === active.id)) ? { kind: 'plan' as const, day: plan.day } : active ? { kind: 'block' as const, id: active.id as BlockId } : undefined
+    const resumeBlock = action === 'continue' && owner?.kind === 'block' && daily?.tasks.find(item => item.task.id === daily.currentTaskId)?.task.state === 'paused'
+    if (action === 'stop' || action === 'pause' || resumeBlock) {
+      if (!workspace.termId || readOnly || workspace.stale) return
+      if (!owner) return
+      paused.current = !resumeBlock
+      submitting.current = true
+      setSending(true); setSendError('')
+      try {
+        if (!resumeBlock) {
+          if (currentLesson && syncFeedback) await requestSync(currentLesson.id, 'pause')
+          await cancel?.()
+        }
+        await saveDaily(sessionId, { kind: 'daily-control', action: resumeBlock ? 'continue' : action === 'pause' ? 'pause' : 'stop', owner }, workspace.termId, t)
+        setViewAt(resumeBlock ? undefined : { identity: flowIdentity, scene: 'summary' })
+      } catch (reason) { setSendError(reason instanceof Error ? reason.message : t('sendError')) }
+      finally { submitting.current = false; setSending(false) }
+      return
+    }
+    paused.current = false
     suggestion ??= (action === 'start' || action === 'extra') ? daily?.recommended[0] : active && !daily?.saved?.tasks.some(task => task.activity?.blockId === active.id) ? daily?.suggestions.find(item => item.task.activity?.blockId === active.id) : undefined
     await tutor(dailyPlanPrompt, undefined, undefined, true, false, undefined, { action, ...(suggestion ? { suggestion } : {}) })
     setViewAt(undefined)
@@ -226,8 +247,16 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
   const goals: Goal[] = [...(curriculum && curriculum.scope.current ? curriculum.objectives : []).map(item => ({ id: item.id, title: item.title })), ...(study?.objectives ?? []).map(item => ({ id: item.id, title: item.title }))]
   const planOf = (target: Subject) => study?.diagnostics.find(plan => plan.subject === target)
   function chooseGoal(goal: { id: string; subject: Subject }) {
+    if (disabled || !workspace.contextReady || running || nativePending || submitting.current) return
     selectSubject(goal.subject); setSelectedObjectiveId(goal.id); setMistakeOffset(0); home(); setHomeSubject(goal.subject)
-    void tutor(`${dailyPlanPrompt}\n${goalPrompt(goal.id)}`, undefined, undefined, false, false, undefined, { action: 'adjust' }).catch(() => {})
+    void tutor(`${dailyPlanPrompt}\n${goalPrompt(goal.id)}`, undefined, undefined, false, false, undefined, { action: 'adjust' }, undefined, { subject: goal.subject, goalId: goal.id }).catch(() => {})
+  }
+  function reviewSubject(target: Subject) {
+    if (disabled || !workspace.contextReady || running || nativePending || submitting.current) return
+    selectSubject(target); setSelectedObjectiveId(''); home(); setHomeSubject(target)
+    const suggestion = daily?.suggestions.find(item => item.task.subject === target && item.task.purpose === 'review')
+    if (suggestion) void dailyChoice('start', suggestion).catch(() => {})
+    else void tutor(`${dailyPlanPrompt}\n${reviewPrompt}`, undefined, undefined, false, false, undefined, { action: 'adjust' }, undefined, { subject: target }).catch(() => {})
   }
   function scopeCommand(target: Subject): { scope: { grade: number; term: 'first' | 'second'; units?: string[] } } | Record<string, never> {
     const scope = scopeOf(target)
@@ -275,17 +304,17 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
     {sendError && <p role="alert">{sendError}</p>}
     {syncStatus && <p role="status">{t(syncStatus === 'queued' ? 'feedbackSyncQueued' : syncStatus === 'coalesced' ? 'feedbackSyncCoalesced' : syncStatus === 'paused' ? 'feedbackSyncPaused' : 'feedbackSyncUnavailable')}</p>}
     {!data ? workspace.loadNeeded ? <section><p>{t('continueSavedLearning')}</p><button type="button" disabled={sending || running} onClick={() => { void tutor(loadLearningPrompt).catch(() => {}) }}>{t('continueLearning')}</button></section> : workspace.value?.status === 'missing' ? <section><p>{t('setupFirst')}</p><button disabled={sending} onClick={() => { void tutor(t('setupIntent')).catch(() => {}) }}>{t('setupConversation')}</button></section> : workspace.value ? <section><p>{t(workspace.value.status === 'legacy' ? 'legacyFilesHelp' : 'unavailableFilesHelp')}</p></section> : !workspace.error && <div className={css.empty} aria-busy="true" aria-label={t('busy')}><span className={css.spinner} /></div> : !study && tab === 'today' ? <section><p>{t('setupFirst')}</p><button disabled={sending} onClick={() => { void tutor(t('setupIntent')).catch(() => {}) }}>{t('setupConversation')}</button></section> : <>
-      {study && tab === 'today' && daily && scene === 'home' && <DailyHome daily={daily} subject={homeSubject} extra={adding} disabled={disabled || !workspace.contextReady || running || nativePending} t={t} onStart={suggestion => { const selected = suggestion ?? (homeSubject !== 'all' ? daily.suggestions.find(item => item.task.subject === homeSubject) : undefined); void dailyChoice(adding ? 'extra' : 'start', selected).catch(() => {}) }} onResume={() => { if (daily.phase !== 'learning' && daily.saved) void dailyChoice('continue').catch(() => {}); else setViewAt(undefined) }} onSummary={() => setViewAt({ identity: flowIdentity, scene: 'summary' })} />}
+      {study && tab === 'today' && daily && scene === 'home' && <DailyHome daily={daily} subject={homeSubject} extra={adding} disabled={disabled || !workspace.contextReady || running || nativePending} t={t} onStart={suggestion => { void dailyChoice(adding ? 'extra' : 'start', suggestion).catch(() => {}) }} onResume={() => { if (daily.phase !== 'learning') void dailyChoice('continue').catch(() => {}); else setViewAt(undefined) }} onSummary={() => setViewAt({ identity: flowIdentity, scene: 'summary' })} />}
       {study && tab === 'today' && daily && scene === 'summary' && <DailySummary daily={daily} disabled={disabled || !workspace.contextReady || running || nativePending} t={t} onContinue={() => { void dailyChoice('continue').catch(() => {}) }} onExtra={() => home(true)} onHome={() => home()} />}
       {study && tab === 'today' && (scene === 'learning' || !daily) && <>
         {daily?.tasks.find(item => item.task.id === daily.currentTaskId)?.invalidScope && <p role="status">{t('scopeChanged')}</p>}
-        <TodayView {...draft} draftScope={draftScope} legacyDraftScope={`student:draft:${sessionId}:${workspace.termId ?? 'setup'}`} nextAction={workspace.nextAction} learnerId={workspace.learnerId} termId={workspace.termId} classroomBindingId={workspace.classroomBindingId} onContinue={() => { void continueLearning().catch(() => {}) }} legalActions={workspace.legalActions} onAction={action => { void continueLearning(action).catch(() => {}) }} study={study} openParent={() => scopeSetup(workspace.nextAction?.subject ?? subject)} disabled={disabled || !workspace.contextReady || !!daily?.tasks.find(item => item.task.id === daily.currentTaskId)?.invalidScope} pending={nativePending} running={running} act={act} tutor={(text, currentBlock) => tutor(text, undefined, undefined, currentBlock)} t={t} generationProgress={generationProgress} onQuery={lessonId => { void checkProgress(lessonId) }} onRevise={lessonId => courseAction('revise', currentLesson?.course?.id, lessonId)} lessons={data.interactiveLessons?.lessons ?? []} onOpenClassroom={lessonId => { void openSavedLesson(lessonId).catch(() => {}) }} onHome={() => home()} onPause={() => { void dailyChoice('pause').catch(() => {}) }} onStop={() => { void dailyChoice('stop').catch(() => {}) }} />
+        <TodayView {...draft} draftScope={draftScope} legacyDraftScope={`student:draft:${sessionId}:${workspace.termId ?? 'setup'}`} nextAction={workspace.nextAction} learnerId={workspace.learnerId} termId={workspace.termId} classroomBindingId={workspace.classroomBindingId} onContinue={() => { void continueLearning().catch(() => {}) }} legalActions={workspace.legalActions} onAction={action => { void continueLearning(action).catch(() => {}) }} study={study} openParent={() => scopeSetup(workspace.nextAction?.subject ?? subject)} controlsDisabled={disabled || !workspace.contextReady} disabled={disabled || !workspace.contextReady || !!daily?.tasks.find(item => item.task.id === daily.currentTaskId)?.invalidScope} pending={nativePending} running={running} act={act} tutor={(text, currentBlock) => tutor(text, undefined, undefined, currentBlock)} t={t} generationProgress={generationProgress} onQuery={lessonId => { void checkProgress(lessonId) }} onRevise={lessonId => courseAction('revise', currentLesson?.course?.id, lessonId)} lessons={data.interactiveLessons?.lessons ?? []} onOpenClassroom={lessonId => { void openSavedLesson(lessonId).catch(() => {}) }} onHome={() => home()} onPause={() => { void dailyChoice('pause').catch(() => {}) }} onStop={() => { void dailyChoice('stop').catch(() => {}) }} />
       </>}
       {study && tab === 'lessons' && data.interactiveLessons && <LessonsPanel lessons={lessonsForSubject(data.interactiveLessons.lessons, subject)} {...(data.interactiveLessons.error !== undefined ? { error: data.interactiveLessons.error } : {})} disabled={disabled} running={running} t={t} onOpen={lessonId => { void openSavedLesson(lessonId).catch(() => {}) }} courses={(data.interactiveLessons.courses ?? []).filter(course => course.subject === subject)} miniLessons={(data.interactiveLessons.miniLessons ?? []).filter(mini => mini.subject === subject)} progress={generationProgress} onCourse={courseAction} onGenerate={() => courseAction('start')} onPrepare={lessonId => { void tutor(openmaicQueryPrompt(lessonId)).catch(() => {}) }} onQuery={lessonId => { void checkProgress(lessonId) }} onRetry={runId => { void tutor(openmaicRetryPrompt(runId)).catch(() => {}) }} onReview={classroomId => { void tutor(openmaicReviewPrompt(classroomId)).catch(() => {}) }} />}
       {study && tab === 'map' && <nav className="student-segments" aria-label={t('parentProgress')}><button type="button" aria-pressed={knowledgeView === 'map'} onClick={() => setKnowledgeView('map')}>{t('map')}</button><button type="button" aria-pressed={knowledgeView === 'ideas'} onClick={() => setKnowledgeView('ideas')}>{t('ideas')}</button></nav>}
-      {study && showMap && <MapView study={study} curriculum={curriculum} subject={subject} selectedConceptId={selectedConceptId} setSelectedConceptId={setSelectedConceptId} selectedObjectiveId={selectedObjectiveId} clearGoal={() => setSelectedObjectiveId('')} chooseGoal={chooseGoal} active={!!active} scopeGrade={scopeGrade} scopeTerm={scopeTerm} setMapGrade={setMapGrade} setMapTerm={setMapTerm} clearBrowse={() => { setMapGrade(undefined); setMapTerm(undefined) }} intensities={intensities} setIntensity={(target, level) => setIntensities(previous => ({ ...previous, [target]: level }))} scopeOf={scopeOf} setScope={(target, next) => setScopeChoice(previous => ({ ...previous, [target]: next }))} selectSubject={selectSubject} startDiagnosis={startDiagnosis} disabled={disabled} running={running} organize={() => { void tutor(organizePrompt(subject)).catch(() => {}) }} change={command => change(command).then(() => undefined)} t={t} />}
+      {study && showMap && <MapView study={study} curriculum={curriculum} subject={subject} selectedConceptId={selectedConceptId} setSelectedConceptId={setSelectedConceptId} selectedObjectiveId={selectedObjectiveId} clearGoal={() => setSelectedObjectiveId('')} chooseGoal={chooseGoal} active={!!active} scopeGrade={scopeGrade} scopeTerm={scopeTerm} setMapGrade={setMapGrade} setMapTerm={setMapTerm} clearBrowse={() => { setMapGrade(undefined); setMapTerm(undefined) }} intensities={intensities} setIntensity={(target, level) => setIntensities(previous => ({ ...previous, [target]: level }))} scopeOf={scopeOf} setScope={(target, next) => setScopeChoice(previous => ({ ...previous, [target]: next }))} selectSubject={selectSubject} startDiagnosis={startDiagnosis} disabled={disabled || !workspace.contextReady || nativePending} running={running} organize={() => { void tutor(organizePrompt(subject)).catch(() => {}) }} change={command => change(command).then(() => undefined)} t={t} />}
       {study && tab === 'map' && knowledgeView === 'ideas' && <IdeasView study={study} curriculum={curriculum} t={t} onOpenConcept={id => { setSelectedConceptId(id); setKnowledgeView('map') }} />}
-      {study && tab === 'mistakes' && <PracticeView {...draft} study={study} now={now} subject={subject} goals={goals} mistakeStatus={mistakeStatus} setMistakeStatus={setMistakeStatus} setMistakeOffset={setMistakeOffset} revision={data.revision} disabled={disabled} running={running} change={change} ask={tutor} onReview={item => { selectSubject(item); setSelectedObjectiveId(''); setTab('today') }} t={nativeT} />}
+      {study && tab === 'mistakes' && <PracticeView {...draft} study={study} now={now} subject={subject} goals={goals} mistakeStatus={mistakeStatus} setMistakeStatus={setMistakeStatus} setMistakeOffset={setMistakeOffset} revision={data.revision} disabled={disabled} running={running} change={change} ask={tutor} onReview={reviewSubject} t={nativeT} />}
       {study && tab === 'mistakes' && workspace.termId && <WorksheetCorrections {...draft} key={draftScope} sessionId={sessionId} termId={workspace.termId} subject={subject} draftScope={draftScope} useResource={useResource} save={saveWorksheet} disabled={disabled} t={t} />}
       {study && parentSettings && daily && <section><h3>{t('scopeSummaryTitle')}</h3><p>{t('scopeConfirmationHelp')}</p>
         {daily.scopeSuggestions.filter(item => !scopeStep || item.subject === scopeStep).map(item => <div key={item.subject}><h4>{t(item.subject)} · {t(daily.confirmedScopes.some(scope => scope.subject === item.subject) ? 'scopeConfirmedDetail' : 'scopeMissingDetail')}</h4>{daily.confirmedScopes.filter(scope => scope.subject === item.subject).length ? daily.confirmedScopes.filter(scope => scope.subject === item.subject).map(scope => <p key={scope.scope.id}>{scope.scope.description}</p>) : <><p>{item.titles.join(' · ')}</p><p>{item.scope.description}</p><p className="student-muted">{t('scopeWrittenOnly')}</p></>}<button type="button" disabled={disabled || running || nativePending} onClick={() => { void tutor(scopeConfirmationPrompt(item.subject, item)).catch(() => {}) }}>{t('confirmScopeConversation')}</button></div>)}

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -61,11 +62,13 @@ describe('independently loaded student plugin', () => {
     for (const file of ['materials.md', 'teaching.md', 'default-textbooks.md', 'openmaic.md', 'interest-hooks.md']) expect((await readFile(join(skill.resourceBase.path, 'references', file), 'utf8')).length).toBeGreaterThan(100)
     expect(await provider.get({ ...candidate, path: '/etc/passwd' }, {})).toBeUndefined()
     expect(ctx.tools.get('study_status')).toBeDefined()
+    expect(ctx.tools.get('study_review')).toBeDefined()
     expect(ctx.tools.get('study_update')).toBeUndefined()
     await plugin.dispose()
     expect(await ctx.skills.list()).toEqual([])
     expect(ctx.tools.get('study_update')).toBeUndefined()
     expect(ctx.tools.get('study_status')).toBeUndefined()
+    expect(ctx.tools.get('study_review')).toBeUndefined()
   })
 
   it('reads current official setup and school maps through the registered status tool', async () => {
@@ -75,7 +78,7 @@ describe('independently loaded student plugin', () => {
     expect(await readdir(cwd)).toEqual([])
     await mkdir(join(cwd, '.study'))
     await writeFile(join(cwd, '.study/settings.json'), JSON.stringify({ format: 2, kind: 'term-settings', termId: 'term-tool', revision: 1, updatedAt: NOW, profile: setup.profile, materials: [], courses: [] }))
-    expect(await status.execute({ kind: 'curriculum', subject: 'math' }, execution())).toMatchObject({ status: 'valid', data: { curriculum: { id: 'math-grade2-first' } }, versions: [{ path: '.study/settings.json' }] })
+    expect(await status.execute({ kind: 'curriculum', subject: 'math' }, execution())).toMatchObject({ status: 'valid', data: { curriculum: { id: 'math-grade2-first', basis: expect.stringContaining('沪教') } }, versions: [{ path: '.study/settings.json' }] })
     expect(await status.execute({ kind: 'curriculum', subject: 'math', grade: 1, term: 'first' }, execution())).toMatchObject({ data: { curriculum: { id: 'math-grade1-first', scope: { current: false } } } })
     await expect(status.execute({ kind: 'curriculum' }, execution())).rejects.toThrow('科目')
     await expect(status.execute({ offset: -1 }, execution())).rejects.toThrow('offset')
@@ -95,7 +98,7 @@ describe('independently loaded student plugin', () => {
   it('keeps the real resident parameter JSON below the accepted ceiling', async () => {
     const { ctx } = await fixture()
     const schemas = ctx.tools.schemas().filter(tool => tool.name.startsWith('study_'))
-    expect(schemas.map(tool => tool.name)).toEqual(['study_status'])
+    expect(schemas.map(tool => tool.name)).toEqual(['study_status', 'study_review'])
     expect(schemas.reduce((sum, tool) => sum + JSON.stringify(tool.parameters).length, 0)).toBeLessThanOrEqual(30000)
   })
 
@@ -183,4 +186,35 @@ describe('independently loaded student plugin', () => {
     await expect(studyStore(execution())).rejects.toThrow()
     expect(await readFile(join(cwd, '.study/state.json'), 'utf8')).toBe('{broken')
   })
+})
+
+
+it('runs the registered review in isolation and refuses content changed while the model is checking', async () => {
+  const { ctx, execution, cwd } = await fixture()
+  const source = '8 - 3 = 5'
+  await mkdir(join(cwd, '.study/worksheets'), { recursive: true })
+  await writeFile(join(cwd, '.study/settings.json'), JSON.stringify(authoringExample('term-settings')))
+  await writeFile(join(cwd, '.study/worksheets/example.json'), JSON.stringify(authoringExample('worksheet')))
+  await writeFile(join(cwd, 'source.md'), source)
+  const args = { path: '.study/worksheets/example.json', sourcePath: 'source.md', sourceSha256: createHash('sha256').update(source).digest('hex') }
+  const exec = execution('study_review')
+  Object.assign(exec.agent!, { model: { current: () => ({ provider: 'fixture', model: 'review' }) } })
+  const records = new Map<string, unknown>()
+  ctx.provide('credentials', { readRecord: async (key: string) => records.get(key), modifyRecord: async (key: string, update: () => Promise<unknown>) => { records.set(key, await update()) } })
+  let mutate = false, calls = 0
+  ctx.provide('llm', { async *stream(options: { system: string; messages: object[]; tools?: unknown }) {
+    calls++
+    expect(options.tools).toBeUndefined()
+    expect(options.messages).toHaveLength(1)
+    expect(options.system).toContain('独立核查员')
+    if (mutate) await writeFile(join(cwd, 'source.md'), 'Changed during review')
+    yield { type: 'text-delta', text: JSON.stringify({ questions: [{ id: 'example', solvedAnswer: '5', answerCorrect: true, explanationCorrect: true, sourceSupported: true, languageClear: true, scopeCorrect: true, reason: 'Checked' }], assessments: [] }) }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  } })
+  const tool = ctx.tools.get('study_review')!
+  expect(await tool.execute(args, exec)).toMatchObject({ status: 'passed', detailsTruncated: false })
+  expect(await tool.execute(args, exec)).toMatchObject({ status: 'passed' })
+  expect(calls).toBe(1)
+  records.clear(); mutate = true
+  await expect(tool.execute(args, exec)).rejects.toThrow('material changed')
 })

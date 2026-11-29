@@ -2,6 +2,7 @@
 export const NS = 'studentKnowledge' as const
 export const zh = {
   title: '学习知识库', subtitle: '从课本出发，把单元、知识点和来源连在一起',
+  startLesson: '学习这一课', starting: '正在打开学习', startFailed: '未能开始，请重试', proofreadFirst: '本课页面校对完成后可开始学习', learningSessionRequired: '请先打开智能学习模式的会话',
   workspace: '学习工作区', noWorkspace: '请先在 Student 中打开一个学习工作区，再查看知识库',
   library: '课本', knowledge: '知识点', source: '来源课页', math: '数学', chinese: '语文', english: '英语',
   search: '搜索课本、单元、课文或知识点', searchEmpty: '没有匹配内容', searchResults: '搜索结果', clear: '清空搜索',
@@ -27,6 +28,7 @@ export const zh = {
 }
 export const en: Record<keyof typeof zh, string> = {
   title: 'Learning knowledge base', subtitle: 'Connect textbooks, units, concepts and their sources',
+  startLesson: 'Learn this lesson', starting: 'Opening learning', startFailed: 'Could not start. Please retry.', proofreadFirst: 'Proofread this lesson’s pages before starting', learningSessionRequired: 'Open a session in Student mode first',
   workspace: 'Learning workspace', noWorkspace: 'Open a learning workspace in Student to browse its knowledge base',
   library: 'Textbooks', knowledge: 'Concepts', source: 'Source page', math: 'Math', chinese: 'Chinese', english: 'English',
   search: 'Search books, units, lessons or concepts', searchEmpty: 'No matching content', searchResults: 'Search results', clear: 'Clear search',

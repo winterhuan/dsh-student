@@ -64,10 +64,10 @@ export declare const nativeOwnerCaptureSchema: z.ZodObject<{
     receiptSeq: z.ZodNumber;
     messageHash: z.ZodString;
     scope: z.ZodObject<{
+        questionId: z.ZodString;
         learnerId: z.ZodString;
         termId: z.ZodString;
         blockId: z.ZodString;
-        questionId: z.ZodString;
     }, z.core.$strip>;
     questionSnapshot: z.ZodString;
     versions: z.ZodArray<z.ZodObject<{

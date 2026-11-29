@@ -117,10 +117,10 @@ declare const schemas: {
             id: z.ZodString;
             status: z.ZodEnum<{
                 unknown: "unknown";
-                failed: "failed";
                 ready: "ready";
                 planned: "planned";
                 generating: "generating";
+                failed: "failed";
             }>;
             purpose: z.ZodOptional<z.ZodEnum<{
                 foundation: "foundation";
@@ -183,21 +183,21 @@ declare const schemas: {
                     sha256: z.ZodString;
                 }, z.core.$strict>;
                 target: z.ZodObject<{
+                    goalId: z.ZodString;
+                    familyId: z.ZodString;
                     scope: z.ZodObject<{
                         id: z.ZodString;
                         description: z.ZodString;
                         modality: z.ZodEnum<{
-                            listening: "listening";
                             written: "written";
                             oral: "oral";
+                            listening: "listening";
                             audiovisual: "audiovisual";
                             performed: "performed";
                         }>;
                         numberMax: z.ZodOptional<z.ZodNumber>;
                         vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
                     }, z.core.$strict>;
-                    goalId: z.ZodString;
-                    familyId: z.ZodString;
                 }, z.core.$strict>;
                 questions: z.ZodArray<z.ZodObject<{
                     id: z.ZodString;
@@ -222,9 +222,9 @@ declare const schemas: {
             sourceLessonIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
             activity: z.ZodOptional<z.ZodObject<{
                 state: z.ZodEnum<{
+                    learning: "learning";
                     paused: "paused";
                     "not-started": "not-started";
-                    learning: "learning";
                     ended: "ended";
                 }>;
                 blockId: z.ZodString;
@@ -265,9 +265,9 @@ declare const schemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
-                        listening: "listening";
                         written: "written";
                         oral: "oral";
+                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -309,8 +309,8 @@ declare const schemas: {
                 sourceRevision: z.ZodString;
                 directory: z.ZodArray<z.ZodString>;
                 position: z.ZodEnum<{
-                    studying: "studying";
                     entering: "entering";
+                    studying: "studying";
                     finished: "finished";
                 }>;
                 currentSectionId: z.ZodOptional<z.ZodString>;
@@ -328,9 +328,9 @@ declare const schemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
-                        listening: "listening";
                         written: "written";
                         oral: "oral";
+                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -369,9 +369,9 @@ declare const schemas: {
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
-                    listening: "listening";
                     written: "written";
                     oral: "oral";
+                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -648,8 +648,8 @@ declare const schemas: {
             y: z.ZodNumber;
             label: z.ZodString;
             align: z.ZodOptional<z.ZodEnum<{
-                left: "left";
                 center: "center";
+                left: "left";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             draw: z.ZodLiteral<"arrow">;
@@ -753,9 +753,9 @@ declare const schemas: {
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
-                    listening: "listening";
                     written: "written";
                     oral: "oral";
+                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -787,9 +787,9 @@ declare const schemas: {
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
-                    listening: "listening";
                     written: "written";
                     oral: "oral";
+                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -827,11 +827,11 @@ declare const schemas: {
             english: "english";
         }>;
         mode: z.ZodEnum<{
-            foundation: "foundation";
             review: "review";
-            diagnose: "diagnose";
+            foundation: "foundation";
             school: "school";
             explore: "explore";
+            diagnose: "diagnose";
         }>;
         intensity: z.ZodOptional<z.ZodEnum<{
             light: "light";
@@ -840,6 +840,7 @@ declare const schemas: {
         }>>;
         startedAt: z.ZodNumber;
         endedAt: z.ZodOptional<z.ZodNumber>;
+        pausedAt: z.ZodOptional<z.ZodNumber>;
         spentMs: z.ZodOptional<z.ZodNumber>;
         reflection: z.ZodOptional<z.ZodString>;
         context: z.ZodObject<{
@@ -924,9 +925,9 @@ declare const schemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
-                        listening: "listening";
                         written: "written";
                         oral: "oral";
+                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -1233,8 +1234,8 @@ declare const schemas: {
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        left: "left";
                         center: "center";
+                        left: "left";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -1250,9 +1251,9 @@ declare const schemas: {
             }, z.core.$strict>], "kind">>;
             phase: z.ZodOptional<z.ZodEnum<{
                 demo: "demo";
+                guide: "guide";
                 try: "try";
                 vary: "vary";
-                guide: "guide";
             }>>;
             variant: z.ZodOptional<z.ZodEnum<{
                 numeric: "numeric";
@@ -1273,10 +1274,10 @@ declare const schemas: {
             response: z.ZodOptional<z.ZodString>;
             legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
             assistance: z.ZodEnum<{
-                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
+                unknown: "unknown";
             }>;
             assistanceConfirmation: z.ZodOptional<z.ZodString>;
             answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -1348,9 +1349,9 @@ declare const schemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
-                        listening: "listening";
                         written: "written";
                         oral: "oral";
+                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -1401,18 +1402,18 @@ declare const schemas: {
                 stuck: "stuck";
             }>;
             assistance: z.ZodEnum<{
-                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
+                unknown: "unknown";
             }>;
             feedback: z.ZodString;
             answerEvidence: z.ZodString;
             assessedAt: z.ZodNumber;
             correctedAt: z.ZodOptional<z.ZodNumber>;
             criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-                method: "method";
                 basic: "basic";
+                method: "method";
                 variation: "variation";
             }>>>;
             criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -1424,6 +1425,7 @@ declare const schemas: {
             userConfirmation: z.ZodOptional<z.ZodString>;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
+                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -1441,7 +1443,6 @@ declare const schemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
-                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -1481,9 +1482,9 @@ declare const schemas: {
             }, z.core.$strict>>>;
             grading: z.ZodOptional<z.ZodEnum<{
                 pending: "pending";
-                conflict: "conflict";
                 aligned: "aligned";
                 equivalent: "equivalent";
+                conflict: "conflict";
             }>>;
         }, z.core.$strict>>;
         pendingLegacy: z.ZodOptional<z.ZodArray<z.ZodObject<{
@@ -1504,9 +1505,9 @@ declare const schemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
-                        listening: "listening";
                         written: "written";
                         oral: "oral";
+                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -1627,9 +1628,9 @@ declare const schemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
-                        listening: "listening";
                         written: "written";
                         oral: "oral";
+                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -1936,8 +1937,8 @@ declare const schemas: {
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        left: "left";
                         center: "center";
+                        left: "left";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -1953,9 +1954,9 @@ declare const schemas: {
             }, z.core.$strict>], "kind">>;
             phase: z.ZodOptional<z.ZodEnum<{
                 demo: "demo";
+                guide: "guide";
                 try: "try";
                 vary: "vary";
-                guide: "guide";
             }>>;
             variant: z.ZodOptional<z.ZodEnum<{
                 numeric: "numeric";
@@ -1976,10 +1977,10 @@ declare const schemas: {
             response: z.ZodOptional<z.ZodString>;
             legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
             assistance: z.ZodEnum<{
-                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
+                unknown: "unknown";
             }>;
             assistanceConfirmation: z.ZodOptional<z.ZodString>;
             answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -2047,18 +2048,18 @@ declare const schemas: {
                 stuck: "stuck";
             }>;
             assistance: z.ZodEnum<{
-                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
+                unknown: "unknown";
             }>;
             feedback: z.ZodString;
             answerEvidence: z.ZodString;
             assessedAt: z.ZodNumber;
             correctedAt: z.ZodOptional<z.ZodNumber>;
             criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-                method: "method";
                 basic: "basic";
+                method: "method";
                 variation: "variation";
             }>>>;
             criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -2070,6 +2071,7 @@ declare const schemas: {
             userConfirmation: z.ZodOptional<z.ZodString>;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
+                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -2087,7 +2089,6 @@ declare const schemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
-                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -2127,9 +2128,9 @@ declare const schemas: {
             }, z.core.$strict>>>;
             grading: z.ZodOptional<z.ZodEnum<{
                 pending: "pending";
-                conflict: "conflict";
                 aligned: "aligned";
                 equivalent: "equivalent";
+                conflict: "conflict";
             }>>;
         }, z.core.$strict>>;
         drafts: z.ZodArray<z.ZodObject<{
@@ -2144,10 +2145,10 @@ declare const schemas: {
                 stuck: "stuck";
             }>;
             assistance: z.ZodEnum<{
-                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
+                unknown: "unknown";
             }>;
             confidence: z.ZodEnum<{
                 high: "high";
@@ -2249,28 +2250,36 @@ declare const schemas: {
         }, z.core.$strict>>>;
         mistakes: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
+            objectiveId: z.ZodOptional<z.ZodString>;
             source: z.ZodOptional<z.ZodObject<{
                 worksheetId: z.ZodString;
                 itemId: z.ZodString;
             }, z.core.$strict>>;
-            subject: z.ZodEnum<{
-                chinese: "chinese";
-                math: "math";
-                english: "english";
-            }>;
-            confirmedAt: z.ZodOptional<z.ZodNumber>;
-            materialId: z.ZodOptional<z.ZodString>;
             topic: z.ZodString;
             prompt: z.ZodString;
-            answerEvidence: z.ZodString;
-            objectiveId: z.ZodOptional<z.ZodString>;
-            learnerAnswer: z.ZodString;
-            correction: z.ZodString;
             explanation: z.ZodString;
-            imagePath: z.ZodOptional<z.ZodString>;
-            uncertainties: z.ZodString;
+            answerEvidence: z.ZodString;
+            capability: z.ZodOptional<z.ZodObject<{
+                goalId: z.ZodString;
+                familyId: z.ZodString;
+                scope: z.ZodObject<{
+                    id: z.ZodString;
+                    description: z.ZodString;
+                    modality: z.ZodEnum<{
+                        written: "written";
+                        oral: "oral";
+                        listening: "listening";
+                        audiovisual: "audiovisual";
+                        performed: "performed";
+                    }>;
+                    numberMax: z.ZodOptional<z.ZodNumber>;
+                    vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+            userConfirmation: z.ZodOptional<z.ZodString>;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
+                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -2288,7 +2297,6 @@ declare const schemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
-                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -2296,24 +2304,17 @@ declare const schemas: {
                 "spoken-response": "spoken-response";
                 "writing-complete": "writing-complete";
             }>>;
-            userConfirmation: z.ZodOptional<z.ZodString>;
-            capability: z.ZodOptional<z.ZodObject<{
-                goalId: z.ZodString;
-                familyId: z.ZodString;
-                scope: z.ZodObject<{
-                    id: z.ZodString;
-                    description: z.ZodString;
-                    modality: z.ZodEnum<{
-                        listening: "listening";
-                        written: "written";
-                        oral: "oral";
-                        audiovisual: "audiovisual";
-                        performed: "performed";
-                    }>;
-                    numberMax: z.ZodOptional<z.ZodNumber>;
-                    vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
+            subject: z.ZodEnum<{
+                chinese: "chinese";
+                math: "math";
+                english: "english";
+            }>;
+            materialId: z.ZodOptional<z.ZodString>;
+            confirmedAt: z.ZodOptional<z.ZodNumber>;
+            learnerAnswer: z.ZodString;
+            correction: z.ZodString;
+            imagePath: z.ZodOptional<z.ZodString>;
+            uncertainties: z.ZodString;
         }, z.core.$strict>>;
         exercises: z.ZodDefault<z.ZodArray<z.ZodObject<{
             id: z.ZodString;
@@ -2324,10 +2325,10 @@ declare const schemas: {
             }>;
             objectiveId: z.ZodString;
             role: z.ZodEnum<{
-                diagnose: "diagnose";
                 demo: "demo";
                 try: "try";
                 vary: "vary";
+                diagnose: "diagnose";
                 daily: "daily";
             }>;
             variant: z.ZodEnum<{
@@ -2596,8 +2597,8 @@ declare const schemas: {
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        left: "left";
                         center: "center";
+                        left: "left";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -2617,6 +2618,7 @@ declare const schemas: {
             answerEvidence: z.ZodString;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
+                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -2634,7 +2636,6 @@ declare const schemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
-                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -2683,6 +2684,7 @@ declare const schemas: {
             }>;
             errorTypes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
                 pattern: "pattern";
+                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -2700,7 +2702,6 @@ declare const schemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
-                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -2710,10 +2711,10 @@ declare const schemas: {
             }>>>;
             questionPoints: z.ZodOptional<z.ZodArray<z.ZodString>>;
             variationAxes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-                reverse: "reverse";
                 context: "context";
                 numbers: "numbers";
                 representation: "representation";
+                reverse: "reverse";
                 explain: "explain";
             }>>>;
         }, z.core.$strict>>>;
@@ -2777,10 +2778,10 @@ declare const schemas: {
             english: "english";
         }>>;
         state: z.ZodEnum<{
-            ready: "ready";
             stopped: "stopped";
-            paused: "paused";
+            ready: "ready";
             active: "active";
+            paused: "paused";
             completed: "completed";
         }>;
         completedAt: z.ZodOptional<z.ZodNumber>;
@@ -2793,19 +2794,19 @@ declare const schemas: {
             }>;
             purpose: z.ZodEnum<{
                 review: "review";
-                resume: "resume";
                 teaching: "teaching";
-                learning: "learning";
+                resume: "resume";
                 diagnostic: "diagnostic";
+                learning: "learning";
             }>;
             goalId: z.ZodOptional<z.ZodString>;
             scope: z.ZodOptional<z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
-                    listening: "listening";
                     written: "written";
                     oral: "oral";
+                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -2830,8 +2831,8 @@ declare const schemas: {
             }>;
             state: z.ZodEnum<{
                 ready: "ready";
-                paused: "paused";
                 active: "active";
+                paused: "paused";
                 completed: "completed";
                 deferred: "deferred";
                 skipped: "skipped";
@@ -2867,9 +2868,9 @@ declare const schemas: {
             at: z.ZodNumber;
             revision: z.ZodNumber;
             action: z.ZodEnum<{
+                start: "start";
                 continue: "continue";
                 pause: "pause";
-                start: "start";
                 stop: "stop";
                 defer: "defer";
                 skip: "skip";

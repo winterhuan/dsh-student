@@ -231,6 +231,8 @@ export function validateStudyFiles(input, prior = [], nativeSources = [], openma
             continue;
         if (file.kind === 'block' && file.mode !== 'diagnose' && file.intensity !== undefined)
             fail(path, 'intensity', 'diagnostic-intensity', 'Record intensity only for a diagnostic block; omit it for other activities.');
+        if (file.kind === 'block' && file.pausedAt !== undefined && file.pausedAt < file.startedAt)
+            fail(path, 'pausedAt', 'block-pause-time', 'Record a pause no earlier than the original activity start.');
         const questions = file.kind === 'block' ? file.questions : file.items;
         unique(path, 'questions', questions);
         unique(path, 'responses', file.responses);

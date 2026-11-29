@@ -4,6 +4,10 @@ import { textbookId, type Textbook, type TextbookPage } from '../textbooks/schem
 
 const text = z.string().trim().min(1).max(2000)
 const digest = z.string().regex(/^[a-f0-9]{64}$/u)
+/** Explicit lesson choice; the Host checks this index revision before admitting teaching. */
+export const knowledgeLessonSelectionSchema = z.object({ bookId: textbookId, lessonId: textbookId, indexSha256: digest }).strict()
+/** A source selection carries no school confirmation or learner evidence. */
+export type KnowledgeLessonSelection = z.infer<typeof knowledgeLessonSelectionSchema>
 const fingerprint = z.object({ id: textbookId, sha256: digest, contentSha256: digest, contentPath: z.string().max(300), position: z.number().int().positive() }).strict()
 const lesson = z.object({ id: textbookId, unit: text, title: text, pageIds: z.array(textbookId).min(1).max(2000), supplemental: z.boolean() }).strict()
 const source = z.object({ lessonId: textbookId, pageId: textbookId }).strict()

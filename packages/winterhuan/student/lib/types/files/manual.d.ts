@@ -1,7 +1,7 @@
 import type { FsVersion } from '@deepseek-ai/dsh-fs';
 import type { Command } from '../schema.ts';
 import { type StudyFiles, type WorkspaceRead } from './read.ts';
-import type { TermId, TermSettings, Assessment, WorksheetId, ResponseId, AnswerDate, LearnerResponse } from './schema.ts';
+import type { TermId, TermSettings, Assessment, WorksheetId, ResponseId, AnswerDate, LearnerResponse, BlockId } from './schema.ts';
 /** Existing handler families retain settings business ownership. */
 export type ManualSettingsCommand = Extract<Command, {
     action: 'setup' | 'configure-course' | 'school-progress' | 'interests' | 'openmaic-settings';
@@ -39,6 +39,18 @@ export interface ManualWorksheetIntent {
         userConfirmation: string;
     }[];
 }
+/** Pause and finish preserve evidence; continue resumes an unplanned paused block without ending its round. */
+export interface ManualDailyIntent {
+    kind: 'daily-control';
+    action: 'pause' | 'stop' | 'continue';
+    owner: {
+        kind: 'plan';
+        day: string;
+    } | {
+        kind: 'block';
+        id: BlockId;
+    };
+}
 /** Manual request captures term identity, actual observed versions and edited-field values. */
 export interface ManualSaveRequest {
     termId: TermId;
@@ -47,7 +59,7 @@ export interface ManualSaveRequest {
         version: FsVersion;
     }[];
     baseline: ManualBaseline;
-    intent: ManualSettingsIntent | ManualWorksheetIntent;
+    intent: ManualSettingsIntent | ManualWorksheetIntent | ManualDailyIntent;
 }
 /** Outcomes keep current edited values available for retained-draft conflicts. */
 export interface ManualSaveResult {

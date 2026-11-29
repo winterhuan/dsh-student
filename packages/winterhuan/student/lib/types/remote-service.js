@@ -34,7 +34,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { canonical } from "./learning/shared.js";
 import { panelIntentSchema, panelDisplay } from "./panel-intent.js";
-import { readKnowledge } from "./knowledge/read.js";
+import { readKnowledge, selectedKnowledgeLesson } from "./knowledge/read.js";
 /** Student Remote methods retain native Session authorization and shared official-file ownership. */
 import { createHash } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
@@ -216,6 +216,12 @@ let StudentRemote = (() => {
             };
             if (admitted())
                 return { accepted: true };
+            if (intent.reading) {
+                const catalog = await this.knowledge(sessionId, { kind: 'catalog' }, signal);
+                if (catalog.kind !== 'catalog')
+                    throw new Error('Read the current textbook catalog before starting a lesson.');
+                selectedKnowledgeLesson(catalog.books, intent.reading);
+            }
             let requests = this.panelIntents.get(agent);
             if (!requests) {
                 requests = new Map();
@@ -325,7 +331,7 @@ let StudentRemote = (() => {
         async manualContext(sessionId, intent, signal) {
             const agent = await this.mainAgent(sessionId, signal);
             this.wire(intent);
-            const { read } = await readStudentWorkspace({ agent, signal }, this.ctx);
+            const read = intent.kind === 'worksheet-assessments' ? (await readStudentWorkspace({ agent, signal }, this.ctx)).read : await readWorkspace(applicationStudyFiles({ agent, signal }), signal);
             return this.wire({ ...this.readFacts(read), baseline: manualFields(read, intent) });
         }
         /**

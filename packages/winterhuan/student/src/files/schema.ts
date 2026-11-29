@@ -106,7 +106,7 @@ export const termSettingsSchema = z.object({ ...base, kind: z.literal('term-sett
 /** One block owns its historical course context, questions, responses, hints and assessments. */
 export const blockSchema = z.object({ ...base, kind: z.literal('block'), id: blockId, subject,
   mode: stateSchema.shape.sessions.element.shape.mode, intensity: stateSchema.shape.sessions.element.shape.intensity,
-  startedAt: time, endedAt: time.optional(), spentMs: time.optional(), reflection: z.string().max(2000).optional(),
+  startedAt: time, endedAt: time.optional(), pausedAt: time.optional(), spentMs: time.optional(), reflection: z.string().max(2000).optional(),
   context: z.object({ profile: stateSchema.shape.profile.optional(), pendingProfile: text.optional(), scope: scope.optional(), material: stateSchema.shape.materials.element.optional() }).strict(),
   plan: z.object({ day, taskId: id }).strict().optional(),
   currentQuestionId: id.optional(), questions: z.array(questionSchema).max(200), responses: z.array(responseSchema).max(500),

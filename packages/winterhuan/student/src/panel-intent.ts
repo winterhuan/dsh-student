@@ -1,5 +1,6 @@
 /** Compact panel requests keep execution metadata out of visible native messages. */
 import { z } from 'zod'
+import { knowledgeLessonSelectionSchema } from './knowledge/schema.ts'
 /** JSON metadata belongs to the panel wire face and carries no Host service declarations. */
 export type PanelJsonValue = null | boolean | number | string | PanelJsonValue[] | { [key: string]: PanelJsonValue }
 const json: z.ZodType<PanelJsonValue> = z.json()
@@ -12,7 +13,7 @@ export const panelIntentSchema = z.object({
   selection: json.optional(), dailyContext: json.optional(), dailyAction: json.optional(),
   nextAction: json.optional(), previousActivity: json.optional(),
   continuationAction: z.string().optional(), operation: json.optional(),
-  courseAction: json.optional(), request: z.string().min(1).max(8000),
+  courseAction: json.optional(), reading: knowledgeLessonSelectionSchema.optional(), request: z.string().min(1).max(8000),
 }).strict()
 /** Execution metadata is user intent, never independently verified learning evidence. */
 export type PanelIntent = z.infer<typeof panelIntentSchema>
@@ -25,6 +26,7 @@ export function parsePanelIntent(text: string): PanelIntent | undefined {
 }
 /** @param intent - Validated panel metadata. @returns Short visible user intent, with the exact answer retained. */
 export function panelDisplay(intent: PanelIntent): string {
+  if (intent.reading) return '学习这一课'
   const op = z.object({ action: z.string(), response: z.string().optional() }).safeParse(intent.operation)
   if (op.success && op.data.action === 'answer' && op.data.response) return op.data.response
   const course = z.object({ action: z.string() }).safeParse(intent.courseAction)

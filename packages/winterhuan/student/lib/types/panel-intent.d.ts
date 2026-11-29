@@ -21,6 +21,11 @@ export declare const panelIntentSchema: z.ZodObject<{
     continuationAction: z.ZodOptional<z.ZodString>;
     operation: z.ZodOptional<z.ZodType<PanelJsonValue, unknown, z.core.$ZodTypeInternals<PanelJsonValue, unknown>>>;
     courseAction: z.ZodOptional<z.ZodType<PanelJsonValue, unknown, z.core.$ZodTypeInternals<PanelJsonValue, unknown>>>;
+    reading: z.ZodOptional<z.ZodObject<{
+        bookId: z.ZodString;
+        lessonId: z.ZodString;
+        indexSha256: z.ZodString;
+    }, z.core.$strict>>;
     request: z.ZodString;
 }, z.core.$strict>;
 /** Execution metadata is user intent, never independently verified learning evidence. */

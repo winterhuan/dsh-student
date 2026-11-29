@@ -3,6 +3,11 @@ export declare const NS: "studentKnowledge";
 export declare const zh: {
     title: string;
     subtitle: string;
+    startLesson: string;
+    starting: string;
+    startFailed: string;
+    proofreadFirst: string;
+    learningSessionRequired: string;
     workspace: string;
     noWorkspace: string;
     library: string;

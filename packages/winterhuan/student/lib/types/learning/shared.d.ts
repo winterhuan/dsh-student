@@ -36,7 +36,7 @@ export declare function todaySpent(state: StudyState, now: number): number;
 export declare function activeSession(state: StudyState): {
     id: string;
     subject: "chinese" | "math" | "english";
-    mode: "foundation" | "review" | "diagnose" | "school" | "explore";
+    mode: "review" | "foundation" | "school" | "explore" | "diagnose";
     startedAt: number;
     intensity?: "light" | "standard" | "deep" | undefined;
     endedAt?: number | undefined;

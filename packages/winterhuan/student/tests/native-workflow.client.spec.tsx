@@ -111,7 +111,9 @@ it.each(['answer', 'hint', 'stop'] as const)('keeps the active question subject 
   const useResource = (address: string) => ({ status: 'live' as const, failure: undefined, value: { status: 'valid', token: 'one', readAt: NOW, refreshAfter: NOW + 1000, versions: [], native: { status: 'available', inputs: [], admissions: [], omitted: 0, omittedAdmissions: 0 }, backupIssues: [], data: new URL(address).searchParams.get('query')?.includes('learning-context') ? { termId: 'term-one', pendingFacts: [], nextAction: { kind: 'answer', reason: 'unfinished-question', subject: 'math', title: 'Subtraction', goalId: 'm2a-o-sub', blockId: start.id, questionId: 'q1', scope } } : dashboard(state, NOW, { subject: new URL(address).searchParams.get('query')?.includes('chinese') ? 'chinese' : 'math' }) } as StudentQueryResult })
   state.task!.hintLevel = 1
   const ask = vi.fn().mockResolvedValue({ requestId: 'native-1', admission: 'accepted' })
-  render(<StudyDesk useResource={useResource} {...createStudentManualActions({ inspectSubmission: vi.fn(), manualContext: vi.fn(), saveManual: vi.fn() })} sessionId="browse-native" visible running={false} ask={ask} t={t} />)
+  const manualContext = vi.fn().mockResolvedValue({ ok: true, value: { termId: 'term-one', versions: [], baseline: { endedAt: null } } })
+  const saveManual = vi.fn().mockResolvedValue({ ok: true, value: { status: 'saved' } })
+  render(<StudyDesk useResource={useResource} {...createStudentManualActions({ inspectSubmission: vi.fn(), manualContext, saveManual })} sessionId="browse-native" visible running={false} ask={ask} t={t} />)
   fireEvent.click(screen.getByRole('button', { name: en.parentProgress }))
   fireEvent.click(screen.getByRole('button', { name: en.chinese }))
   fireEvent.click(screen.getByRole('button', { name: en.math }))
@@ -120,6 +122,12 @@ it.each(['answer', 'hint', 'stop'] as const)('keeps the active question subject 
     fireEvent.change(screen.getByLabelText(en.answer), { target: { value: '11' } })
     fireEvent.click(screen.getByRole('button', { name: en.submit }))
   } else fireEvent.click(screen.getByRole('button', { name: action === 'hint' ? en.hintMore : en.finishToday }))
+  if (action === 'stop') {
+    await waitFor(() => expect(saveManual).toHaveBeenCalledOnce())
+    expect(saveManual.mock.calls[0]![1]).toMatchObject({ termId: 'term-one', intent: { kind: 'daily-control', action: 'stop', owner: { kind: 'block', id: start.id } } })
+    expect(ask).not.toHaveBeenCalled()
+    return
+  }
   await waitFor(() => expect(ask).toHaveBeenCalledOnce())
   const intent = JSON.parse(String(ask.mock.calls[0]![0]).split('Student panel v2\n')[1]!.split('\n')[0]!)
   expect(intent).toMatchObject({ blockId: start.id, questionId: 'q1', selection: { subject: 'math', goalId: 'm2a-o-sub', scope } })

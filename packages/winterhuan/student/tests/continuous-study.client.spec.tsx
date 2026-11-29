@@ -307,10 +307,12 @@ it('withdraws pending feedback before native cancellation and never restarts it 
   const order: string[] = []
   const syncFeedback = vi.fn(async (_lesson, trigger) => { order.push(trigger); return { status: trigger === 'pause' ? 'paused' as const : 'queued' as const, lessonId: classroom.id } })
   const options = { lessons: lessonList(currentClassroom), running: true, syncFeedback, cancel: vi.fn(async () => { order.push('cancel') }) }
-  const { ask, rerender } = mount(currentContext, options)
+  const { ask, fixture, rerender } = mount(currentContext, options)
   expect(syncFeedback).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: en.finishToday }))
-  await waitFor(() => expect(ask).toHaveBeenCalledOnce())
+  await waitFor(() => expect(fixture.remote.saveManual).toHaveBeenCalledOnce())
+  expect(fixture.remote.saveManual.mock.calls[0]![1].intent).toEqual({ kind: 'daily-control', action: 'stop', owner: { kind: 'block', id: start.id } })
+  expect(ask).not.toHaveBeenCalled()
   expect(order).toEqual(['pause', 'cancel'])
   options.running = false; rerender(); fireEvent.focus(window)
   expect(syncFeedback).toHaveBeenCalledOnce()
@@ -339,11 +341,23 @@ it('keeps Continue disabled while the native session still has an accepted submi
 
 it('can pause while a user input is pending and leaves cancellation to the native session', async () => {
   const cancel = vi.fn().mockResolvedValue(undefined)
-  const { ask, syncFeedback } = mount(currentContext, { lessons: lessonList(currentClassroom), pending: true, cancel })
+  const { ask, syncFeedback, fixture } = mount(currentContext, { lessons: lessonList(currentClassroom), pending: true, cancel })
   fireEvent.click(screen.getByRole('button', { name: en.finishToday }))
   await waitFor(() => expect(cancel).toHaveBeenCalledOnce())
   expect(syncFeedback).toHaveBeenCalledWith(classroom.id, 'pause')
-  await waitFor(() => expect(ask).toHaveBeenCalledOnce())
+  await waitFor(() => expect(fixture.remote.saveManual).toHaveBeenCalledOnce())
+  expect(ask).not.toHaveBeenCalled()
+})
+
+it('retains the current question and answer draft when finishing cannot be saved', async () => {
+  const { ask, fixture } = mount()
+  fixture.remote.saveManual.mockRejectedValueOnce(new Error('Save interrupted'))
+  fireEvent.change(screen.getByLabelText(en.answer), { target: { value: '15 with ten first' } })
+  fireEvent.click(screen.getByRole('button', { name: en.finishToday }))
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Save interrupted'))
+  expect((screen.getByLabelText(en.answer) as HTMLInputElement).value).toBe('15 with ten first')
+  expect((screen.getByRole('button', { name: en.finishToday }) as HTMLButtonElement).disabled).toBe(false)
+  expect(ask).not.toHaveBeenCalled()
 })
 
 it.each([

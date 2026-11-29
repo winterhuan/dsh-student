@@ -59,12 +59,12 @@ export declare class StudentTextbooks extends Service {
         position: number;
         printedPage: string;
         sha256: string;
-        mediaType: "image/jpeg" | "image/png" | "image/webp";
+        mediaType: "image/png" | "image/jpeg" | "image/webp";
         width: number;
         height: number;
         original: string;
         revision: number;
-        status: "review" | "received" | "queued" | "parsing" | "confirmed" | "failed";
+        status: "review" | "failed" | "queued" | "received" | "parsing" | "confirmed";
         updatedAt: number;
         excluded?: boolean | undefined;
         content?: {
@@ -77,7 +77,7 @@ export declare class StudentTextbooks extends Service {
                 height: number;
             }[];
             issues: string[];
-            source: "agent" | "manual";
+            source: "manual" | "agent";
         } | undefined;
         candidate?: {
             path: string;
@@ -89,7 +89,7 @@ export declare class StudentTextbooks extends Service {
                 height: number;
             }[];
             issues: string[];
-            source: "agent" | "manual";
+            source: "manual" | "agent";
         } | undefined;
         job?: {
             id: string;
@@ -103,7 +103,7 @@ export declare class StudentTextbooks extends Service {
     /** Read only a file referenced by the selected page, never a caller-supplied path. */
     file(agent: Agent, bookId: string, pageId: string, kind: string, index: number, candidate: boolean, revision: number): Promise<{
         bytes: Buffer<ArrayBufferLike>;
-        mediaType: "image/jpeg" | "image/png" | "image/webp";
+        mediaType: "image/png" | "image/jpeg" | "image/webp";
     }>;
     /** Issue a short-lived pairing grant from an authorized desktop Session. */
     pair(agent: Agent): TextbookPairing;

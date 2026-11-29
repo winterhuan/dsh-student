@@ -52,7 +52,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 id: string;
                 subject: "chinese" | "math" | "english";
                 objectiveId: string;
-                role: "diagnose" | "demo" | "try" | "vary" | "daily";
+                role: "demo" | "try" | "vary" | "diagnose" | "daily";
                 variant: "numeric" | "context" | "reasoning";
                 prompt: string;
                 steps: string[];
@@ -240,7 +240,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                         x: number;
                         y: number;
                         label: string;
-                        align?: "left" | "center" | undefined;
+                        align?: "center" | "left" | undefined;
                     } | {
                         draw: "arrow";
                         from: {
@@ -253,7 +253,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                         };
                     })[];
                 } | undefined;
-                errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
+                errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
                 savedAt?: number | undefined;
             }[];
             workbookDrafts: {
@@ -293,7 +293,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
             }[];
             recentAttempts: {
                 result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
-                assistance: "unknown" | "independent" | "hint" | "worked-example";
+                assistance: "independent" | "hint" | "worked-example" | "unknown";
                 id: string;
                 sessionId: string;
                 subject: "chinese" | "math" | "english";
@@ -486,7 +486,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                         x: number;
                         y: number;
                         label: string;
-                        align?: "left" | "center" | undefined;
+                        align?: "center" | "left" | undefined;
                     } | {
                         draw: "arrow";
                         from: {
@@ -522,7 +522,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 id: string;
                 subject: "chinese" | "math" | "english";
                 title: string;
-                level: "weak" | "due" | "practising" | "stalled" | "mastered" | "untouched";
+                level: "due" | "weak" | "stalled" | "mastered" | "practising" | "untouched";
                 priority: number;
                 reasons: import("../learning/mastery.ts").InsightReason[];
             }[];
@@ -562,9 +562,9 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 goal: string;
                 conceptIds: string[];
                 method: "reason" | "context" | "recognize" | "read-evidence" | "express" | "represent" | "verify" | "listen" | "speak";
-                errorTypes?: ("pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete")[] | undefined;
+                errorTypes?: ("pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete")[] | undefined;
                 questionPoints?: string[] | undefined;
-                variationAxes?: ("reverse" | "context" | "numbers" | "representation" | "explain")[] | undefined;
+                variationAxes?: ("context" | "numbers" | "representation" | "reverse" | "explain")[] | undefined;
             }[];
             relations: {
                 id: string;
@@ -578,19 +578,19 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 objectiveTitle: string;
                 open: boolean;
                 results: {
-                    errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete";
+                    errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete";
                     itemId: string;
                     result: "correct" | "partial" | "incorrect" | "unassessed";
                     response: string;
-                    assistance: "unknown" | "independent" | "hint" | "worked-example";
+                    assistance: "independent" | "hint" | "worked-example" | "unknown";
                 }[];
                 drafts: {
                     confidence?: "high" | "low";
-                    errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete";
+                    errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete";
                     itemId: string;
                     response: string;
                     result: "correct" | "partial" | "incorrect" | "unassessed";
-                    assistance: "unknown" | "independent" | "hint" | "worked-example";
+                    assistance: "independent" | "hint" | "worked-example" | "unknown";
                     uncertainties: string;
                 }[];
                 sources: {
@@ -790,7 +790,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                             x: number;
                             y: number;
                             label: string;
-                            align?: "left" | "center" | undefined;
+                            align?: "center" | "left" | undefined;
                         } | {
                             draw: "arrow";
                             from: {
@@ -841,7 +841,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 imagePath?: string | undefined;
                 materialId?: string | undefined;
                 objectiveId?: string | undefined;
-                errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
+                errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
                 confirmedAt?: number | undefined;
                 userConfirmation?: string | undefined;
                 capability?: {
@@ -850,7 +850,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                     scope: {
                         id: string;
                         description: string;
-                        modality: "listening" | "written" | "oral" | "audiovisual" | "performed";
+                        modality: "written" | "oral" | "listening" | "audiovisual" | "performed";
                         numberMax?: number | undefined;
                         vocabulary?: string[] | undefined;
                     };
@@ -877,7 +877,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 imagePath?: string | undefined;
                 materialId?: string | undefined;
                 objectiveId?: string | undefined;
-                errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
+                errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
                 confirmedAt?: number | undefined;
                 userConfirmation?: string | undefined;
                 capability?: {
@@ -886,7 +886,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                     scope: {
                         id: string;
                         description: string;
-                        modality: "listening" | "written" | "oral" | "audiovisual" | "performed";
+                        modality: "written" | "oral" | "listening" | "audiovisual" | "performed";
                         numberMax?: number | undefined;
                         vocabulary?: string[] | undefined;
                     };
@@ -917,7 +917,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
             active: {
                 id: string;
                 subject: "chinese" | "math" | "english";
-                mode: "foundation" | "review" | "diagnose" | "school" | "explore";
+                mode: "review" | "foundation" | "school" | "explore" | "diagnose";
                 startedAt: number;
                 intensity?: "light" | "standard" | "deep" | undefined;
                 endedAt?: number | undefined;
@@ -969,7 +969,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                 hintLevel: number;
                 choices?: string[] | undefined;
                 steps?: string[] | undefined;
-                phase?: "demo" | "try" | "vary" | "guide" | undefined;
+                phase?: "demo" | "guide" | "try" | "vary" | undefined;
                 variant?: "numeric" | "context" | "reasoning" | undefined;
                 mistakeId?: string | undefined;
                 objectiveId?: string | undefined;
@@ -1153,7 +1153,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                         x: number;
                         y: number;
                         label: string;
-                        align?: "left" | "center" | undefined;
+                        align?: "center" | "left" | undefined;
                     } | {
                         draw: "arrow";
                         from: {
@@ -1174,7 +1174,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
             } | null;
             feedback: {
                 result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
-                assistance: "unknown" | "independent" | "hint" | "worked-example";
+                assistance: "independent" | "hint" | "worked-example" | "unknown";
                 id: string;
                 sessionId: string;
                 subject: "chinese" | "math" | "english";
@@ -1367,7 +1367,7 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
                         x: number;
                         y: number;
                         label: string;
-                        align?: "left" | "center" | undefined;
+                        align?: "center" | "left" | undefined;
                     } | {
                         draw: "arrow";
                         from: {
@@ -1405,8 +1405,8 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
     context: StudentJsonValue | undefined;
     contextState: {
         status: import("@deepseek-ai/dsh-client-resources/client").ResourceStatus;
-        readStatus: "missing" | "invalid" | "partial" | "valid" | "future-format" | "changing" | "legacy" | "archived" | undefined;
-        versions: Pick<import("../files/read.ts").ObservedFile, "path" | "version" | "targetKey">[];
+        readStatus: "partial" | "missing" | "invalid" | "valid" | "future-format" | "changing" | "legacy" | "archived" | undefined;
+        versions: Pick<import("../files/read.ts").ObservedFile, "version" | "path" | "targetKey">[];
         issues: import("../files/validation.ts").FileIssue[];
         failure: import("@deepseek-ai/dsh-typert-protocol").RemoteFailure | undefined;
     };

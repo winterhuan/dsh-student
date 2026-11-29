@@ -5,7 +5,7 @@ import { continuationReasons } from './today-view.tsx'
 import css from './desk.module.css'
 
 /** Home is the only learner surface for browsing subjects or choosing new content. */
-export function DailyHome({ daily, subject, disabled, extra, onStart, onResume, onSummary, t }: { daily: DailyLearning; subject: Subject | 'all'; disabled: boolean; extra: boolean; onStart: (suggestion?: DailySuggestion) => void; onResume: () => void; onSummary: () => void; t: Translate }) {
+export function DailyHome({ daily, subject, disabled, extra, onStart, onResume, onSummary, t }: { daily: DailyLearning; subject: Subject | 'all'; disabled: boolean; extra: boolean; onStart: (suggestion: DailySuggestion) => void; onResume: () => void; onSummary: () => void; t: Translate }) {
   const current = daily.tasks.find(item => item.task.id === daily.currentTaskId)
   const matchesSubject = subject === 'all' || (current?.task.subject ?? daily.nextAction?.subject) === subject
   const unfinished = matchesSubject && current && ['active', 'paused', 'ready'].includes(current.task.state) ? current : undefined
@@ -23,7 +23,7 @@ export function DailyHome({ daily, subject, disabled, extra, onStart, onResume, 
       <h3>{item.nextAction.title}</h3><p>{t(continuationReasons[item.nextAction.reason])}</p>
       {item.task.scope && <p className="student-muted">{item.task.scope.description}</p>}
       <p className="student-muted">{t(item.task.ending === 'review-attempts' ? 'reviewEnding' : 'learningEnding')}</p>
-      <button type="button" className={index === 0 && !unfinished && daily.phase !== 'learning' ? 'student-primary' : undefined} disabled={disabled} onClick={() => onStart(subject === 'all' && index === 0 && !extra ? undefined : item)}>{t(extra ? 'learnThis' : item.task.purpose === 'resume' ? 'resumeLearning' : item.task.purpose === 'learning' ? 'courseStart' : 'startToday')}</button>
+      <button type="button" className={index === 0 && !unfinished && daily.phase !== 'learning' ? 'student-primary' : undefined} disabled={disabled} onClick={() => onStart(item)}>{t(extra ? 'learnThis' : item.task.purpose === 'resume' ? 'resumeLearning' : item.task.purpose === 'learning' ? 'courseStart' : 'startToday')}</button>
     </article>)}</section> : !unfinished && daily.phase !== 'learning' && <section><p>{t('noDailySuggestion')}</p></section>}
   </>
 }

@@ -346,6 +346,16 @@ const _winterhuan_dsh_student_student_manualContext_parameter_1$schema = () => (
 })]).optional(),
   'userConfirmation': z.string(),
 }))]).optional(),
+}), z.object({
+  'kind': z.literal("daily-control"),
+  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
+  'owner': z.union([z.object({
+  'kind': z.literal("plan"),
+  'day': z.string(),
+}), z.object({
+  'kind': z.literal("block"),
+  'id': z.string(),
+})]),
 })]))
 let _winterhuan_dsh_student_student_manualContext_result$schema$value
 const _winterhuan_dsh_student_student_manualContext_result$schema = () => (_winterhuan_dsh_student_student_manualContext_result$schema$value ??= z.object({
@@ -429,6 +439,11 @@ const _winterhuan_dsh_student_student_query_result$schema = () => (_winterhuan_d
   'continuationAction': z.union([z.undefined(), z.string()]).optional(),
   'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
   'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
+  'reading': z.union([z.undefined(), z.object({
+  'bookId': z.string(),
+  'lessonId': z.string(),
+  'indexSha256': z.string(),
+})]).optional(),
 })]).optional(),
   'messageId': z.string(),
   'requestId': z.union([z.undefined(), z.string()]).optional(),
@@ -626,6 +641,16 @@ const _winterhuan_dsh_student_student_saveManual_parameter_1$schema = () => (_wi
 })]).optional(),
   'userConfirmation': z.string(),
 }))]).optional(),
+}), z.object({
+  'kind': z.literal("daily-control"),
+  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
+  'owner': z.union([z.object({
+  'kind': z.literal("plan"),
+  'day': z.string(),
+}), z.object({
+  'kind': z.literal("block"),
+  'id': z.string(),
+})]),
 })]),
   'expectedVersions': z.array(z.object({
   'path': z.string(),
@@ -679,6 +704,11 @@ const _winterhuan_dsh_student_student_submitIntent_parameter_1$schema = () => (_
   'continuationAction': z.union([z.undefined(), z.string()]).optional(),
   'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
   'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
+  'reading': z.union([z.undefined(), z.object({
+  'bookId': z.string(),
+  'lessonId': z.string(),
+  'indexSha256': z.string(),
+})]).optional(),
 }),
   'photo': z.union([z.undefined(), z.object({
   'mediaType': z.union([z.literal("image/jpeg"), z.literal("image/png"), z.literal("image/webp")]),
@@ -695,7 +725,7 @@ const _winterhuan_dsh_student_student_syncFeedback_parameter_0$schema = () => (_
 let _winterhuan_dsh_student_student_syncFeedback_parameter_1$schema$value
 const _winterhuan_dsh_student_student_syncFeedback_parameter_1$schema = () => (_winterhuan_dsh_student_student_syncFeedback_parameter_1$schema$value ??= z.object({
   'lessonId': z.string(),
-  'trigger': z.union([z.literal("return"), z.literal("continue"), z.literal("resume"), z.literal("pause")]),
+  'trigger': z.union([z.literal("pause"), z.literal("continue"), z.literal("return"), z.literal("resume")]),
 }))
 let _winterhuan_dsh_student_student_syncFeedback_result$schema$value
 const _winterhuan_dsh_student_student_syncFeedback_result$schema = () => (_winterhuan_dsh_student_student_syncFeedback_result$schema$value ??= z.object({
@@ -1104,6 +1134,11 @@ const _winterhuan_dsh_student_student_watch_result$schema = () => (_winterhuan_d
   'continuationAction': z.union([z.undefined(), z.string()]).optional(),
   'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
   'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
+  'reading': z.union([z.undefined(), z.object({
+  'bookId': z.string(),
+  'lessonId': z.string(),
+  'indexSha256': z.string(),
+})]).optional(),
 })]).optional(),
   'messageId': z.string(),
   'requestId': z.union([z.undefined(), z.string()]).optional(),
@@ -1390,6 +1425,16 @@ const _winterhuan_dsh_student_student_manualContext_parameter_1_strict$schema = 
 })]).optional(),
   'userConfirmation': z.string(),
 }))]).optional(),
+}), z.strictObject({
+  'kind': z.literal("daily-control"),
+  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
+  'owner': z.union([z.strictObject({
+  'kind': z.literal("plan"),
+  'day': z.string(),
+}), z.strictObject({
+  'kind': z.literal("block"),
+  'id': z.string(),
+})]),
 })]))
 let _winterhuan_dsh_student_student_query_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_query_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_query_parameter_0_strict$schema$value ??= z.string())
@@ -1557,6 +1602,16 @@ const _winterhuan_dsh_student_student_saveManual_parameter_1_strict$schema = () 
 })]).optional(),
   'userConfirmation': z.string(),
 }))]).optional(),
+}), z.strictObject({
+  'kind': z.literal("daily-control"),
+  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
+  'owner': z.union([z.strictObject({
+  'kind': z.literal("plan"),
+  'day': z.string(),
+}), z.strictObject({
+  'kind': z.literal("block"),
+  'id': z.string(),
+})]),
 })]),
   'expectedVersions': z.array(z.strictObject({
   'path': z.string(),
@@ -1585,6 +1640,11 @@ const _winterhuan_dsh_student_student_submitIntent_parameter_1_strict$schema = (
   'continuationAction': z.union([z.undefined(), z.string()]).optional(),
   'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
   'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
+  'reading': z.union([z.undefined(), z.strictObject({
+  'bookId': z.string(),
+  'lessonId': z.string(),
+  'indexSha256': z.string(),
+})]).optional(),
 }),
   'photo': z.union([z.undefined(), z.strictObject({
   'mediaType': z.union([z.literal("image/jpeg"), z.literal("image/png"), z.literal("image/webp")]),
@@ -1597,7 +1657,7 @@ const _winterhuan_dsh_student_student_syncFeedback_parameter_0_strict$schema = (
 let _winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema$value ??= z.strictObject({
   'lessonId': z.string(),
-  'trigger': z.union([z.literal("return"), z.literal("continue"), z.literal("resume"), z.literal("pause")]),
+  'trigger': z.union([z.literal("pause"), z.literal("continue"), z.literal("return"), z.literal("resume")]),
 }))
 let _winterhuan_dsh_student_student_textbookDevices_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_textbookDevices_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_textbookDevices_parameter_0_strict$schema$value ??= z.string())
@@ -1769,7 +1829,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'admission, saved-answer and valid-assessment facts separately; omitted admission remains unknown.',
         jsonSchema: {"type":"object","properties":{"requestId":{"type":"string"},"admission":{"type":"string","enum":["unknown","accepted"]},"nativeStates":{"type":"array","items":{"type":"string","enum":["pending","consumed","claimed","removed"]}},"nativeSourceStatus":{"type":"string","enum":["unavailable","available"]},"cut":{"type":"object","properties":{"sessionId":{"type":"string"},"cursor":{"type":"number"},"source":{"type":"string","enum":["live","prepared"]},"inheritedEventCount":{"type":"number"},"revision":{"type":"string"}},"required":["sessionId","cursor","source","inheritedEventCount"],"additionalProperties":true},"answer":{"type":"string","enum":["unavailable","missing","saved","not-requested"]},"assessment":{"type":"string","enum":["unavailable","pending","valid","not-requested"]},"readStatus":{"type":"string","enum":["missing","invalid","valid","future-format","changing","legacy","archived"]},"versions":{"type":"array","items":{"type":"object","properties":{"version":{"type":"string"},"path":{"type":"string"},"targetKey":{"type":"string"}},"required":["version","path","targetKey"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}},"backupIssues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}}},"required":["requestId","admission","nativeStates","nativeSourceStatus","answer","assessment","readStatus","versions","issues"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":286,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":291,"column":9},
     },
     'student/knowledge': {
       service: 'student',
@@ -1869,7 +1929,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'exact current term identity, observed versions, draft baseline and read issues.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":256,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":261,"column":9},
     },
     'student/query': {
       service: 'student',
@@ -1919,7 +1979,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'current projection, actual file versions, cut and explicit partial or unavailable status.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":206,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":211,"column":9},
     },
     'student/saveManual': {
       service: 'student',
@@ -1969,7 +2029,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'thin save outcome, current edited values and versions for subsequent draft saves.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":271,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":276,"column":9},
     },
     'student/submitIntent': {
       service: 'student',
@@ -2051,13 +2111,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentFeedbackSyncRequest',
             create: _winterhuan_dsh_student_student_syncFeedback_parameter_1$schema,
-            jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"trigger":{"type":"string","enum":["return","continue","resume","pause"]}},"required":["lessonId","trigger"],"additionalProperties":true},
+            jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"trigger":{"type":"string","enum":["pause","continue","return","resume"]}},"required":["lessonId","trigger"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentFeedbackSyncRequest',
             create: _winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema,
-            jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"trigger":{"type":"string","enum":["return","continue","resume","pause"]}},"required":["lessonId","trigger"],"additionalProperties":false},
+            jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"trigger":{"type":"string","enum":["pause","continue","return","resume"]}},"required":["lessonId","trigger"],"additionalProperties":false},
           },
         },
       ],
@@ -2069,7 +2129,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Queue state only. Failure, cancellation and completion allow a later explicit retry; no automatic wake loop or academic write occurs.',
         jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"status":{"type":"string","enum":["unavailable","queued","coalesced","paused"]},"messageId":{"type":"string"}},"required":["lessonId","status"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":313,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":318,"column":9},
     },
     'student/textbookDevices': {
       service: 'student',
@@ -2439,7 +2499,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'an initial snapshot and later changes or recoverable read-failure frames.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":230,"column":10},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":235,"column":10},
     },
     'studentOpenmaicPlayback/mini': {
       service: 'studentOpenmaicPlayback',

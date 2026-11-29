@@ -1,4 +1,4 @@
-import { $t as interestTagsOf, C as evidenceDay, Gt as scopeSupports, Ht as effectiveKnowledge, J as canonical, K as DAY, Qt as interestFocus, S as evidenceAtCutoff, St as interactiveLessonsView, Ut as knowledgeSources, Yt as stateSchema, Z as formatDuration, _ as replayMistake, _t as subjectIdeas, b as demonstrablyAfter, bt as OPENMAIC_LESSONS_PATH, cn as StudyReadCache, ct as todaySpent, ft as builtinObjectives, g as dayStart, gt as subjectExercises, h as migrateStudyFile, ht as exercisesForObjective, lt as builtinObjective, m as effectiveLearningScopes, mt as curriculumFor, nt as schoolGate, ot as studyDay, p as automaticLearningScopes, pt as builtinObjectivesIn, q as activeSession, rt as scopeSelects, st as taughtUnit, ut as builtinObjectiveAnywhere, v as scheduleMistakes, w as evidenceOf, x as deriveEvidence, xt as effectiveOpenmaicBase, y as attachEvidence, yt as OPENMAIC_COOKIE_PATH } from "./read-uEqxBfJ6.js";
+import { $t as interestTagsOf, C as evidenceDay, Gt as scopeSupports, Ht as effectiveKnowledge, J as canonical, K as DAY, Qt as interestFocus, S as evidenceAtCutoff, St as interactiveLessonsView, Ut as knowledgeSources, Yt as stateSchema, Z as formatDuration, _ as replayMistake, _t as subjectIdeas, b as demonstrablyAfter, bt as OPENMAIC_LESSONS_PATH, cn as StudyReadCache, ct as todaySpent, ft as builtinObjectives, g as dayStart, gt as subjectExercises, h as migrateStudyFile, ht as exercisesForObjective, lt as builtinObjective, m as effectiveLearningScopes, mt as curriculumFor, nt as schoolGate, ot as studyDay, p as automaticLearningScopes, pt as builtinObjectivesIn, q as activeSession, rt as scopeSelects, st as taughtUnit, ut as builtinObjectiveAnywhere, v as scheduleMistakes, w as evidenceOf, x as deriveEvidence, xt as effectiveOpenmaicBase, y as attachEvidence, yt as OPENMAIC_COOKIE_PATH } from "./read-CdWJ-XNL.js";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 //#region lib/types/learning/mastery.js
@@ -2124,6 +2124,7 @@ function dailyLearning(read, state, now, selectedSubject, requestedDay) {
 		},
 		state: "active"
 	} : null;
+	if (unplanned && active?.pausedAt !== void 0) unplanned.state = "paused";
 	const mains = subjectOrder.flatMap((subject) => {
 		const next = continuation(subject, true).nextAction;
 		return executable(next) ? [suggestion(next)] : [];
@@ -2215,7 +2216,7 @@ function dailyLearning(read, state, now, selectedSubject, requestedDay) {
 	}).filter((item) => item.attempted > 0);
 	const currentAction = unplanned ? all.nextAction : saved?.state === "completed" && !current?.optional ? null : current?.activity ? continuation(current.subject).nextAction : current ? suggestions.find((item) => item.task.subject === current.subject && item.task.goalId === current.goalId)?.nextAction ?? null : all.nextAction;
 	const optionalActive = saved?.tasks.some((task) => task.optional && task.state === "active");
-	const phase = unplanned ? "learning" : saved && [
+	const phase = unplanned ? unplanned.state === "paused" ? "summary" : "learning" : saved && [
 		"completed",
 		"stopped",
 		"paused"
@@ -2799,12 +2800,13 @@ function queryStudy(state, kind, offset, options = {}, now = Date.now()) {
 			title: selectedSubject === "chinese" ? "人教版语文二年级上册" : "北师大版数学二年级上册",
 			index: `textbooks/${selectedSubject}-grade2-first/index.md`,
 			schoolMatchQuestion: selectedSubject === "chinese" ? "学校用的也是人教版二年级上册语文（封面标注2024年审定）吗？现在学到哪一篇？" : "学校用的也是北师大版二年级上册数学（2025年7月第1版）吗？现在学到哪一课？",
-			reuse: "Already bundled: cover, copyright page, contents and lesson pages. Read these locally first. If school matching is unconfirmed, ask schoolMatchQuestion before asking for photos; request only missing or different pages after the answer."
+			reuse: "Already bundled: cover, copyright page, contents and lesson pages. Read these locally first. Reuse available pages for the selected learning scope. Only for explicit school synchronization, ask schoolMatchQuestion if matching is unconfirmed; request photos only for missing or different pages."
 		} : null;
 		return {
 			subject: selectedSubject,
 			knowledgeMap: map ? {
 				id: map.id,
+				basis: map.basis,
 				query: {
 					kind: "curriculum",
 					subject: selectedSubject
@@ -2820,7 +2822,7 @@ function queryStudy(state, kind, offset, options = {}, now = Date.now()) {
 		nextOffset: offset + 20 < selected.length ? offset + 20 : null,
 		...availableSources ? {
 			availableSources,
-			sourceGuide: "Study skill references/unit-courses.md selects sources. Textbook indexes are relative to the study skill directory; read the actual pages before using them. Availability does not confirm the school edition or progress. User-provided materials take priority."
+			sourceGuide: "Study skill references/unit-courses.md selects sources. Textbook indexes are relative to the study skill directory; read the actual pages before using them. Availability does not confirm the school edition or progress. User-selected materials take priority. Maps are edition-specific references: their unit order and omissions do not restrict another textbook. Match capabilities to the selected source; never equate units by number."
 		} : {}
 	};
 }

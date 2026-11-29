@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { estimateMessage, estimateToolsTokens } from '../../../../upstream/packages/llm/token-meter/src/estimate.ts'
 import { StudentOpenmaicPlayback } from '../src/openmaic/playback.ts'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
@@ -438,4 +439,29 @@ it('opens only an owned unchanged mini lesson without inference or writes', asyn
   await expect(playback.mini(f.agent.session.id, mini.id, signal)).rejects.toThrow('changed')
   await writeFile(path, JSON.stringify({ format: 2, lessons: [], miniLessons: [{ ...mini, learnerId: 'another-child' }] }))
   await expect(playback.mini(f.agent.session.id, mini.id, signal)).rejects.toThrow('ownership')
+})
+
+it('rejects a stale reader start before native admission and preserves an existing question', async () => {
+  const f = await syncFixture()
+  const before = await readFile(f.blockPath, 'utf8')
+  const request = { requestId: 'reader-start', intent: { version: 2 as const, nativeSessionId: f.agent.session.id, reading: { bookId: 'missing', lessonId: 'lesson', indexSha256: 'a'.repeat(64) }, request: 'Start this exact lesson.' } }
+  await expect(f.ctx.student.submitIntent(f.agent.session.id, request, new AbortController().signal)).rejects.toThrow('目录')
+  expect(f.adapter.requests).toEqual([])
+  expect((await f.read()).native.inputs).toEqual([])
+  expect(await readFile(f.blockPath, 'utf8')).toBe(before)
+})
+
+
+it('measures the added tool context against the same native first-turn request', async () => {
+  const f = await fixture()
+  await f.answer('Start learning.')
+  const request = f.adapter.requests[0]!
+  const before = structuredClone(request.tools ?? []).filter(tool => tool.name !== 'study_review')
+  for (const tool of before) if (tool.name === 'study_status') delete tool.parameters.properties!.lessonId
+  const messages = request.messages.reduce((sum, message) => sum + estimateMessage(message), 0)
+  const prior = messages + estimateToolsTokens({ tools: before } as never)
+  const current = messages + estimateToolsTokens({ tools: request.tools } as never)
+  console.log(JSON.stringify({ measurement: 'same native first-turn fixed-density estimate', before: prior, after: current, added: current - prior }))
+  expect(current - prior).toBeGreaterThan(0)
+  expect(current - prior).toBeLessThan(1000)
 })

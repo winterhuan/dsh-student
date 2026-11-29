@@ -33,6 +33,8 @@ it('keeps playback Session-bound while registering the primary knowledge library
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: keyof typeof en) => en[key] })
   ctx.provide('resources', { register: () => () => {} })
   ctx.provide('sessions', { list: createSnapshotStore({ byId: {} }) })
+  const openSession = vi.fn()
+  ctx.provide('uiWorkspace', { openSession })
   ctx.provide('uiSession', { adapter: { current: createSnapshotStore({ key: undefined }) } })
   ctx.provide('sidebarRightTabs', { register: () => () => {} })
   ctx.provide('sidebarRight', { mounted: createSnapshotStore(undefined), openTab: vi.fn() })
@@ -51,4 +53,10 @@ it('keeps playback Session-bound while registering the primary knowledge library
   const open = factory().openLesson(sessionId, 'playback-lesson')
   await expect(open).resolves.toEqual(value)
   expect(call).toHaveBeenCalledExactlyOnceWith('/api', 'studentOpenmaicPlayback/open', { args: { sessionId: 'playback-session', lessonId: 'playback-lesson' } }, expect.any(AbortSignal))
+  const library = ctx.slots.entries('main').find(entry => entry.options.key === 'student-knowledge')!
+  const start = (library.inject as () => { startLesson: (sessionId: StudentSessionId, reading: { bookId: string; lessonId: string; indexSha256: string }, requestId: string) => Promise<void> })().startLesson
+  const reading = { bookId: 'book', lessonId: 'lesson', indexSha256: 'a'.repeat(64) }
+  await start(sessionId, reading, 'request')
+  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId, request: { requestId: 'request', intent: { version: 2, nativeSessionId: sessionId, reading, request: expect.stringContaining('kind=materials') } } } }, expect.any(AbortSignal))
+  expect(openSession).toHaveBeenCalledExactlyOnceWith(sessionId)
 })

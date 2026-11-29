@@ -13,7 +13,8 @@ import { applicationStudyFiles } from '../src/files/application.ts'
 import { nodeStudyFiles } from '../src/files/node.ts'
 import { readWorkspace } from '../src/files/read.ts'
 import { saveManual, manualFields, type ManualSaveRequest } from '../src/files/manual.ts'
-import { blockSchema, worksheetSchema } from '../src/files/schema.ts'
+import { blockSchema, worksheetSchema, dailyPlanSchema } from '../src/files/schema.ts'
+import { queryWorkspace } from '../src/learning/queries.ts'
 import { studyStore } from '../src/store.ts'
 import { readBackups, describeRestore, retainObservedBackups, sourceSha256 } from '../src/files/recovery.ts'
 import { NOW, setup, material, course } from './fixtures.ts'
@@ -39,6 +40,99 @@ async function fixture() {
   const request: ManualSaveRequest = { termId: read.workspace!.settings.termId, expectedVersions: read.files.map(({ path, version }) => ({ path, version })), baseline: manualFields(read, intent), intent }
   return { fs, signal, read, request, settings, save, cwd, agent }
 }
+
+async function dailyFixture() {
+  const f = await fixture()
+  await f.save({ ...f.settings, learnerId: 'child' })
+  const day = '2026-06-01', now = Date.parse(`${day}T12:00:00+08:00`)
+  const binding = { goalId: 'm.count', familyId: 'math.count', scope: { id: 'count', description: 'Within twenty', modality: 'written', numberMax: 20 } }
+  const block = blockSchema.parse({ format: 2, kind: 'block', learnerId: 'child', termId: 'term-1', id: 'current', subject: 'math', mode: 'foundation', startedAt: now, context: { profile: setup.profile }, currentQuestionId: 'q', questions: [{ id: 'q', objectiveId: 'm.count', capability: binding, source: { kind: 'authored', description: 'Count objects' }, topic: 'Counting', prompt: 'How many: ● ● ●?', answer: '3', explanation: 'Count each object', answerEvidence: 'Three objects' }], responses: [{ id: 'r', questionId: 'q', rawResponse: '3', assistance: 'independent', answerDate: { kind: 'day', day, parentConfirmation: 'Today' }, source: { kind: 'manual', entry: 'current', parentConfirmation: 'Child answered' } }], assessments: [], hints: [], rounds: [{ id: 'round', kind: 'check', startedAt: now, members: [binding], enteredFamilyIds: ['math.count'], presentedQuestionIds: ['q'] }] })
+  const plan = dailyPlanSchema.parse({ format: 2, kind: 'daily-plan', learnerId: 'child', termId: 'term-1', id: `day-${day}`, day, timezone: 'Asia/Shanghai', revision: 1, createdAt: now, updatedAt: now, policyVersion: 1, settingsVersion: '1', subjects: ['math'], state: 'active', tasks: [{ id: 'task', subject: 'math', purpose: 'resume', familyIds: [], reason: 'unfinished-question', basis: [], ending: 'original-activity', state: 'active', outcomes: [], activity: { blockId: block.id, questionId: 'q', responseId: 'r', roundId: 'round' } }], choices: [{ id: 'start', at: now, revision: 1, action: 'start', reason: 'Explicit start', taskIds: ['task'], replacedTaskIds: [] }] })
+  await mkdir(join(f.cwd, '.study/blocks'))
+  await mkdir(join(f.cwd, '.study/plans'))
+  const saveBlock = () => writeFile(join(f.cwd, '.study/blocks/current.json'), JSON.stringify(block))
+  const savePlan = () => writeFile(join(f.cwd, `.study/plans/${day}.json`), JSON.stringify(plan))
+  await saveBlock()
+  const requestFor = async (intent: ManualSaveRequest['intent']): Promise<ManualSaveRequest> => {
+    const read = await readWorkspace(f.fs, f.signal)
+    expect(read.issues).toEqual([])
+    return { termId: read.workspace!.settings.termId, expectedVersions: read.files.map(({ path, version }) => ({ path, version })), baseline: manualFields(read, intent), intent }
+  }
+  return { ...f, day, now, block, plan, saveBlock, savePlan, requestFor }
+}
+
+it('finishes daily learning without changing pending answers or round budgets and survives a reread', async () => {
+  const f = await dailyFixture()
+  f.block.plan = { day: f.day, taskId: 'task' }
+  await f.saveBlock(); await f.savePlan()
+  const before = await readFile(join(f.cwd, '.study/blocks/current.json'), 'utf8')
+  const request = await f.requestFor({ kind: 'daily-control', action: 'stop', owner: { kind: 'plan', day: f.day } })
+  expect((await saveManual(f.fs, request, f.now + 1, f.signal)).status).toBe('saved')
+  const reread = await readWorkspace(f.fs, f.signal)
+  expect(queryWorkspace(reread, { kind: 'daily-plan' }, f.now + 1).data).toMatchObject({ phase: 'summary', saved: { state: 'stopped', revision: 2, tasks: [{ state: 'paused' }] } })
+  expect(await readFile(join(f.cwd, '.study/blocks/current.json'), 'utf8')).toBe(before)
+  expect((await saveManual(f.fs, await f.requestFor(request.intent), f.now + 2, f.signal)).status).toBe('unchanged')
+  expect((await saveManual(f.fs, request, f.now + 2, f.signal)).status).toBe('conflict')
+})
+
+it('stops optional learning without reopening a completed arrangement', async () => {
+  const f = await dailyFixture()
+  f.plan.state = 'completed'; f.plan.completedAt = f.now; f.plan.tasks[0]!.optional = true
+  f.block.plan = { day: f.day, taskId: 'task' }
+  await f.saveBlock(); await f.savePlan()
+  const result = await saveManual(f.fs, await f.requestFor({ kind: 'daily-control', action: 'stop', owner: { kind: 'plan', day: f.day } }), f.now + 1, f.signal)
+  expect(result.status).toBe('saved')
+  expect(result.read.workspace!.plans[0]).toMatchObject({ state: 'completed', completedAt: f.now, tasks: [{ state: 'paused', optional: true }] })
+  expect(result.read.workspace!.blocks[0]).toEqual(f.block)
+})
+
+it('finishes an unplanned activity without inventing a plan or resetting its round', async () => {
+  const f = await dailyFixture()
+  const result = await saveManual(f.fs, await f.requestFor({ kind: 'daily-control', action: 'stop', owner: { kind: 'block', id: f.block.id } }), f.now + 1, f.signal)
+  expect(result.status).toBe('saved')
+  expect(result.read.workspace!.blocks[0]).toEqual({ ...f.block, endedAt: f.now + 1 })
+  expect(queryWorkspace(result.read, { kind: 'daily-plan' }, f.now + 1).data).toMatchObject({ phase: 'summary', saved: null })
+})
+
+it('pauses an unplanned activity across reloads and resumes the same question without changing evidence', async () => {
+  const f = await dailyFixture()
+  const pause = { kind: 'daily-control', action: 'pause', owner: { kind: 'block', id: f.block.id } } as const
+  const paused = await saveManual(f.fs, await f.requestFor(pause), f.now + 1, f.signal)
+  expect(paused.status).toBe('saved')
+  expect(paused.read.workspace!.blocks[0]).toEqual({ ...f.block, pausedAt: f.now + 1 })
+  const reloaded = await readWorkspace(f.fs, f.signal)
+  expect(queryWorkspace(reloaded, { kind: 'daily-plan' }, f.now + 2).data).toMatchObject({ phase: 'summary', saved: null, tasks: [{ task: { state: 'paused', activity: { blockId: f.block.id, questionId: 'q' } } }] })
+  expect((await saveManual(f.fs, await f.requestFor(pause), f.now + 2, f.signal)).status).toBe('unchanged')
+  const resume = { ...pause, action: 'continue' } as const
+  const continued = await saveManual(f.fs, await f.requestFor(resume), f.now + 3, f.signal)
+  expect(continued.status).toBe('saved')
+  expect(continued.read.workspace!.blocks[0]).toEqual(f.block)
+  expect(queryWorkspace(continued.read, { kind: 'daily-plan' }, f.now + 3).data).toMatchObject({ phase: 'learning', tasks: [{ task: { state: 'active' } }] })
+})
+
+it('pauses a plan without ending its original block or deferring unstarted work', async () => {
+  const f = await dailyFixture()
+  f.block.plan = { day: f.day, taskId: 'task' }
+  f.plan.tasks.push({ ...f.plan.tasks[0]!, id: 'later', state: 'ready', activity: undefined })
+  await f.saveBlock(); await f.savePlan()
+  const before = await readFile(join(f.cwd, '.study/blocks/current.json'), 'utf8')
+  const intent = { kind: 'daily-control', action: 'pause', owner: { kind: 'plan', day: f.day } } as const
+  const request = await f.requestFor(intent)
+  const paused = await saveManual(f.fs, request, f.now + 1, f.signal)
+  expect(paused.status).toBe('saved')
+  expect(paused.read.workspace!.plans[0]).toMatchObject({ state: 'paused', revision: 2, tasks: [{ state: 'paused' }, { state: 'ready' }], choices: [{ action: 'start' }, { action: 'pause' }] })
+  expect(await readFile(join(f.cwd, '.study/blocks/current.json'), 'utf8')).toBe(before)
+  expect((await saveManual(f.fs, await f.requestFor(intent), f.now + 2, f.signal)).status).toBe('unchanged')
+  expect((await saveManual(f.fs, request, f.now + 2, f.signal)).status).toBe('conflict')
+})
+
+it('rejects a pause before the activity started without changing the original block', async () => {
+  const f = await dailyFixture()
+  const request = await f.requestFor({ kind: 'daily-control', action: 'pause', owner: { kind: 'block', id: f.block.id } })
+  const result = await saveManual(f.fs, request, f.now - 1, f.signal)
+  expect(result).toMatchObject({ status: 'invalid', read: { issues: expect.arrayContaining([expect.objectContaining({ rule: 'block-pause-time' })]) } })
+  expect((await readWorkspace(f.fs, f.signal)).workspace!.blocks[0]).toEqual(f.block)
+})
 
 it('rejects a manual request with missing relevant expected versions before touching settings', async () => {
   const { fs, signal, request } = await fixture()

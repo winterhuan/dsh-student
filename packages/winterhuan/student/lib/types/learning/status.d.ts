@@ -24,7 +24,7 @@ export declare function studyStatus(state: StudyState, now: number): {
     active: {
         id: string;
         subject: "chinese" | "math" | "english";
-        mode: "foundation" | "review" | "diagnose" | "school" | "explore";
+        mode: "review" | "foundation" | "school" | "explore" | "diagnose";
         startedAt: number;
         intensity?: "light" | "standard" | "deep" | undefined;
         endedAt?: number | undefined;
@@ -91,7 +91,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         hintLevel: number;
         choices?: string[] | undefined;
         steps?: string[] | undefined;
-        phase?: "demo" | "try" | "vary" | "guide" | undefined;
+        phase?: "demo" | "guide" | "try" | "vary" | undefined;
         variant?: "numeric" | "context" | "reasoning" | undefined;
         mistakeId?: string | undefined;
         objectiveId?: string | undefined;
@@ -275,7 +275,7 @@ export declare function studyStatus(state: StudyState, now: number): {
                 x: number;
                 y: number;
                 label: string;
-                align?: "left" | "center" | undefined;
+                align?: "center" | "left" | undefined;
             } | {
                 draw: "arrow";
                 from: {
@@ -296,7 +296,7 @@ export declare function studyStatus(state: StudyState, now: number): {
     } | null;
     feedback: {
         result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
-        assistance: "unknown" | "independent" | "hint" | "worked-example";
+        assistance: "independent" | "hint" | "worked-example" | "unknown";
         id: string;
         sessionId: string;
         subject: "chinese" | "math" | "english";
@@ -489,7 +489,7 @@ export declare function studyStatus(state: StudyState, now: number): {
                 x: number;
                 y: number;
                 label: string;
-                align?: "left" | "center" | undefined;
+                align?: "center" | "left" | undefined;
             } | {
                 draw: "arrow";
                 from: {

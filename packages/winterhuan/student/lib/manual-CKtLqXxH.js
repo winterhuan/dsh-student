@@ -1,6 +1,7 @@
-import { $ as requireValue, J as canonical, K as DAY, Kt as commandSchema, Q as matchChoice, Tt as normalizeOpenmaicBase, X as foldText, Xt as errorTypesBySubject, Y as choiceMismatch, Yt as stateSchema, Zt as DEFAULT_INTEREST_TAGS, at as spent, dt as builtinObjectiveIn, et as sameSavedAnswer, f as validateStudyFiles, g as dayStart, it as showValue, mt as curriculumFor, ot as studyDay, q as activeSession, qt as customObjectiveMethods, rt as scopeSelects, t as readWorkspace, tt as sameScope, u as retainObservedBackups, v as scheduleMistakes, w as evidenceOf, y as attachEvidence } from "./read-uEqxBfJ6.js";
-import { c as itemObjectiveId, l as objectiveOf, s as projectWorkspace, u as sheetOpen } from "./queries-1iZMXoY3.js";
+import { $ as requireValue, J as canonical, K as DAY, Kt as commandSchema, Q as matchChoice, Tt as normalizeOpenmaicBase, X as foldText, Xt as errorTypesBySubject, Y as choiceMismatch, Yt as stateSchema, Zt as DEFAULT_INTEREST_TAGS, at as spent, dt as builtinObjectiveIn, et as sameSavedAnswer, f as validateStudyFiles, g as dayStart, it as showValue, mt as curriculumFor, ot as studyDay, q as activeSession, qt as customObjectiveMethods, rt as scopeSelects, t as readWorkspace, tt as sameScope, u as retainObservedBackups, v as scheduleMistakes, w as evidenceOf, y as attachEvidence } from "./read-CdWJ-XNL.js";
+import { c as itemObjectiveId, l as objectiveOf, s as projectWorkspace, u as sheetOpen } from "./queries-BX0UGCsX.js";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 //#region lib/types/learning/update/context.js
 function alignRecord(task, attempt) {
 	if (task.response === void 0) throw new Error(`请先用 answer 保存原始回答，再记录反馈。当前题目 id：${task.id}。`);
@@ -1139,6 +1140,25 @@ function manualFields(read, intent) {
 function editedFields(read, intent) {
 	const workspace = read.workspace;
 	if (!workspace) return {};
+	if (intent.kind === "daily-control") {
+		const owner = intent.owner;
+		if (owner.kind === "block") {
+			const block = workspace.blocks.find((block) => block.id === owner.id);
+			return {
+				endedAt: block?.endedAt ?? null,
+				pausedAt: block?.pausedAt ?? null
+			};
+		}
+		const plan = workspace.plans?.find((plan) => plan.day === owner.day);
+		return {
+			state: plan?.state ?? null,
+			revision: plan?.revision ?? null,
+			tasks: plan?.tasks.map(({ id, state }) => ({
+				id,
+				state
+			})) ?? []
+		};
+	}
 	if (intent.kind === "worksheet-assessments") {
 		const sheet = workspace.worksheets.find((sheet) => sheet.id === intent.worksheetId);
 		return Object.fromEntries([
@@ -1180,7 +1200,8 @@ async function saveManual(fs, request, now, signal) {
 	const backupIssues = read.backupIssues ?? [];
 	read.backupIssues = backupIssues;
 	const current = manualFields(read, request.intent);
-	const path = request.intent.kind === "settings" ? ".study/settings.json" : `.study/worksheets/${request.intent.worksheetId}.json`;
+	const intent = request.intent;
+	const path = intent.kind === "settings" ? ".study/settings.json" : intent.kind === "worksheet-assessments" ? `.study/worksheets/${intent.worksheetId}.json` : intent.owner.kind === "plan" ? `.study/plans/${intent.owner.day}.json` : `.study/blocks/${intent.owner.id}.json`;
 	if (!read.workspace || read.issues.some((issue) => issue.path === path || path.startsWith(`${issue.path}/`) || issue.path === ".study/settings.json") || !fs.write) return {
 		status: "invalid",
 		current,
@@ -1245,6 +1266,62 @@ async function saveManual(fs, request, now, signal) {
 		};
 		if (!updated.openmaic) delete settings.openmaic;
 		next = settings;
+	} else if (request.intent.kind === "daily-control") {
+		if (next.kind === "daily-plan") {
+			if (request.intent.action === "continue") return {
+				status: "invalid",
+				current,
+				read
+			};
+			const taskIds = [];
+			for (const task of next.tasks) if (task.state === "active" || request.intent.action === "stop" && task.state === "ready") {
+				task.state = task.state === "active" ? "paused" : "deferred";
+				taskIds.push(task.id);
+			}
+			if (next.state !== "completed") next.state = request.intent.action === "pause" ? "paused" : "stopped";
+			if (canonical(next) === canonical(observed.file)) return {
+				status: "unchanged",
+				current,
+				read
+			};
+			next.revision++;
+			next.updatedAt = now;
+			next.choices.push({
+				id: randomUUID(),
+				at: now,
+				revision: next.revision,
+				action: request.intent.action,
+				reason: request.intent.action === "pause" ? "Learner paused the activity." : "Learner finished for today.",
+				taskIds,
+				replacedTaskIds: []
+			});
+		} else if (next.kind === "block") {
+			const blockId = next.id;
+			if (next.plan || read.workspace.plans?.some((plan) => plan.tasks.some((task) => task.activity?.blockId === blockId))) return {
+				status: "invalid",
+				current,
+				read
+			};
+			if (next.endedAt !== void 0) return {
+				status: request.intent.action === "stop" ? "unchanged" : "invalid",
+				current,
+				read
+			};
+			if (request.intent.action === "pause") next.pausedAt ??= now;
+			else {
+				delete next.pausedAt;
+				if (request.intent.action === "stop") next.endedAt = now;
+			}
+			if (canonical(next) === canonical(observed.file)) return {
+				status: "unchanged",
+				current,
+				read
+			};
+		} else return {
+			status: "invalid",
+			current,
+			read
+		};
 	} else {
 		if (next.kind !== "worksheet") return {
 			status: "invalid",

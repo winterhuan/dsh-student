@@ -3,7 +3,20 @@ import type { StudyFiles } from '../files/read.ts'
 import { createHash } from 'node:crypto'
 import { TextbookStore } from '../textbooks/store.ts'
 import { TextbookError, textbookId } from '../textbooks/schema.ts'
-import { knowledgeIndexSchema, type KnowledgeBook, type KnowledgeReply, type KnowledgeRequest } from './schema.ts'
+import { knowledgeIndexSchema, type KnowledgeBook, type KnowledgeReply, type KnowledgeRequest, type KnowledgeLessonSelection } from './schema.ts'
+
+/** Resolve an explicit lesson against a current reviewed index and confirmed pages.
+ * @param books - Independently read catalog.
+ * @param selection - Observed book, lesson and index fingerprint.
+ * @returns Exact lesson sources; throws when the selection needs refreshing or proofreading.
+ */
+export function selectedKnowledgeLesson(books: KnowledgeBook[], selection: KnowledgeLessonSelection) {
+  const book = books.find(book => book.book.id === selection.bookId)
+  const lesson = book?.index?.lessons.find(lesson => lesson.id === selection.lessonId)
+  if (!book || book.indexState !== 'current' || book.index?.review.candidateSha256 !== selection.indexSha256 || !lesson || lesson.supplemental) throw new TextbookError('conflict', '课文目录已改变或尚未审核，请刷新后重新选择')
+  if (lesson.pageIds.some(id => !book.pages.some(page => page.id === id && page.status === 'confirmed' && page.hasContent))) throw new TextbookError('conflict', '本课还有待校对页面，请先核对原页')
+  return { book: book.book, lesson, indexSha256: selection.indexSha256, pages: lesson.pageIds.map(id => book.index!.pages.find(page => page.id === id)!), concepts: book.index.concepts.filter(concept => concept.sources.some(source => source.lessonId === lesson.id)) }
+}
 
 /** Read navigation or one exact page revision without activating a tutor or changing records. */
 export async function readKnowledge(workspace: string, files: StudyFiles, request: KnowledgeRequest, signal: AbortSignal): Promise<KnowledgeReply> {

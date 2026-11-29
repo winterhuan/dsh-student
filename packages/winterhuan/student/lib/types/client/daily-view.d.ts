@@ -7,7 +7,7 @@ export declare function DailyHome({ daily, subject, disabled, extra, onStart, on
     subject: Subject | 'all';
     disabled: boolean;
     extra: boolean;
-    onStart: (suggestion?: DailySuggestion) => void;
+    onStart: (suggestion: DailySuggestion) => void;
     onResume: () => void;
     onSummary: () => void;
     t: Translate;

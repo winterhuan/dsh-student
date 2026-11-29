@@ -3,7 +3,7 @@ import type {} from '@winterhuan/dsh-student/remote'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Dashboard } from '../dashboard.ts'
 import type { Command } from '../schema.ts'
-import type { ManualSaveRequest } from '../files/manual.ts'
+import type { ManualSaveRequest, ManualDailyIntent } from '../files/manual.ts'
 import type { StudentJsonValue, StudentManualReply, StudentSessionId, StudentSubmissionRequest } from '../types.ts'
 import type { Translate } from './locales.ts'
 
@@ -52,14 +52,14 @@ export function createStudentManualActions(remote: Pick<Context['remote']['stude
     if (result.value.status !== 'saved' && result.value.status !== 'unchanged') throw new Error(result.value.reason ?? t('manualInvalid'))
     return Object.assign({}, data, { manual: result.value })
   }
-  async function saveWorksheet(sessionId: StudentSessionId, intent: ManualSaveRequest['intent'], baseline: Record<string, StudentJsonValue>, termId: string, t: Translate) {
+  async function saveRecord(sessionId: StudentSessionId, intent: ManualSaveRequest['intent'], baseline: Record<string, StudentJsonValue> | undefined, termId: string, t: Translate) {
     const controller = new AbortController()
     const context = await remote.manualContext(sessionId, intent, controller.signal)
     if (!context.ok) throw new Error(context.error.message)
     if (context.value.termId !== termId) throw new Error(t('manualOldTerm'))
-    const result = await remote.saveManual(sessionId, { termId: context.value.termId, expectedVersions: context.value.versions, baseline, intent }, controller.signal)
+    const result = await remote.saveManual(sessionId, { termId: context.value.termId, expectedVersions: context.value.versions, baseline: baseline ?? context.value.baseline, intent }, controller.signal)
     if (!result.ok) throw new Error(result.error.message)
-    if (result.value.status === 'conflict') throw new Error(`${t('manualConflict')} · ${t('currentValues')}: ${JSON.stringify(result.value.current)}`)
+    if (result.value.status === 'conflict') throw new Error(intent.kind === 'daily-control' ? t('manualConflict') : `${t('manualConflict')} · ${t('currentValues')}: ${JSON.stringify(result.value.current)}`)
     if (result.value.status === 'old-term') throw new Error(t('manualOldTerm'))
     if (result.value.status !== 'saved' && result.value.status !== 'unchanged') throw new Error(result.value.reason ?? t('manualInvalid'))
     return result.value
@@ -70,7 +70,8 @@ export function createStudentManualActions(remote: Pick<Context['remote']['stude
     if (!reply.ok) throw new Error(reply.error.message)
     return reply.value
   }
-  return { saveSettings, saveWorksheet, inspectSubmission }
+  const saveDaily = (sessionId: StudentSessionId, intent: ManualDailyIntent, termId: string, t: Translate) => saveRecord(sessionId, intent, undefined, termId, t)
+  return { saveSettings, saveWorksheet: saveRecord, saveDaily, inspectSubmission }
 }
 
 export type StudentManualActions = ReturnType<typeof createStudentManualActions>

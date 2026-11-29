@@ -45,3 +45,4 @@ export interface StudentFeedbackSyncReply { lessonId: string; status: 'queued' |
 export interface StudentPanelRequest { requestId: string; intent: import('./panel-intent.ts').PanelIntent; photo?: { mediaType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string; name: string } }
 /** Admission does not imply the learning operation or answer has been saved. */
 export interface StudentPanelReply { accepted: true }
+export type { KnowledgeRequest, KnowledgeReply, KnowledgeBook, KnowledgePage, KnowledgeIndex, KnowledgeLesson, KnowledgeConcept } from './knowledge/schema.ts'

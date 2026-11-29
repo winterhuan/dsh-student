@@ -4,10 +4,15 @@ import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
 import type { RemoteStream, RemoteStreamOptions } from '@deepseek-ai/dsh-api-gateway/client';
 import { type TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol';
 import type { StudentSessionId, StudentQueryRequest, StudentQueryResult } from '../types.ts';
+import type { KnowledgeReply, KnowledgeRequest } from '../knowledge/schema.ts';
+export type KnowledgeResource = KnowledgeReply & {
+    images?: Record<string, string>;
+};
 declare module '@deepseek-ai/dsh-client-ui-slots' {
     interface ResourceProtocolMap {
         /** Current Student projection with explicit partial status and independent Session cut. */
         student: StudentQueryResult;
+        'student-knowledge': KnowledgeResource;
     }
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -39,6 +44,9 @@ export interface StudentResourceOwner {
  * @returns the resource URI accepted by the Student provider.
  */
 export declare function studentResourceAddress(sessionId: StudentSessionId, request: StudentQueryRequest): string;
+/** Exact revision addresses prevent a late page response from replacing another selection. */
+export declare function knowledgeAddress(sessionId: StudentSessionId, request: KnowledgeRequest, refresh?: number): string;
+export declare function knowledgeProvider(remote: Pick<Context['remote']['student'], 'knowledge'>): ResourceProvider<'student-knowledge'>;
 /**
  * Follow generated Host snapshots through the native reconnect supervisor.
  * @param remote - mounted Student Remote and native stream supervisor.

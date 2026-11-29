@@ -33,14 +33,14 @@ export declare const lessonSchema: z.ZodObject<{
     id: z.ZodString;
     status: z.ZodEnum<{
         unknown: "unknown";
+        failed: "failed";
+        ready: "ready";
         planned: "planned";
         generating: "generating";
-        ready: "ready";
-        failed: "failed";
     }>;
     purpose: z.ZodOptional<z.ZodEnum<{
-        full: "full";
         foundation: "foundation";
+        full: "full";
         synthesis: "synthesis";
     }>>;
     course: z.ZodOptional<z.ZodObject<{
@@ -103,9 +103,9 @@ export declare const lessonSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -138,9 +138,9 @@ export declare const lessonSchema: z.ZodObject<{
     sourceLessonIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
     activity: z.ZodOptional<z.ZodObject<{
         state: z.ZodEnum<{
+            paused: "paused";
             "not-started": "not-started";
             learning: "learning";
-            paused: "paused";
             ended: "ended";
         }>;
         blockId: z.ZodString;
@@ -181,9 +181,9 @@ export declare const lessonSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -214,14 +214,14 @@ export declare const lessonFileSchema: z.ZodObject<{
         id: z.ZodString;
         status: z.ZodEnum<{
             unknown: "unknown";
+            failed: "failed";
+            ready: "ready";
             planned: "planned";
             generating: "generating";
-            ready: "ready";
-            failed: "failed";
         }>;
         purpose: z.ZodOptional<z.ZodEnum<{
-            full: "full";
             foundation: "foundation";
+            full: "full";
             synthesis: "synthesis";
         }>>;
         course: z.ZodOptional<z.ZodObject<{
@@ -284,9 +284,9 @@ export declare const lessonFileSchema: z.ZodObject<{
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
+                        listening: "listening";
                         written: "written";
                         oral: "oral";
-                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -319,9 +319,9 @@ export declare const lessonFileSchema: z.ZodObject<{
         sourceLessonIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
         activity: z.ZodOptional<z.ZodObject<{
             state: z.ZodEnum<{
+                paused: "paused";
                 "not-started": "not-started";
                 learning: "learning";
-                paused: "paused";
                 ended: "ended";
             }>;
             blockId: z.ZodString;
@@ -362,9 +362,9 @@ export declare const lessonFileSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -406,8 +406,8 @@ export declare const lessonFileSchema: z.ZodObject<{
             sourceRevision: z.ZodString;
             directory: z.ZodArray<z.ZodString>;
             position: z.ZodEnum<{
-                entering: "entering";
                 studying: "studying";
+                entering: "entering";
                 finished: "finished";
             }>;
             currentSectionId: z.ZodOptional<z.ZodString>;
@@ -425,9 +425,9 @@ export declare const lessonFileSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -466,9 +466,9 @@ export declare const lessonFileSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -476,8 +476,8 @@ export declare const lessonFileSchema: z.ZodObject<{
             vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strict>;
         purpose: z.ZodEnum<{
-            explanation: "explanation";
             review: "review";
+            explanation: "explanation";
             temporary: "temporary";
         }>;
         sourceLessonId: z.ZodOptional<z.ZodString>;

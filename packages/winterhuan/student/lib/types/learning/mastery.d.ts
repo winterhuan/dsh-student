@@ -288,7 +288,7 @@ export declare function insightSummary(insight: StudyInsight): {
         id: string;
         subject: "chinese" | "math" | "english";
         title: string;
-        level: "untouched" | "practising" | "weak" | "due" | "mastered" | "stalled";
+        level: "weak" | "due" | "practising" | "stalled" | "mastered" | "untouched";
         priority: number;
         reasons: InsightReason[];
     }[];

@@ -9,7 +9,7 @@ import { en } from '../src/client/locales.ts'
 import type { OpenmaicPlaybackResult } from '../src/openmaic/playback.ts'
 import type { StudentSessionId } from '../src/types.ts'
 
-it('keeps playback in the current Session sidebar without a global workbench entry', async () => {
+it('keeps playback Session-bound while registering the primary knowledge library', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   const value: OpenmaicPlaybackResult = { status: 'unavailable', reason: 'offline test' }
@@ -37,10 +37,13 @@ it('keeps playback in the current Session sidebar without a global workbench ent
   ctx.provide('sidebarRightTabs', { register: () => () => {} })
   ctx.provide('sidebarRight', { mounted: createSnapshotStore(undefined), openTab: vi.fn() })
   ctx.provide('conversation', {})
+  ctx.provide('layout', { selectPanel: vi.fn() })
   await ctx.plugin({ inject, apply })
 
   expect(ctx.slots.entries('main').some(entry => entry.options.key === 'student')).toBe(false)
   expect(ctx.slots.entries('sidebar.panellist').some(entry => entry.options.id === 'student')).toBe(false)
+  expect(ctx.slots.entries('main').some(entry => entry.options.key === 'student-knowledge')).toBe(true)
+  expect(ctx.slots.entries('sidebar.panellist').some(entry => entry.options.id === 'student-knowledge')).toBe(true)
   const entry = ctx.slots.entries('student.desk')[0]
   expect(entry?.inject).toBeTypeOf('function')
   const factory = entry!.inject as () => { openLesson: (sessionId: StudentSessionId, lessonId: string) => Promise<OpenmaicPlaybackResult> }

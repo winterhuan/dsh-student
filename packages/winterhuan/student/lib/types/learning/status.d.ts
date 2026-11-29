@@ -24,7 +24,7 @@ export declare function studyStatus(state: StudyState, now: number): {
     active: {
         id: string;
         subject: "chinese" | "math" | "english";
-        mode: "foundation" | "review" | "school" | "explore" | "diagnose";
+        mode: "foundation" | "review" | "diagnose" | "school" | "explore";
         startedAt: number;
         intensity?: "light" | "standard" | "deep" | undefined;
         endedAt?: number | undefined;
@@ -55,7 +55,7 @@ export declare function studyStatus(state: StudyState, now: number): {
             confirmedAt: number;
             posture: "keep-up" | "catch-up";
             preview: boolean;
-            pace: "teaching" | "review";
+            pace: "review" | "teaching";
         } | undefined;
     }[];
     unconfirmedSubjects: string[];
@@ -92,7 +92,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         choices?: string[] | undefined;
         steps?: string[] | undefined;
         phase?: "demo" | "try" | "vary" | "guide" | undefined;
-        variant?: "reasoning" | "context" | "numeric" | undefined;
+        variant?: "numeric" | "context" | "reasoning" | undefined;
         mistakeId?: string | undefined;
         objectiveId?: string | undefined;
         figure?: {
@@ -275,7 +275,7 @@ export declare function studyStatus(state: StudyState, now: number): {
                 x: number;
                 y: number;
                 label: string;
-                align?: "center" | "left" | undefined;
+                align?: "left" | "center" | undefined;
             } | {
                 draw: "arrow";
                 from: {
@@ -308,7 +308,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         at: number;
         mistakeId?: string | undefined;
         objectiveId?: string | undefined;
-        variant?: "reasoning" | "context" | "numeric" | undefined;
+        variant?: "numeric" | "context" | "reasoning" | undefined;
         figure?: {
             kind: "bar-model";
             bars: {
@@ -489,7 +489,7 @@ export declare function studyStatus(state: StudyState, now: number): {
                 x: number;
                 y: number;
                 label: string;
-                align?: "center" | "left" | undefined;
+                align?: "left" | "center" | undefined;
             } | {
                 draw: "arrow";
                 from: {

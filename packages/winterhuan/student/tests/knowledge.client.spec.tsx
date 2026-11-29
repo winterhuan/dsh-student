@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { KnowledgeBook } from '../src/knowledge/schema.ts'
+import type { KnowledgeResource } from '../src/client/resource.ts'
+import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
+import { KnowledgeContent, readingText } from '../src/client/knowledge/library.tsx'
+import { en } from '../src/client/knowledge/copy.ts'
+
+afterEach(cleanup)
+const books: KnowledgeBook[] = ['Chinese', 'Math'].map((title, n) => ({
+  book: { format: 1, id: `book${n}`, title, subject: n ? 'math' : 'chinese', expectedPages: 3, revision: 1 },
+  pages: [1, 2, 3].map(position => ({ id: `page${position}`, printedPage: String(position), position, revision: 1, status: 'confirmed', hasContent: true })),
+  indexState: 'current',
+  index: { format: 1, bookId: `book${n}`, pages: [], review: { model: 'jev-test', candidateSha256: 'a'.repeat(64), requests: ['a'.repeat(64)], at: '2026-11-29T00:00:00Z', threshold: 0.7, minimumScore: 0.9 },
+    lessons: [{ id: 'first', unit: 'Unit One', title: `${title} first lesson`, pageIds: ['page1', 'page2'], supplemental: false }, { id: 'second', unit: 'Unit Two', title: `${title} second lesson`, pageIds: ['page3'], supplemental: false }],
+    concepts: [{ id: 'one', name: `${title} concept`, definition: `${title} definition`, example: 'Example', foundation: 'Foundation', sources: [{ lessonId: 'first', pageId: 'page2' }], related: [] }],
+  },
+}))
+function fixture() {
+  const retry = vi.fn()
+  const useResource = vi.fn((address: string): ResourceSnapshot<KnowledgeResource> => {
+    const request = JSON.parse(new URL(address).searchParams.get('query')!)
+    if (request.kind === 'image') return { status: 'live', value: { kind: 'image', data: 'AA==', mediaType: 'image/png' }, failure: undefined }
+    return { status: 'live', value: { kind: 'page', markdown: `# Page\n\nText from ${request.bookId} ${request.pageId}\n\n## 原页注音\n\nPronunciation`, page: { id: request.pageId } as never }, failure: undefined }
+  })
+  const props = { sessionId: SessionId('library-test'), books, useResource, t: (key: keyof typeof en) => en[key], refresh: 0, retry }
+  const view = render(<KnowledgeContent {...props} />)
+  return { ...view, props, useResource, retry }
+}
+
+it('reads whole lessons, switches precise sources, and follows map links back to the same lesson', () => {
+  fixture()
+  fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
+  expect(screen.getByText('Text from book0 page1')).toBeTruthy()
+  expect(screen.getByText('Text from book0 page2')).toBeTruthy()
+  expect(screen.getAllByText(/View pronunciation tables/)).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Explore this lesson’s map →' }))
+  expect(screen.getByRole('tab', { name: en.knowledgeMap }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Source pages · 2' }))
+  expect((screen.getByRole('combobox', { name: en.sourcePages }) as HTMLSelectElement).value).toBe('page2')
+  expect(screen.getByRole('img', { name: 'Source pages · 2' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: en.read }))
+  fireEvent.click(screen.getByRole('button', { name: en.nextLesson }))
+  expect(screen.getByText('Text from book0 page3')).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: en.knowledgeMap }))
+  expect(screen.queryByText('Chinese definition')).toBeNull()
+  expect(screen.getAllByText(en.noAssociation).length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole('button', { name: en.viewLesson }))
+  expect(screen.getByText('Text from book0 page3')).toBeTruthy()
+})
+
+it('searches across books and keeps input arrow keys and empty results ordinary', () => {
+  fixture()
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: 'Math concept' } })
+  fireEvent.keyDown(search, { key: 'ArrowLeft' })
+  fireEvent.click(within(screen.getByRole('region', { name: en.searchResults })).getByRole('button', { name: /Math · Math concept/ }))
+  expect(screen.getByRole('tab', { name: en.knowledgeMap }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getAllByText('Math definition').length).toBeGreaterThan(0)
+  expect(screen.queryByText('Chinese definition')).toBeNull()
+  fireEvent.change(search, { target: { value: 'impossible match' } })
+  expect(screen.getByText(en.searchEmpty)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.clear }))
+  expect((search as HTMLInputElement).value).toBe('')
+})
+
+it('suspends stale relationships while keeping original pages accessible', () => {
+  const { rerender, props } = fixture()
+  rerender(<KnowledgeContent {...props} books={[{ ...books[0]!, indexState: 'stale' }]} />)
+  expect(screen.getByText(en.stale)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Chinese first lesson/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: en.sourceArchive }))
+  expect(screen.getByRole('combobox', { name: en.sourcePages })).toBeTruthy()
+})
+
+it('preserves text and subheadings while folding only importer pronunciation metadata', () => {
+  expect(readingText('# First\n\nBody\n\n## 原页注音\n\nNotes\n---\n\n印刷页码：1', true)).toEqual({ text: 'Body\n', annotation: '\n## 原页注音\n\nNotes' })
+  expect(readingText('# A new poem\n\nPoem', false).text).toContain('## A new poem')
+  expect(readingText('# Lesson（续）\n\nRest', false).text).toBe('Rest')
+})

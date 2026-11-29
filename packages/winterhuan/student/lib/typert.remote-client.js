@@ -53,7 +53,7 @@ const _winterhuan_dsh_student_student_inspectSubmission_result$schema = () => (_
 })]).optional(),
   'answer': z.union([z.literal("unavailable"), z.literal("missing"), z.literal("saved"), z.literal("not-requested")]),
   'assessment': z.union([z.literal("unavailable"), z.literal("pending"), z.literal("valid"), z.literal("not-requested")]),
-  'readStatus': z.union([z.literal("valid"), z.literal("missing"), z.literal("invalid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
+  'readStatus': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'versions': z.array(z.object({
   'version': z.string(),
   'path': z.string(),
@@ -72,6 +72,142 @@ const _winterhuan_dsh_student_student_inspectSubmission_result$schema = () => (_
   'correction': z.string(),
 }))]).optional(),
 }))
+let _winterhuan_dsh_student_student_knowledge_parameter_0$schema$value
+const _winterhuan_dsh_student_student_knowledge_parameter_0$schema = () => (_winterhuan_dsh_student_student_knowledge_parameter_0$schema$value ??= z.string())
+let _winterhuan_dsh_student_student_knowledge_parameter_1$schema$value
+const _winterhuan_dsh_student_student_knowledge_parameter_1$schema = () => (_winterhuan_dsh_student_student_knowledge_parameter_1$schema$value ??= z.union([z.object({
+  'kind': z.literal("catalog"),
+}), z.object({
+  'kind': z.literal("page"),
+  'bookId': z.string(),
+  'pageId': z.string(),
+  'revision': z.number(),
+}), z.object({
+  'kind': z.literal("image"),
+  'bookId': z.string(),
+  'pageId': z.string(),
+  'revision': z.number(),
+  'image': z.union([z.literal("original"), z.literal("asset")]),
+  'index': z.number(),
+})]))
+let _winterhuan_dsh_student_student_knowledge_result$schema$value
+const _winterhuan_dsh_student_student_knowledge_result$schema = () => (_winterhuan_dsh_student_student_knowledge_result$schema$value ??= z.union([z.object({
+  'kind': z.literal("catalog"),
+  'books': z.array(z.object({
+  'book': z.object({
+  'format': z.literal(1),
+  'id': z.string(),
+  'title': z.string(),
+  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english"), z.literal("other")]),
+  'expectedPages': z.union([z.literal(null), z.number()]),
+  'revision': z.number(),
+  'confirmedAt': z.union([z.undefined(), z.number()]).optional(),
+}),
+  'pages': z.array(z.object({
+  'id': z.string(),
+  'revision': z.number(),
+  'position': z.number(),
+  'printedPage': z.string(),
+  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'hasContent': z.boolean(),
+})),
+  'index': z.union([z.literal(null), z.object({
+  'format': z.literal(1),
+  'bookId': z.string(),
+  'pages': z.array(z.object({
+  'id': z.string(),
+  'sha256': z.string(),
+  'contentSha256': z.string(),
+  'contentPath': z.string(),
+  'position': z.number(),
+})),
+  'lessons': z.array(z.object({
+  'id': z.string(),
+  'unit': z.string(),
+  'title': z.string(),
+  'pageIds': z.array(z.string()),
+  'supplemental': z.boolean(),
+})),
+  'concepts': z.array(z.object({
+  'id': z.string(),
+  'name': z.string(),
+  'definition': z.string(),
+  'example': z.string(),
+  'foundation': z.string(),
+  'sources': z.array(z.object({
+  'lessonId': z.string(),
+  'pageId': z.string(),
+})),
+  'related': z.array(z.string()),
+})),
+  'review': z.object({
+  'model': z.string(),
+  'candidateSha256': z.string(),
+  'at': z.string(),
+  'requests': z.array(z.string()),
+  'minimumScore': z.number(),
+  'threshold': z.number(),
+}),
+})]),
+  'indexState': z.union([z.literal("current"), z.literal("unreviewed"), z.literal("stale"), z.literal("missing"), z.literal("invalid")]),
+  'error': z.union([z.undefined(), z.string()]).optional(),
+})),
+}), z.object({
+  'kind': z.literal("page"),
+  'page': z.object({
+  'format': z.literal(1),
+  'id': z.string(),
+  'bookId': z.string(),
+  'position': z.number(),
+  'printedPage': z.string(),
+  'sha256': z.string(),
+  'mediaType': z.union([z.literal("image/jpeg"), z.literal("image/png"), z.literal("image/webp")]),
+  'width': z.number(),
+  'height': z.number(),
+  'original': z.string(),
+  'revision': z.number(),
+  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'updatedAt': z.number(),
+  'excluded': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'content': z.union([z.undefined(), z.object({
+  'path': z.string(),
+  'assets': z.array(z.object({
+  'path': z.string(),
+  'left': z.number(),
+  'top': z.number(),
+  'width': z.number(),
+  'height': z.number(),
+})),
+  'issues': z.array(z.string()),
+  'source': z.union([z.literal("agent"), z.literal("manual")]),
+})]).optional(),
+  'candidate': z.union([z.undefined(), z.object({
+  'path': z.string(),
+  'assets': z.array(z.object({
+  'path': z.string(),
+  'left': z.number(),
+  'top': z.number(),
+  'width': z.number(),
+  'height': z.number(),
+})),
+  'issues': z.array(z.string()),
+  'source': z.union([z.literal("agent"), z.literal("manual")]),
+})]).optional(),
+  'job': z.union([z.undefined(), z.object({
+  'id': z.string(),
+  'model': z.object({
+  'provider': z.string(),
+  'model': z.string(),
+}),
+})]).optional(),
+  'error': z.union([z.undefined(), z.string()]).optional(),
+}),
+  'markdown': z.string(),
+}), z.object({
+  'kind': z.literal("image"),
+  'data': z.string(),
+  'mediaType': z.string(),
+})]))
 let _winterhuan_dsh_student_student_manualContext_parameter_0$schema$value
 const _winterhuan_dsh_student_student_manualContext_parameter_0$schema = () => (_winterhuan_dsh_student_student_manualContext_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_manualContext_parameter_1$schema$value
@@ -213,7 +349,7 @@ const _winterhuan_dsh_student_student_manualContext_parameter_1$schema = () => (
 })]))
 let _winterhuan_dsh_student_student_manualContext_result$schema$value
 const _winterhuan_dsh_student_student_manualContext_result$schema = () => (_winterhuan_dsh_student_student_manualContext_result$schema$value ??= z.object({
-  'readStatus': z.union([z.literal("valid"), z.literal("missing"), z.literal("invalid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
+  'readStatus': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'termId': z.union([z.undefined(), z.string()]).optional(),
   'versions': z.array(z.object({
   'version': z.string(),
@@ -238,7 +374,7 @@ let _winterhuan_dsh_student_student_query_parameter_0$schema$value
 const _winterhuan_dsh_student_student_query_parameter_0$schema = () => (_winterhuan_dsh_student_student_query_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_query_parameter_1$schema$value
 const _winterhuan_dsh_student_student_query_parameter_1$schema = () => (_winterhuan_dsh_student_student_query_parameter_1$schema$value ??= z.union([z.object({
-  'kind': z.union([z.literal("status"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("concepts"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
+  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
   'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
   'id': z.union([z.undefined(), z.string()]).optional(),
   'unit': z.union([z.undefined(), z.string()]).optional(),
@@ -316,7 +452,7 @@ const _winterhuan_dsh_student_student_query_result$schema = () => (_winterhuan_d
   'responseId': z.union([z.undefined(), z.string()]).optional(),
 })]).optional(),
   'attachments': z.array(z.object({
-  'kind': z.union([z.literal("file"), z.literal("image")]),
+  'kind': z.union([z.literal("image"), z.literal("file")]),
   'attachmentId': z.string(),
 })),
   'omittedAttachments': z.number(),
@@ -336,7 +472,7 @@ const _winterhuan_dsh_student_student_query_result$schema = () => (_winterhuan_d
   'rule': z.string(),
   'correction': z.string(),
 })),
-  'status': z.union([z.literal("partial"), z.literal("valid"), z.literal("missing"), z.literal("invalid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
+  'status': z.union([z.literal("missing"), z.literal("invalid"), z.literal("partial"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'issues': z.union([z.undefined(), z.array(z.object({
   'path': z.string(),
   'field': z.string(),
@@ -506,7 +642,7 @@ const _winterhuan_dsh_student_student_saveManual_result$schema = () => (_winterh
   'path': z.string(),
   'targetKey': z.string(),
 })),
-  'readStatus': z.union([z.literal("valid"), z.literal("missing"), z.literal("invalid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
+  'readStatus': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'issues': z.array(z.object({
   'path': z.string(),
   'field': z.string(),
@@ -911,7 +1047,7 @@ let _winterhuan_dsh_student_student_watch_parameter_0$schema$value
 const _winterhuan_dsh_student_student_watch_parameter_0$schema = () => (_winterhuan_dsh_student_student_watch_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_watch_parameter_1$schema$value
 const _winterhuan_dsh_student_student_watch_parameter_1$schema = () => (_winterhuan_dsh_student_student_watch_parameter_1$schema$value ??= z.union([z.object({
-  'kind': z.union([z.literal("status"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("concepts"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
+  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
   'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
   'id': z.union([z.undefined(), z.string()]).optional(),
   'unit': z.union([z.undefined(), z.string()]).optional(),
@@ -991,7 +1127,7 @@ const _winterhuan_dsh_student_student_watch_result$schema = () => (_winterhuan_d
   'responseId': z.union([z.undefined(), z.string()]).optional(),
 })]).optional(),
   'attachments': z.array(z.object({
-  'kind': z.union([z.literal("file"), z.literal("image")]),
+  'kind': z.union([z.literal("image"), z.literal("file")]),
   'attachmentId': z.string(),
 })),
   'omittedAttachments': z.number(),
@@ -1011,7 +1147,7 @@ const _winterhuan_dsh_student_student_watch_result$schema = () => (_winterhuan_d
   'rule': z.string(),
   'correction': z.string(),
 })),
-  'status': z.union([z.literal("partial"), z.literal("valid"), z.literal("missing"), z.literal("invalid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
+  'status': z.union([z.literal("missing"), z.literal("invalid"), z.literal("partial"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'issues': z.union([z.undefined(), z.array(z.object({
   'path': z.string(),
   'field': z.string(),
@@ -1098,6 +1234,24 @@ const _winterhuan_dsh_student_student_inspectSubmission_parameter_1_strict$schem
   'responseId': z.string(),
 })]).optional(),
 }))
+let _winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema$value
+const _winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema$value ??= z.string())
+let _winterhuan_dsh_student_student_knowledge_parameter_1_strict$schema$value
+const _winterhuan_dsh_student_student_knowledge_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_knowledge_parameter_1_strict$schema$value ??= z.union([z.strictObject({
+  'kind': z.literal("catalog"),
+}), z.strictObject({
+  'kind': z.literal("page"),
+  'bookId': z.string(),
+  'pageId': z.string(),
+  'revision': z.number(),
+}), z.strictObject({
+  'kind': z.literal("image"),
+  'bookId': z.string(),
+  'pageId': z.string(),
+  'revision': z.number(),
+  'image': z.union([z.literal("original"), z.literal("asset")]),
+  'index': z.number(),
+})]))
 let _winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_manualContext_parameter_1_strict$schema$value
@@ -1241,7 +1395,7 @@ let _winterhuan_dsh_student_student_query_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_query_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_query_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_query_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_student_query_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_query_parameter_1_strict$schema$value ??= z.union([z.strictObject({
-  'kind': z.union([z.literal("status"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("concepts"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
+  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
   'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
   'id': z.union([z.undefined(), z.string()]).optional(),
   'unit': z.union([z.undefined(), z.string()]).optional(),
@@ -1530,7 +1684,7 @@ let _winterhuan_dsh_student_student_watch_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_watch_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_watch_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_watch_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_student_watch_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_watch_parameter_1_strict$schema$value ??= z.union([z.strictObject({
-  'kind': z.union([z.literal("status"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("concepts"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
+  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
   'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
   'id': z.union([z.undefined(), z.string()]).optional(),
   'unit': z.union([z.undefined(), z.string()]).optional(),
@@ -1613,9 +1767,59 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         typeSymbol: '@winterhuan/dsh-student/types#StudentSubmissionInspection',
         create: _winterhuan_dsh_student_student_inspectSubmission_result$schema,
         description: 'admission, saved-answer and valid-assessment facts separately; omitted admission remains unknown.',
-        jsonSchema: {"type":"object","properties":{"requestId":{"type":"string"},"admission":{"type":"string","enum":["unknown","accepted"]},"nativeStates":{"type":"array","items":{"type":"string","enum":["pending","consumed","claimed","removed"]}},"nativeSourceStatus":{"type":"string","enum":["unavailable","available"]},"cut":{"type":"object","properties":{"sessionId":{"type":"string"},"cursor":{"type":"number"},"source":{"type":"string","enum":["live","prepared"]},"inheritedEventCount":{"type":"number"},"revision":{"type":"string"}},"required":["sessionId","cursor","source","inheritedEventCount"],"additionalProperties":true},"answer":{"type":"string","enum":["unavailable","missing","saved","not-requested"]},"assessment":{"type":"string","enum":["unavailable","pending","valid","not-requested"]},"readStatus":{"type":"string","enum":["valid","missing","invalid","future-format","changing","legacy","archived"]},"versions":{"type":"array","items":{"type":"object","properties":{"version":{"type":"string"},"path":{"type":"string"},"targetKey":{"type":"string"}},"required":["version","path","targetKey"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}},"backupIssues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}}},"required":["requestId","admission","nativeStates","nativeSourceStatus","answer","assessment","readStatus","versions","issues"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"requestId":{"type":"string"},"admission":{"type":"string","enum":["unknown","accepted"]},"nativeStates":{"type":"array","items":{"type":"string","enum":["pending","consumed","claimed","removed"]}},"nativeSourceStatus":{"type":"string","enum":["unavailable","available"]},"cut":{"type":"object","properties":{"sessionId":{"type":"string"},"cursor":{"type":"number"},"source":{"type":"string","enum":["live","prepared"]},"inheritedEventCount":{"type":"number"},"revision":{"type":"string"}},"required":["sessionId","cursor","source","inheritedEventCount"],"additionalProperties":true},"answer":{"type":"string","enum":["unavailable","missing","saved","not-requested"]},"assessment":{"type":"string","enum":["unavailable","pending","valid","not-requested"]},"readStatus":{"type":"string","enum":["missing","invalid","valid","future-format","changing","legacy","archived"]},"versions":{"type":"array","items":{"type":"object","properties":{"version":{"type":"string"},"path":{"type":"string"},"targetKey":{"type":"string"}},"required":["version","path","targetKey"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}},"backupIssues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}}},"required":["requestId","admission","nativeStates","nativeSourceStatus","answer","assessment","readStatus","versions","issues"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":254,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":286,"column":9},
+    },
+    'student/knowledge': {
+      service: 'student',
+      description: 'Read a library in an authorized main Session\'s workspace, including a cold Session.',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'sessionId',
+          description: 'Native Session whose header owns the workspace.',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
+            create: _winterhuan_dsh_student_student_knowledge_parameter_0$schema,
+            jsonSchema: {"type":"string"},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
+            create: _winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema,
+            jsonSchema: {"type":"string"},
+          },
+        },
+        {
+          name: 'request',
+          description: 'Catalog or exact page/image identity.',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student/types#KnowledgeRequest',
+            create: _winterhuan_dsh_student_student_knowledge_parameter_1$schema,
+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"catalog"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"page"},"bookId":{"type":"string"},"pageId":{"type":"string"},"revision":{"type":"number"}},"required":["kind","bookId","pageId","revision"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"image"},"bookId":{"type":"string"},"pageId":{"type":"string"},"revision":{"type":"number"},"image":{"type":"string","enum":["original","asset"]},"index":{"type":"number"}},"required":["kind","bookId","pageId","revision","image","index"],"additionalProperties":true}]},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student/types#KnowledgeRequest',
+            create: _winterhuan_dsh_student_student_knowledge_parameter_1_strict$schema,
+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"catalog"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"page"},"bookId":{"type":"string"},"pageId":{"type":"string"},"revision":{"type":"number"}},"required":["kind","bookId","pageId","revision"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"image"},"bookId":{"type":"string"},"pageId":{"type":"string"},"revision":{"type":"number"},"image":{"type":"string","enum":["original","asset"]},"index":{"type":"number"}},"required":["kind","bookId","pageId","revision","image","index"],"additionalProperties":false}]},
+          },
+        },
+      ],
+      cancellation: { parameter: 'signal' },
+      result: {
+        mode: 'strict',
+        typeSymbol: '@winterhuan/dsh-student/types#KnowledgeReply',
+        create: _winterhuan_dsh_student_student_knowledge_result$schema,
+        description: 'Navigation metadata or one source, without tutor activation.',
+        jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"catalog"},"books":{"type":"array","items":{"type":"object","properties":{"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"revision":{"type":"number"},"position":{"type":"number"},"printedPage":{"type":"string"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"hasContent":{"type":"boolean"}},"required":["id","revision","position","printedPage","status","hasContent"],"additionalProperties":true}},"index":{"oneOf":[{"type":"null","const":null},{"type":"object","properties":{"format":{"type":"number","const":1},"bookId":{"type":"string"},"pages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sha256":{"type":"string"},"contentSha256":{"type":"string"},"contentPath":{"type":"string"},"position":{"type":"number"}},"required":["id","sha256","contentSha256","contentPath","position"],"additionalProperties":true}},"lessons":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"unit":{"type":"string"},"title":{"type":"string"},"pageIds":{"type":"array","items":{"type":"string"}},"supplemental":{"type":"boolean"}},"required":["id","unit","title","pageIds","supplemental"],"additionalProperties":true}},"concepts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"definition":{"type":"string"},"example":{"type":"string"},"foundation":{"type":"string"},"sources":{"type":"array","items":{"type":"object","properties":{"lessonId":{"type":"string"},"pageId":{"type":"string"}},"required":["lessonId","pageId"],"additionalProperties":true}},"related":{"type":"array","items":{"type":"string"}}},"required":["id","name","definition","example","foundation","sources","related"],"additionalProperties":true}},"review":{"type":"object","properties":{"model":{"type":"string"},"candidateSha256":{"type":"string"},"at":{"type":"string"},"requests":{"type":"array","items":{"type":"string"}},"minimumScore":{"type":"number"},"threshold":{"type":"number"}},"required":["model","candidateSha256","at","requests","minimumScore","threshold"],"additionalProperties":true}},"required":["format","bookId","pages","lessons","concepts","review"],"additionalProperties":true}]},"indexState":{"type":"string","enum":["current","unreviewed","stale","missing","invalid"]},"error":{"type":"string"}},"required":["book","pages","index","indexState"],"additionalProperties":true}}},"required":["kind","books"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"page"},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"}},"required":["kind","page","markdown"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"image"},"data":{"type":"string"},"mediaType":{"type":"string"}},"required":["kind","data","mediaType"],"additionalProperties":true}]},
+      },
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":72,"column":9},
     },
     'student/manualContext': {
       service: 'student',
@@ -1665,7 +1869,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'exact current term identity, observed versions, draft baseline and read issues.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":224,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":256,"column":9},
     },
     'student/query': {
       service: 'student',
@@ -1697,13 +1901,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_query_parameter_1$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","concepts","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":true}},"required":["kind"],"additionalProperties":true}]},
+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":true}},"required":["kind"],"additionalProperties":true}]},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_query_parameter_1_strict$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","concepts","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":false}},"required":["kind"],"additionalProperties":false}]},
+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":false}},"required":["kind"],"additionalProperties":false}]},
           },
         },
       ],
@@ -1715,7 +1919,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'current projection, actual file versions, cut and explicit partial or unavailable status.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":174,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":206,"column":9},
     },
     'student/saveManual': {
       service: 'student',
@@ -1765,7 +1969,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'thin save outcome, current edited values and versions for subsequent draft saves.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":239,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":271,"column":9},
     },
     'student/submitIntent': {
       service: 'student',
@@ -1815,7 +2019,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Admission only; the agent authors and validates business files.',
         jsonSchema: {"type":"object","properties":{"accepted":{"type":"boolean","const":true}},"required":["accepted"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":130,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":162,"column":9},
     },
     'student/syncFeedback': {
       service: 'student',
@@ -1865,7 +2069,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Queue state only. Failure, cancellation and completion allow a later explicit retry; no automatic wake loop or academic write occurs.',
         jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"status":{"type":"string","enum":["unavailable","queued","coalesced","paused"]},"messageId":{"type":"string"}},"required":["lessonId","status"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":281,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":313,"column":9},
     },
     'student/textbookDevices': {
       service: 'student',
@@ -1916,7 +2120,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Remaining devices without secret credentials.',
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"createdAt":{"type":"number"}},"required":["id","name","createdAt"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":89,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":121,"column":9},
     },
     'student/textbookImage': {
       service: 'student',
@@ -2051,7 +2255,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Bounded base64 image and media type.',
         jsonSchema: {"type":"object","properties":{"data":{"type":"string"},"mediaType":{"type":"string"}},"required":["data","mediaType"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":117,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":149,"column":9},
     },
     'student/textbookPair': {
       service: 'student',
@@ -2084,7 +2288,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Expiring grant with the HTTPS address and certificate pin.',
         jsonSchema: {"type":"object","properties":{"version":{"type":"number","const":1},"url":{"type":"string"},"pin":{"type":"string"},"code":{"type":"string"},"expiresAt":{"type":"number"}},"required":["version","url","pin","code","expiresAt"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":78,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":110,"column":9},
     },
     'student/textbooks': {
       service: 'student',
@@ -2134,7 +2338,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Persisted library state after the operation.',
         jsonSchema: {"type":"object","properties":{"workspaceId":{"type":"string"},"books":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true}},"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true}},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"},"candidateMarkdown":{"type":"string"}},"required":[],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":68,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":100,"column":9},
     },
     'student/textbookUpload': {
       service: 'student',
@@ -2184,7 +2388,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Saved page referencing the retained original.',
         jsonSchema: {"type":"object","properties":{"workspaceId":{"type":"string"},"books":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true}},"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true}},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"},"candidateMarkdown":{"type":"string"}},"required":[],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":100,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":132,"column":9},
     },
     'student/watch': {
       service: 'student',
@@ -2217,13 +2421,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_watch_parameter_1$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","concepts","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":true}},"required":["kind"],"additionalProperties":true}]},
+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":true}},"required":["kind"],"additionalProperties":true}]},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_watch_parameter_1_strict$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","concepts","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":false}},"required":["kind"],"additionalProperties":false}]},
+            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["due","all","reviewing","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":false}},"required":["kind"],"additionalProperties":false}]},
           },
         },
       ],
@@ -2235,7 +2439,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'an initial snapshot and later changes or recoverable read-failure frames.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":198,"column":10},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":230,"column":10},
     },
     'studentOpenmaicPlayback/mini': {
       service: 'studentOpenmaicPlayback',

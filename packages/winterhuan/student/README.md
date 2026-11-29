@@ -33,7 +33,7 @@ dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.g
 
 Replace `market` with the name of your existing DSH profile.
 
-Open the learner's workspace in the left sidebar and select or create a conversation using **智能学习** (Smart learning). **Learning desk** opens automatically beside the native DSH tutor, with direct entries for Today, Knowledge and progress, Practice and marking, Lesson history, and Learning profile; it can also be reopened from the right sidebar. DSH owns workspace and conversation selection. Each workspace retains one learner's term records, shared across its conversations, and drafts survive closing the sidebar or changing conversations. A workspace without records offers native-chat setup. Legacy records remain browsable and printable; before saving new learning data, ask the tutor to check migration and have the parent confirm it.
+Open the learner's workspace in the left sidebar and select or create a conversation using **智能学习** (Smart learning). **Learning desk** opens automatically beside the native DSH tutor, with direct entries for Today, Practice and marking, Lesson history, and Learning profile; it can also be reopened from the right sidebar. Textbooks, maps, units and concepts live in the primary **Learning knowledge base** entry. DSH owns workspace and conversation selection. Each workspace retains one learner's term records, shared across its conversations, and drafts survive closing the sidebar or changing conversations. A workspace without records offers native-chat setup. Legacy records remain browsable and printable; before saving new learning data, ask the tutor to check migration and have the parent confirm it.
 
 Domain Skills and tools remain scoped to Smart learning. Existing conversations keep their mode; Session state and project files are not migrated.
 
@@ -59,13 +59,19 @@ The profile must provide the same native tools and filesystem services. Installa
 
 ### Import photographed textbooks
 
-Open textbook import in the workbench to retain original photographs, transcribe pages through a native Harness vision session, and save Markdown with cropped illustrations. Manual corrections and new parsing candidates are separate revisions. Complete-book confirmation requires an expected page count, contiguous positions, unique photographs and confirmed proofreading. Excluded pages retain their originals and can be restored.
+Open textbook management at the bottom of the primary **Learning knowledge base** page to retain original photographs, transcribe pages through a native Harness vision session, and save Markdown with cropped illustrations. Existing corrections and new parsing candidates are separate revisions. The project's Jev workflow can review against source images without requiring manual page-by-page confirmation. Complete-book confirmation requires an expected page count, contiguous positions, unique photographs and confirmed proofreading. Excluded pages retain their originals and can be restored.
 
 The phone transport is disabled by default. Configure the Student Host with `textbooks: { host: "specific LAN IP", port: 3082, certFile: "absolute certificate path", keyFile: "absolute private key path" }` to serve `/student/textbooks/v1` over HTTPS in the same process. The management UI can keep listening on `127.0.0.1:3082`. Preserve other Student settings. Generate a ten-minute, single-device pairing grant from the authorized learning session; revocable device credentials grant only that workspace's textbook operations. Never give the phone management credentials.
 
 Files live under `.study/textbooks/<book>/pages/<page>/`: `page.json` references `original.*`, immutable `revisions/*.md` and `assets/*.png`. Agents discover imported books through `study_status kind=materials`; pass `id=book ID` to page through Markdown paths. Provider failures and disconnections preserve originals and corrections. Restart scans persisted jobs. Parsing uses the session's selected vision model and may incur provider charges.
 
-After building, run `node packages/winterhuan/student/tests/textbook-native.e2e.mjs` for isolated TLS, pairing, scoped native tool, conflict and revision-preservation acceptance with a deterministic model. Real textbook transcription quality still requires representative human-reviewed samples.
+After building, run `node packages/winterhuan/student/tests/textbook-native.e2e.mjs` for isolated TLS, pairing, scoped native tool, conflict and revision-preservation acceptance with a deterministic model. The project's Jev workflow retains judgments, source digests and requests for actual transcription and directory review; fixture tests do not establish recognition accuracy.
+
+### Use the integrated knowledge base
+
+The primary **Learning knowledge base** entry connects a bookshelf, whole-lesson reader and concept map with a shared selection. Search books, units, lessons and concepts across the workspace. Read continuous text, illustrations and exercises, expand pronunciation tables, move between lessons, and browse front matter and appendices separately. Concepts show definitions, examples, foundations, relationships and links to whole source lessons or exact original pages. Lessons with no reviewed concept show an explicit empty state.
+
+Reads use an authorized main Session, including a persisted inactive Session, without starting a tutor model. Each book's `knowledge.json` must pass Jev review and match current source content. Missing, failed, invalid or stale indices retain access to original pages. Refresh after importing, reviewing or editing. Textbook management and the existing progress, unit/concept and check-in controls remain in the expandable section below. Browsing grants no mastery and does not change learning scope. See the [index contract and acceptance record](../../../docs/knowledge-library.zh.md).
 
 ### Use the Learning desk
 

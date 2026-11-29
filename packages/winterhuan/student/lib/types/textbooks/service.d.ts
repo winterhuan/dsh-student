@@ -64,7 +64,7 @@ export declare class StudentTextbooks extends Service {
         height: number;
         original: string;
         revision: number;
-        status: "received" | "queued" | "parsing" | "review" | "confirmed" | "failed";
+        status: "review" | "received" | "queued" | "parsing" | "confirmed" | "failed";
         updatedAt: number;
         excluded?: boolean | undefined;
         content?: {

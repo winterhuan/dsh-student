@@ -132,4 +132,5 @@ export interface StudentPanelRequest {
 export interface StudentPanelReply {
     accepted: true;
 }
+export type { KnowledgeRequest, KnowledgeReply, KnowledgeBook, KnowledgePage, KnowledgeIndex, KnowledgeLesson, KnowledgeConcept } from './knowledge/schema.ts';
 //# sourceMappingURL=types.d.ts.map

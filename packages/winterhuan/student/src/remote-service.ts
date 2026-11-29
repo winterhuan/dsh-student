@@ -3,6 +3,10 @@ import { panelIntentSchema, panelDisplay } from './panel-intent.ts'
 import type { StudentPanelRequest, StudentPanelReply } from './types.ts'
 import type { TextbookCommand, TextbookReply } from './textbooks/schema.ts'
 import type { TextbookDevice, TextbookPairing } from './textbooks/service.ts'
+import { readKnowledge } from './knowledge/read.ts'
+import type { KnowledgeRequest, KnowledgeReply } from './knowledge/schema.ts'
+import type { StudyFiles } from './files/read.ts'
+import type {} from '@deepseek-ai/dsh-session-persistence'
 /** Student Remote methods retain native Session authorization and shared official-file ownership. */
 import { createHash } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
@@ -50,13 +54,41 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 export class StudentRemote extends TypertRemoteService {
   private readonly panelIntents = new WeakMap<Agent, Map<string, { hash: string; pending: Promise<StudentPanelReply> }>>()
   private readonly feedbackIntents = new WeakMap<Agent, Map<string, { messageId?: string }>>()
-  static inject = ['typert', 'sessionQuery', 'agents', 'remoteAccess', 'studentTextbooks']
+  static inject = ['typert', 'sessionQuery', 'agents', 'remoteAccess', 'studentTextbooks', 'sessions', 'fs']
   static Config: z<StudentTransportConfig> = z.object({ refreshIntervalMs: z.number().step(1).min(1).max(2_147_483_647).default(3000), maxWireBytes: z.number().step(1).min(1024).default(1_048_576) })
   /**
    * @param ctx - Host services containing authorized native Agent lookups.
    * @param config - validated refresh interval and complete wire-response limit.
    */
   constructor(ctx: Context, private readonly config: StudentTransportConfig) { super(ctx, 'student') }
+
+  /** Read a library in an authorized main Session's workspace, including a cold Session.
+   * @param sessionId - Native Session whose header owns the workspace.
+   * @param request - Catalog or exact page/image identity.
+   * @param signal - Cancels bounded filesystem reads.
+   * @returns Navigation metadata or one source, without tutor activation.
+   */
+  @Remote({ resources: { session: sessionId => sessionId } })
+  async knowledge(sessionId: StudentSessionId, request: KnowledgeRequest, signal: AbortSignal): Promise<KnowledgeReply> {
+    signal.throwIfAborted()
+    const live = this.ctx.sessions.get(sessionId)?.header
+    const header = live ?? (await this.ctx.get('sessionPersistence')?.stat(sessionId))?.header
+    if (!header?.cwd || header.parentSession || header.origin === 'subagent') throw new RemoteError('student/main-session-required', '请选择一个学习工作区', {})
+    const fs = this.ctx.fs, cwd = header.cwd
+    const root = await fs.resolve(cwd, { signal })
+    const target = async (path: string, signal: AbortSignal) => {
+      const resolved = await fs.resolve(path, { cwd, signal })
+      if (!fs.contains(root, resolved)) throw new RemoteError('gateway/bad-request', '课本文件必须位于所选工作区', {})
+      return resolved
+    }
+    const files: StudyFiles = {
+      async stat(path, signal) { const resolved = await target(path, signal); const info = await fs.stat(resolved, signal); return info ? { ...info, targetKey: resolved.targetKey } : undefined },
+      async list(path, signal) { const resolved = await target(path, signal); return await fs.stat(resolved, signal) ? (await fs.listDir(resolved, signal)).map(({ name, type }) => ({ name, type })) : [] },
+      async read(path, signal, limit) { return fs.readBytes(await target(path, signal), signal, limit) },
+    }
+    const value = await readKnowledge(cwd, files, request, signal)
+    return value.kind === 'image' ? value : this.wire(value)
+  }
 
   /** Apply a textbook command within the authorized main Session's workspace.
    * @param sessionId - Authorized main Session.

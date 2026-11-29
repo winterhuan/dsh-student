@@ -14,6 +14,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
                 pending: boolean;
             };
         };
+        'student.knowledge.tools': {
+            kind: 'single';
+            scope: 'root';
+            owner: {
+                sessionId: StudentSessionId;
+            };
+        };
     }
 }
 /** Register the learning desk inside DSH's existing session sidebar. */

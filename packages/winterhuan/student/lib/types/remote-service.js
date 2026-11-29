@@ -34,6 +34,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { canonical } from "./learning/shared.js";
 import { panelIntentSchema, panelDisplay } from "./panel-intent.js";
+import { readKnowledge } from "./knowledge/read.js";
 /** Student Remote methods retain native Session authorization and shared official-file ownership. */
 import { createHash } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
@@ -52,6 +53,7 @@ import { readWorkspace } from "./files/read.js";
 let StudentRemote = (() => {
     let _classSuper = TypertRemoteService;
     let _instanceExtraInitializers = [];
+    let _knowledge_decorators;
     let _textbooks_decorators;
     let _textbookPair_decorators;
     let _textbookDevices_decorators;
@@ -67,6 +69,7 @@ let StudentRemote = (() => {
     return class StudentRemote extends _classSuper {
         static {
             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+            _knowledge_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _textbooks_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _textbookPair_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _textbookDevices_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
@@ -79,6 +82,7 @@ let StudentRemote = (() => {
             _saveManual_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _inspectSubmission_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _syncFeedback_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
+            __esDecorate(this, null, _knowledge_decorators, { kind: "method", name: "knowledge", static: false, private: false, access: { has: obj => "knowledge" in obj, get: obj => obj.knowledge }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _textbooks_decorators, { kind: "method", name: "textbooks", static: false, private: false, access: { has: obj => "textbooks" in obj, get: obj => obj.textbooks }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _textbookPair_decorators, { kind: "method", name: "textbookPair", static: false, private: false, access: { has: obj => "textbookPair" in obj, get: obj => obj.textbookPair }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _textbookDevices_decorators, { kind: "method", name: "textbookDevices", static: false, private: false, access: { has: obj => "textbookDevices" in obj, get: obj => obj.textbookDevices }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -96,7 +100,7 @@ let StudentRemote = (() => {
         config = __runInitializers(this, _instanceExtraInitializers);
         panelIntents = new WeakMap();
         feedbackIntents = new WeakMap();
-        static inject = ['typert', 'sessionQuery', 'agents', 'remoteAccess', 'studentTextbooks'];
+        static inject = ['typert', 'sessionQuery', 'agents', 'remoteAccess', 'studentTextbooks', 'sessions', 'fs'];
         static Config = z.object({ refreshIntervalMs: z.number().step(1).min(1).max(2_147_483_647).default(3000), maxWireBytes: z.number().step(1).min(1024).default(1_048_576) });
         /**
          * @param ctx - Host services containing authorized native Agent lookups.
@@ -105,6 +109,34 @@ let StudentRemote = (() => {
         constructor(ctx, config) {
             super(ctx, 'student');
             this.config = config;
+        }
+        /** Read a library in an authorized main Session's workspace, including a cold Session.
+         * @param sessionId - Native Session whose header owns the workspace.
+         * @param request - Catalog or exact page/image identity.
+         * @param signal - Cancels bounded filesystem reads.
+         * @returns Navigation metadata or one source, without tutor activation.
+         */
+        async knowledge(sessionId, request, signal) {
+            signal.throwIfAborted();
+            const live = this.ctx.sessions.get(sessionId)?.header;
+            const header = live ?? (await this.ctx.get('sessionPersistence')?.stat(sessionId))?.header;
+            if (!header?.cwd || header.parentSession || header.origin === 'subagent')
+                throw new RemoteError('student/main-session-required', '请选择一个学习工作区', {});
+            const fs = this.ctx.fs, cwd = header.cwd;
+            const root = await fs.resolve(cwd, { signal });
+            const target = async (path, signal) => {
+                const resolved = await fs.resolve(path, { cwd, signal });
+                if (!fs.contains(root, resolved))
+                    throw new RemoteError('gateway/bad-request', '课本文件必须位于所选工作区', {});
+                return resolved;
+            };
+            const files = {
+                async stat(path, signal) { const resolved = await target(path, signal); const info = await fs.stat(resolved, signal); return info ? { ...info, targetKey: resolved.targetKey } : undefined; },
+                async list(path, signal) { const resolved = await target(path, signal); return await fs.stat(resolved, signal) ? (await fs.listDir(resolved, signal)).map(({ name, type }) => ({ name, type })) : []; },
+                async read(path, signal, limit) { return fs.readBytes(await target(path, signal), signal, limit); },
+            };
+            const value = await readKnowledge(cwd, files, request, signal);
+            return value.kind === 'image' ? value : this.wire(value);
         }
         /** Apply a textbook command within the authorized main Session's workspace.
          * @param sessionId - Authorized main Session.

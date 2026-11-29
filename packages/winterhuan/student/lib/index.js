@@ -23,6 +23,155 @@ import { createServer } from "node:https";
 import { isIP } from "node:net";
 import "node:async_hooks";
 import "node:util/types";
+//#region lib/types/knowledge/schema.js
+/** Source-bound navigation metadata; it never grants learner mastery. */
+const text = z.string().trim().min(1).max(2e3);
+const digest$1 = z.string().regex(/^[a-f0-9]{64}$/u);
+const fingerprint = z.object({
+	id: textbookId,
+	sha256: digest$1,
+	contentSha256: digest$1,
+	contentPath: z.string().max(300),
+	position: z.number().int().positive()
+}).strict();
+const lesson = z.object({
+	id: textbookId,
+	unit: text,
+	title: text,
+	pageIds: z.array(textbookId).min(1).max(2e3),
+	supplemental: z.boolean()
+}).strict();
+const source = z.object({
+	lessonId: textbookId,
+	pageId: textbookId
+}).strict();
+const concept = z.object({
+	id: textbookId,
+	name: text,
+	definition: text,
+	example: text,
+	foundation: text,
+	sources: z.array(source).min(1).max(100),
+	related: z.array(textbookId).max(100)
+}).strict();
+const knowledgeIndexSchema = z.object({
+	format: z.literal(1),
+	bookId: textbookId,
+	pages: z.array(fingerprint).min(1).max(2e3),
+	lessons: z.array(lesson).min(1).max(1e3),
+	concepts: z.array(concept).max(1e3),
+	review: z.object({
+		model: z.string().regex(/^jev-/u),
+		candidateSha256: digest$1,
+		at: z.string().datetime(),
+		requests: z.array(digest$1).min(1).max(5e3),
+		minimumScore: z.number().min(0).max(1),
+		threshold: z.number().min(.7).max(1)
+	}).strict()
+}).strict().superRefine((index, ctx) => {
+	const fail = (message) => ctx.addIssue({
+		code: "custom",
+		message
+	});
+	for (const items of [
+		index.pages,
+		index.lessons,
+		index.concepts
+	]) if (new Set(items.map((item) => item.id)).size !== items.length) fail("Duplicate knowledge identity");
+	const pages = new Set(index.pages.map((page) => page.id)), assigned = /* @__PURE__ */ new Set();
+	if (index.pages.some((page, i) => i > 0 && page.position <= index.pages[i - 1].position)) fail("Source positions must be unique and increasing");
+	for (const item of index.lessons) for (const page of item.pageIds) {
+		if (!pages.has(page) || assigned.has(page)) fail("Each source page must belong to exactly one lesson");
+		assigned.add(page);
+	}
+	if (assigned.size !== pages.size) fail("The lesson directory must cover every source page");
+	if (index.lessons.flatMap((lesson) => lesson.pageIds).some((id, i) => id !== index.pages[i]?.id)) fail("Lessons must retain the source reading order");
+	const concepts = new Set(index.concepts.map((item) => item.id));
+	for (const item of index.concepts) {
+		if (new Set(item.related).size !== item.related.length) fail("Duplicate concept relation");
+		for (const id of item.related) if (id === item.id || !concepts.has(id)) fail("Unresolved concept relation");
+		for (const ref of item.sources) if (!index.lessons.find((lesson) => lesson.id === ref.lessonId)?.pageIds.includes(ref.pageId)) fail("Concept evidence must belong to its source lesson");
+	}
+});
+//#endregion
+//#region lib/types/knowledge/read.js
+/** Read navigation or one exact page revision without activating a tutor or changing records. */
+async function readKnowledge(workspace, files, request, signal) {
+	const store = new TextbookStore(workspace, files);
+	signal.throwIfAborted();
+	if (request.kind === "catalog") {
+		const books = [];
+		for (const book of await store.books()) {
+			signal.throwIfAborted();
+			const pages = (await store.pages(book.id)).filter((page) => !page.excluded);
+			const entry = {
+				book,
+				pages: pages.map((page) => ({
+					id: page.id,
+					position: page.position,
+					printedPage: page.printedPage,
+					revision: page.revision,
+					status: page.status,
+					hasContent: !!page.content
+				})),
+				index: null,
+				indexState: "missing"
+			};
+			const path = `.study/textbooks/${book.id}/knowledge.json`;
+			if (await files.stat(path, signal)) try {
+				const index = knowledgeIndexSchema.parse(JSON.parse(Buffer.from(await files.read(path, signal, 2097152)).toString("utf8")));
+				if (index.bookId !== book.id) throw new TextbookError("invalid", "知识目录不属于当前课本");
+				const hash = (text) => createHash("sha256").update(text).digest("hex");
+				if (index.review.candidateSha256 !== hash(JSON.stringify({
+					bookId: index.bookId,
+					pages: index.pages,
+					lessons: index.lessons,
+					concepts: index.concepts
+				}))) throw new TextbookError("invalid", "知识目录与审核记录不一致，请重新审核");
+				let current = index.pages.length === pages.length;
+				for (const source of index.pages) {
+					const page = pages.find((page) => page.id === source.id);
+					if (!page || page.sha256 !== source.sha256 || (page.content?.path ?? "") !== source.contentPath || page.position !== source.position) {
+						current = false;
+						break;
+					}
+					if (hash(page.content ? (await store.bytes(page.content.path)).toString("utf8") : "") !== source.contentSha256) {
+						current = false;
+						break;
+					}
+				}
+				entry.index = index;
+				entry.indexState = current ? index.review.minimumScore >= index.review.threshold ? "current" : "unreviewed" : "stale";
+			} catch (error) {
+				signal.throwIfAborted();
+				entry.indexState = "invalid";
+				entry.error = error instanceof TextbookError ? error.message : "知识目录无法读取，请重新生成目录";
+			}
+			books.push(entry);
+		}
+		return {
+			kind: "catalog",
+			books
+		};
+	}
+	const page = await store.page(textbookId.parse(request.bookId), textbookId.parse(request.pageId));
+	if (page.excluded || page.revision !== request.revision) throw new TextbookError("conflict", "课页已更新，请刷新知识库");
+	if (request.kind === "page") return {
+		kind: "page",
+		page,
+		markdown: page.content ? (await store.bytes(page.content.path)).toString("utf8") : ""
+	};
+	const path = request.image === "original" ? page.original : page.content?.assets[request.index]?.path;
+	if (!path || !Number.isSafeInteger(request.index) || request.index < 0) throw new TextbookError("missing", "课页图片不存在");
+	const bytes = await store.bytes(path);
+	if (request.image === "original" && createHash("sha256").update(bytes).digest("hex") !== page.sha256) throw new TextbookError("conflict", "原页图片与课本记录不一致，请重新导入并审核");
+	return {
+		kind: "image",
+		data: bytes.toString("base64"),
+		mediaType: request.image === "original" ? page.mediaType : "image/png"
+	};
+}
+//#endregion
 //#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-values@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-util-values/lib/index.js
 /**
 * Lazily scanned view of one JSON object's top-level fields, built from text
@@ -2085,6 +2234,7 @@ var __esDecorate = function(ctor, descriptorIn, decorators, contextIn, initializ
 let StudentRemote = (() => {
 	let _classSuper = TypertRemoteService;
 	let _instanceExtraInitializers = [];
+	let _knowledge_decorators;
 	let _textbooks_decorators;
 	let _textbookPair_decorators;
 	let _textbookDevices_decorators;
@@ -2100,6 +2250,7 @@ let StudentRemote = (() => {
 	return class StudentRemote extends _classSuper {
 		static {
 			const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+			_knowledge_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_textbooks_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_textbookPair_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_textbookDevices_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
@@ -2115,6 +2266,17 @@ let StudentRemote = (() => {
 			_saveManual_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_inspectSubmission_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_syncFeedback_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
+			__esDecorate(this, null, _knowledge_decorators, {
+				kind: "method",
+				name: "knowledge",
+				static: false,
+				private: false,
+				access: {
+					has: (obj) => "knowledge" in obj,
+					get: (obj) => obj.knowledge
+				},
+				metadata: _metadata
+			}, null, _instanceExtraInitializers);
 			__esDecorate(this, null, _textbooks_decorators, {
 				kind: "method",
 				name: "textbooks",
@@ -2262,7 +2424,9 @@ let StudentRemote = (() => {
 			"sessionQuery",
 			"agents",
 			"remoteAccess",
-			"studentTextbooks"
+			"studentTextbooks",
+			"sessions",
+			"fs"
 		];
 		static Config = z$1.object({
 			refreshIntervalMs: z$1.number().step(1).min(1).max(2147483647).default(3e3),
@@ -2275,6 +2439,48 @@ let StudentRemote = (() => {
 		constructor(ctx, config) {
 			super(ctx, "student");
 			this.config = config;
+		}
+		/** Read a library in an authorized main Session's workspace, including a cold Session.
+		* @param sessionId - Native Session whose header owns the workspace.
+		* @param request - Catalog or exact page/image identity.
+		* @param signal - Cancels bounded filesystem reads.
+		* @returns Navigation metadata or one source, without tutor activation.
+		*/
+		async knowledge(sessionId, request, signal) {
+			signal.throwIfAborted();
+			const header = this.ctx.sessions.get(sessionId)?.header ?? (await this.ctx.get("sessionPersistence")?.stat(sessionId))?.header;
+			if (!header?.cwd || header.parentSession || header.origin === "subagent") throw new RemoteError("student/main-session-required", "请选择一个学习工作区", {});
+			const fs = this.ctx.fs, cwd = header.cwd;
+			const root = await fs.resolve(cwd, { signal });
+			const target = async (path, signal) => {
+				const resolved = await fs.resolve(path, {
+					cwd,
+					signal
+				});
+				if (!fs.contains(root, resolved)) throw new RemoteError("gateway/bad-request", "课本文件必须位于所选工作区", {});
+				return resolved;
+			};
+			const value = await readKnowledge(cwd, {
+				async stat(path, signal) {
+					const resolved = await target(path, signal);
+					const info = await fs.stat(resolved, signal);
+					return info ? {
+						...info,
+						targetKey: resolved.targetKey
+					} : void 0;
+				},
+				async list(path, signal) {
+					const resolved = await target(path, signal);
+					return await fs.stat(resolved, signal) ? (await fs.listDir(resolved, signal)).map(({ name, type }) => ({
+						name,
+						type
+					})) : [];
+				},
+				async read(path, signal, limit) {
+					return fs.readBytes(await target(path, signal), signal, limit);
+				}
+			}, request, signal);
+			return value.kind === "image" ? value : this.wire(value);
 		}
 		/** Apply a textbook command within the authorized main Session's workspace.
 		* @param sessionId - Authorized main Session.

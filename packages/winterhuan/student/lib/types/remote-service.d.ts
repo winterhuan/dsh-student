@@ -1,6 +1,7 @@
 import type { StudentPanelRequest, StudentPanelReply } from './types.ts';
 import type { TextbookCommand, TextbookReply } from './textbooks/schema.ts';
 import type { TextbookDevice, TextbookPairing } from './textbooks/service.ts';
+import type { KnowledgeRequest, KnowledgeReply } from './knowledge/schema.ts';
 import type { Context } from '@deepseek-ai/cordis';
 import z from '@deepseek-ai/schemastery';
 import { TypertRemoteService, type Principal } from '@deepseek-ai/dsh-typert-protocol';
@@ -51,6 +52,13 @@ export declare class StudentRemote extends TypertRemoteService {
      * @param config - validated refresh interval and complete wire-response limit.
      */
     constructor(ctx: Context, config: StudentTransportConfig);
+    /** Read a library in an authorized main Session's workspace, including a cold Session.
+     * @param sessionId - Native Session whose header owns the workspace.
+     * @param request - Catalog or exact page/image identity.
+     * @param signal - Cancels bounded filesystem reads.
+     * @returns Navigation metadata or one source, without tutor activation.
+     */
+    knowledge(sessionId: StudentSessionId, request: KnowledgeRequest, signal: AbortSignal): Promise<KnowledgeReply>;
     /** Apply a textbook command within the authorized main Session's workspace.
      * @param sessionId - Authorized main Session.
      * @param request - Validated library operation and observed revisions.

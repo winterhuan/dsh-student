@@ -4,13 +4,18 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { PropsLocale, PropsRuntime, PropsStore, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconPlayOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconPlayOutlineRegular, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { useEffect } from 'react'
 import { NS, zh, en } from './locales.ts'
 import { tutorBridge, studentSessionBridge, type StudentSessionActions, type StudyPhoto } from './bridge.ts'
 import { StudyDesk } from './desk.tsx'
-import type { TextbookActions } from './textbooks-view.tsx'
+import { TextbookLibrary, type TextbookActions } from './textbooks-view.tsx'
+import { KnowledgeLibrary } from './knowledge/library.tsx'
+import { NS as knowledgeNS, zh as knowledgeZh, en as knowledgeEn } from './knowledge/copy.ts'
 import { registerTeachingAids } from './teaching-aids.tsx'
 import { mountStudentResource } from './resource.ts'
 import { createStudentDraftStore } from './drafts.tsx'
@@ -18,10 +23,12 @@ import { createStudentManualActions } from './manual-actions.ts'
 import type { StudentSessionId } from '../types.ts'
 
 export const name = 'student'
-export const inject = ['slots', 'sessions', 'uiSession', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation']
+export const inject = ['slots', 'sessions', 'uiSession', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout']
+const knowledgePanel = 'student-knowledge' as MainPanelId
 function studentCallbacks(scope: Context) {
   const t = scope.locale.bind(NS)
   return {
+    openKnowledge: () => scope.layout.selectPanel(knowledgePanel),
     textbookActions: (sessionId: StudentSessionId): TextbookActions => ({
       async command(request) { const result = await scope.remote.student.textbooks(sessionId, request, new AbortController().signal); if (!result.ok) throw new Error(result.error.message); return result.value },
       async pair() { const result = await scope.remote.student.textbookPair(sessionId, new AbortController().signal); if (!result.ok) throw new Error(result.error.message); return result.value },
@@ -40,13 +47,20 @@ function studentCallbacks(scope: Context) {
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
     'student.desk': { kind: 'single'; scope: 'root'; owner: { sessionId: StudentSessionId; visible: boolean; running: boolean; pending: boolean } }
+    'student.knowledge.tools': { kind: 'single'; scope: 'root'; owner: { sessionId: StudentSessionId } }
   }
 }
 
 type Props = PropsRuntime<'student.desk'> & PropsLocale<typeof NS> & PropsStore<ReturnType<typeof createStudentDraftStore>> & ReturnType<typeof studentCallbacks>
 
-function Desk({ sessionId, visible, running, pending, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, textbookActions }: Props) {
-  return <StudyDesk key={sessionId} textbookActions={textbookActions(sessionId)} {...{ sessionId, visible, running, pending }} {...sessionActions(sessionId)} ask={(text, photo) => askStudent(sessionId, text, photo)} t={t} useResource={useResource} readMini={miniId => readMini(sessionId, miniId)} openLesson={lessonId => openLesson(sessionId, lessonId)} pollLesson={(lessonId, signal) => pollLesson(sessionId, lessonId, signal)} {...{ useStore, actions, saveSettings, saveWorksheet, inspectSubmission }} />
+function Desk({ sessionId, visible, running, pending, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, openKnowledge }: Props) {
+  return <StudyDesk key={sessionId} {...{ sessionId, visible, running, pending, openKnowledge }} {...sessionActions(sessionId)} ask={(text, photo) => askStudent(sessionId, text, photo)} t={t} useResource={useResource<'student'>} readMini={miniId => readMini(sessionId, miniId)} openLesson={lessonId => openLesson(sessionId, lessonId)} pollLesson={(lessonId, signal) => pollLesson(sessionId, lessonId, signal)} {...{ useStore, actions, saveSettings, saveWorksheet, inspectSubmission }} />
+}
+
+function KnowledgeIcon({ size }: PropsRuntime<'sidebar.panellist'>) { return <IconLayersOutlineRegular size={size} /> }
+function KnowledgeTools({ sessionId, useSessions, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, textbookActions }: PropsRuntime<'student.knowledge.tools'> & Omit<Props, 'visible' | 'running' | 'pending'>) {
+  const running = useSessions(state => state.byId[sessionId]?.running ?? false)
+  return <><TextbookLibrary key={`textbooks:${sessionId}`} api={textbookActions(sessionId)} t={t} scope={sessionId} /><StudyDesk key={sessionId} surface="library" sessionId={sessionId} visible running={running} {...sessionActions(sessionId)} ask={(text, photo) => askStudent(sessionId, text, photo)} t={t} useResource={useResource<'student'>} readMini={miniId => readMini(sessionId, miniId)} openLesson={lessonId => openLesson(sessionId, lessonId)} pollLesson={(lessonId, signal) => pollLesson(sessionId, lessonId, signal)} {...{ useStore, actions, saveSettings, saveWorksheet, inspectSubmission }} /></>
 }
 
 function Sidebar({ sessionId, useTabInfo, useSession, useSessions, renderSlot }: PropsRuntime<'sidebar.right.pane.tab'> & PropsRenderSlots<'student.desk'>) {
@@ -61,6 +75,7 @@ function Sidebar({ sessionId, useTabInfo, useSession, useSessions, renderSlot }:
 export async function apply(context: Context): Promise<void> {
   await mountStudentResource(context)
   context.effect(() => context.locale.register(NS, { zh, en }), 'student: dictionaries')
+  context.effect(() => context.locale.register(knowledgeNS, { zh: knowledgeZh, en: knowledgeEn }), 'student: knowledge dictionaries')
   registerTeachingAids(context)
   const t = context.locale.bind(NS)
   context.effect(() => registerModeTab(context, {
@@ -69,6 +84,9 @@ export async function apply(context: Context): Promise<void> {
   }), 'student: sidebar')
   context.inject(['remote.student', 'remote.studentOpenmaicPlayback'], scope => {
     const store = createStudentDraftStore()
+    scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeLibrary))
+    scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => scope.locale.bind(knowledgeNS)('title'), locale: knowledgeNS }, KnowledgeIcon))
+    scope.slots.inject('student.knowledge.tools', () => scope.slots.register({ name: 'student.knowledge.tools', locale: NS, store, inject: () => studentCallbacks(scope) }, KnowledgeTools))
     scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: '@winterhuan/dsh-student', children: { 'student.desk': { kind: 'single', scope: 'root' } } }, Sidebar))
     scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store, inject: () => studentCallbacks(scope) }, Desk))
   })

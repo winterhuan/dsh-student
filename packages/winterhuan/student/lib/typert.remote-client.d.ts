@@ -7,11 +7,12 @@ import type {
 } from '@deepseek-ai/dsh-typert-protocol'
 import type { ManualSaveRequest } from '@winterhuan/dsh-student/files'
 import type { LessonGenerationStatus, OpenmaicPlaybackResult } from '@winterhuan/dsh-student/openmaic'
-import type { StudentFeedbackSyncReply, StudentFeedbackSyncRequest, StudentManualContext, StudentManualReply, StudentManualSaveRequest, StudentPanelReply, StudentPanelRequest, StudentQueryRequest, StudentQueryResult, StudentSessionId, StudentSubmissionInspection, StudentSubmissionRequest, StudentWatchFrame, TextbookCommand, TextbookDevice, TextbookPairing, TextbookReply } from '@winterhuan/dsh-student/types'
+import type { KnowledgeReply, KnowledgeRequest, StudentFeedbackSyncReply, StudentFeedbackSyncRequest, StudentManualContext, StudentManualReply, StudentManualSaveRequest, StudentPanelReply, StudentPanelRequest, StudentQueryRequest, StudentQueryResult, StudentSessionId, StudentSubmissionInspection, StudentSubmissionRequest, StudentWatchFrame, TextbookCommand, TextbookDevice, TextbookPairing, TextbookReply } from '@winterhuan/dsh-student/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$73747564656e74 {
     inspectSubmission: (sessionId: StudentSessionId, request: StudentSubmissionRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentSubmissionInspection>>
+    knowledge: (sessionId: StudentSessionId, request: KnowledgeRequest, signal?: AbortSignal) => Promise<RemoteResult<KnowledgeReply>>
     manualContext: (sessionId: StudentSessionId, intent: ManualSaveRequest['intent'], signal?: AbortSignal) => Promise<RemoteResult<StudentManualContext>>
     query: (sessionId: StudentSessionId, request: StudentQueryRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentQueryResult>>
     saveManual: (sessionId: StudentSessionId, request: StudentManualSaveRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentManualReply>>
@@ -31,6 +32,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   }
   interface TypertRemoteMap {
     'student/inspectSubmission': (sessionId: StudentSessionId, request: StudentSubmissionRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentSubmissionInspection>>
+    'student/knowledge': (sessionId: StudentSessionId, request: KnowledgeRequest, signal?: AbortSignal) => Promise<RemoteResult<KnowledgeReply>>
     'student/manualContext': (sessionId: StudentSessionId, intent: ManualSaveRequest['intent'], signal?: AbortSignal) => Promise<RemoteResult<StudentManualContext>>
     'student/query': (sessionId: StudentSessionId, request: StudentQueryRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentQueryResult>>
     'student/saveManual': (sessionId: StudentSessionId, request: StudentManualSaveRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentManualReply>>
@@ -54,6 +56,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 
 export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'student/inspectSubmission': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'request': StudentSubmissionRequest }, StudentSubmissionInspection>
+  readonly 'student/knowledge': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'request': KnowledgeRequest }, KnowledgeReply>
   readonly 'student/manualContext': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'intent': ManualSaveRequest['intent'] }, StudentManualContext>
   readonly 'student/query': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'request': StudentQueryRequest }, StudentQueryResult>
   readonly 'student/saveManual': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'request': StudentManualSaveRequest }, StudentManualReply>

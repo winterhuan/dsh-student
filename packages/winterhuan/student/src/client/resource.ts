@@ -7,11 +7,14 @@ import { RemoteError, type RemoteResult, type TypertRemoteContribution } from '@
 import type {} from '@winterhuan/dsh-student/remote'
 import { TYPERT_REMOTE } from '@winterhuan/dsh-student/remote'
 import type { StudentSessionId, StudentQueryRequest, StudentQueryResult, StudentWatchFrame } from '../types.ts'
+import type { KnowledgeReply, KnowledgeRequest } from '../knowledge/schema.ts'
+export type KnowledgeResource = KnowledgeReply & { images?: Record<string, string> }
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface ResourceProtocolMap {
     /** Current Student projection with explicit partial status and independent Session cut. */
     student: StudentQueryResult
+    'student-knowledge': KnowledgeResource
   }
 }
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -42,6 +45,43 @@ export interface StudentResourceOwner { provider: ResourceProvider<'student'>; d
  */
 export function studentResourceAddress(sessionId: StudentSessionId, request: StudentQueryRequest): string {
   return `dsh-resource://student/session/${encodeURIComponent(sessionId)}?query=${encodeURIComponent(JSON.stringify(request))}`
+}
+
+/** Exact revision addresses prevent a late page response from replacing another selection. */
+export function knowledgeAddress(sessionId: StudentSessionId, request: KnowledgeRequest, refresh = 0): string {
+  return `dsh-resource://student-knowledge/session/${encodeURIComponent(sessionId)}?query=${encodeURIComponent(JSON.stringify(request))}&refresh=${refresh}`
+}
+
+export function knowledgeProvider(remote: Pick<Context['remote']['student'], 'knowledge'>): ResourceProvider<'student-knowledge'> {
+  return {
+    protocol: 'student-knowledge',
+    async *open(address, { signal }) {
+      try {
+        signal.throwIfAborted()
+        const uri = new URL(address), parts = uri.pathname.split('/')
+        if (uri.protocol !== 'dsh-resource:' || uri.hostname !== 'student-knowledge' || parts.length !== 3 || parts[1] !== 'session' || !parts[2] || uri.hash || uri.searchParams.getAll('query').length !== 1) throw new Error('Invalid knowledge address.')
+        const input = TYPERT_REMOTE.methods['student/knowledge'].input({ strict: true }).create().parse({ sessionId: decodeURIComponent(parts[2]), request: JSON.parse(uri.searchParams.get('query')!) })
+        const result = await remote.knowledge(input.sessionId, input.request, signal)
+        signal.throwIfAborted()
+        yield result
+        if (result.ok && result.value.kind === 'page') {
+          const value = result.value, images: Record<string, string> = {}
+          for (const [index, asset] of (value.page.content?.assets ?? []).entries()) {
+            signal.throwIfAborted()
+            const picture = await remote.knowledge(input.sessionId, { kind: 'image', bookId: value.page.bookId, pageId: value.page.id, revision: value.page.revision, image: 'asset', index }, signal)
+            signal.throwIfAborted()
+            if (!picture.ok) { yield picture; return }
+            if (picture.value.kind !== 'image') throw new Error('Unexpected image response.')
+            images[asset.path] = `data:${picture.value.mediaType};base64,${picture.value.data}`
+            images[`../assets/${asset.path.split('/').at(-1)}`] = images[asset.path]!
+            yield { ok: true, value: { ...value, images: { ...images } } }
+          }
+        }
+      } catch (error) {
+        if (!signal.aborted) yield { ok: false, error: new RemoteError('student/unavailable', error instanceof Error ? error.message : 'Knowledge library unavailable.', {}) }
+      }
+    },
+  }
 }
 
 /**
@@ -115,6 +155,7 @@ export async function mountStudentResource(ctx: Context, contribution: TypertRem
   const remoteDispose = await ctx.remote.$mount(contribution)
   ctx.effect(() => remoteDispose, 'student: remote namespace')
   ctx.inject(['remote.student'], scope => {
+    scope.effect(() => scope.resources.register(knowledgeProvider(scope.remote.student)), 'student: knowledge resource')
     const owner = createStudentResourceOwner({ student: scope.remote.student, $stream: options => scope.remote.$stream(options) })
     const release = scope.resources.register(owner.provider)
     scope.effect(() => async () => { release(); await owner.dispose() }, 'student: resource transport')

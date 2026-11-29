@@ -63,6 +63,17 @@ it('rejects absent and child Agents without invoking the cold activation lookup'
   expect(resolve).not.toHaveBeenCalled()
 })
 
+it('reads a cold main Session knowledge library without resolving or starting an Agent', async () => {
+  const { ctx, id, get, resolve, signal } = await fixture()
+  get.mockReturnValue(undefined)
+  expect(await ctx.student.knowledge(id, { kind: 'catalog' }, signal)).toEqual({ kind: 'catalog', books: [] })
+  expect(get).not.toHaveBeenCalled()
+  expect(resolve).not.toHaveBeenCalled()
+  await expect(ctx.student.knowledge(SessionId('absent'), { kind: 'catalog' }, signal)).rejects.toMatchObject({ code: 'student/main-session-required' })
+  const child = ctx.sessions.create(SessionId('library-child'), { meta: { cwd: '/tmp', origin: 'subagent' } })
+  await expect(ctx.student.knowledge(child.id, { kind: 'catalog' }, signal)).rejects.toMatchObject({ code: 'student/main-session-required' })
+})
+
 it('keeps a cold main Session watch alive until native admission registers its Agent', async () => {
   const { ctx, id, agent, get, resolve } = await fixture(1_048_576, false, 1)
   get.mockReturnValue(undefined)

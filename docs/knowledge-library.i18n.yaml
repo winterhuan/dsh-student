@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for knowledge-library.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/knowledge-library.md
+/integrated-knowledge-base:
+  en: 8558be43c1f02968
+  zh: 593038b080a979fe
+/integrated-knowledge-base/index-contract:
+  en: a965cae30f0e8b39
+  zh: 9e4cfa3a636f55aa
+/integrated-knowledge-base/jev-integration:
+  en: 5ebe2ed7ee8a9abc
+  zh: a03fdc7127b4f0ca
+/integrated-knowledge-base/development-acceptance:
+  en: cb4e646313c15620
+  zh: 643701cd1103f1c2

@@ -1405,8 +1405,8 @@ export declare function useStudy(sessionId: StudentSessionId, visible: boolean, 
     context: StudentJsonValue | undefined;
     contextState: {
         status: import("@deepseek-ai/dsh-client-resources/client").ResourceStatus;
-        readStatus: "partial" | "missing" | "invalid" | "valid" | "future-format" | "changing" | "legacy" | "archived" | undefined;
-        versions: Pick<import("../files/read.ts").ObservedFile, "path" | "targetKey" | "version">[];
+        readStatus: "missing" | "invalid" | "partial" | "valid" | "future-format" | "changing" | "legacy" | "archived" | undefined;
+        versions: Pick<import("../files/read.ts").ObservedFile, "path" | "version" | "targetKey">[];
         issues: import("../files/validation.ts").FileIssue[];
         failure: import("@deepseek-ai/dsh-typert-protocol").RemoteFailure | undefined;
     };

@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /winterhuan-dsh-student:
-  en: 837d077bea41e7b6
-  zh: c2cc5fb138e13b88
+  en: ab21f71dc418ee95
+  zh: 2a294bebf9063511

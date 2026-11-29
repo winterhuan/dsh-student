@@ -28,7 +28,7 @@ Guide a primary-school learner through Chinese, mathematics and English in the c
 Install the prebuilt release through the [plugin market](https://winterhuan.github.io/dsh-creative/index.json), or use this pinned Git source with DSH `0.2.2-rc.5`:
 
 ```sh
-dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.12&path:/packages/winterhuan/student'
+dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.13&path:/packages/winterhuan/student'
 ```
 
 Replace `market` with the name of your existing DSH profile.
@@ -71,7 +71,7 @@ After building, run `node packages/winterhuan/student/tests/textbook-native.e2e.
 
 The primary **Learning knowledge base** entry connects a bookshelf, whole-lesson reader and concept map with a shared selection. Search books, units, lessons and concepts across the workspace. Read continuous text, illustrations and exercises, expand pronunciation tables, move between lessons, and browse front matter and appendices separately. Concepts show definitions, examples, foundations, relationships and links to whole source lessons or exact original pages. Lessons with no reviewed concept show an explicit empty state.
 
-Reads use an authorized main Session, including a persisted inactive Session, without starting a tutor model. Each book's `knowledge.json` must pass Jev review and match current source content. Missing, failed, invalid or stale indices retain access to original pages. Refresh after importing, reviewing or editing. Textbook management and the existing progress, unit/concept and check-in controls remain in the expandable section below. Browsing grants no mastery and does not change learning scope. See the [index contract and acceptance record](../../../docs/knowledge-library.zh.md).
+Reads use an authorized main Session, including a persisted inactive Session, without starting a tutor model. Each book's `knowledge.json` must pass Jev review and match current source content. Missing, failed, invalid or stale indices retain access to original pages. Refresh after importing, reviewing or editing. Textbook management and the existing progress, unit/concept and check-in controls remain in the expandable section below. Browsing grants no mastery and does not change learning scope. See the [index contract and acceptance record](../../../docs/knowledge-library.md).
 
 ### Use the Learning desk
 

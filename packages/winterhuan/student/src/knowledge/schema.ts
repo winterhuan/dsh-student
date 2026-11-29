@@ -33,10 +33,15 @@ export const knowledgeIndexSchema = z.object({
 
 /** Reviewed directory and concepts stored beside one imported textbook. */
 export type KnowledgeIndex = z.infer<typeof knowledgeIndexSchema>
+/** Ordered whole-lesson page grouping, with front matter and appendices marked separately. */
 export type KnowledgeLesson = KnowledgeIndex['lessons'][number]
+/** Source-backed explanation and relationships; reading it records no learner assessment. */
 export type KnowledgeConcept = KnowledgeIndex['concepts'][number]
+/** Lightweight page metadata for navigation before fetching its revision's content. */
 export type KnowledgePage = Pick<TextbookPage, 'id' | 'position' | 'printedPage' | 'revision' | 'status'> & { hasContent: boolean }
+/** Source pages remain available when the index cannot be used; indexState explains why. */
 export interface KnowledgeBook { book: Textbook; pages: KnowledgePage[]; index: KnowledgeIndex | null; indexState: 'current' | 'unreviewed' | 'stale' | 'missing' | 'invalid'; error?: string }
 /** Catalog and individual page/image requests keep large books off the wire until opened. */
 export type KnowledgeRequest = { kind: 'catalog' } | { kind: 'page'; bookId: string; pageId: string; revision: number } | { kind: 'image'; bookId: string; pageId: string; revision: number; image: 'original' | 'asset'; index: number }
+/** Authorized catalog, revision-bound Markdown, or base64 image content for one request. */
 export type KnowledgeReply = { kind: 'catalog'; books: KnowledgeBook[] } | { kind: 'page'; page: TextbookPage; markdown: string } | { kind: 'image'; data: string; mediaType: string }

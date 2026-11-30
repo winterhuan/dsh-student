@@ -1,5 +1,5 @@
 /** Student-owned HTTPS phone transport, device grants and recoverable parsing queue. */
-import { createHash, randomBytes, timingSafeEqual, X509Certificate } from 'node:crypto'
+import { createHash, randomBytes, randomUUID, timingSafeEqual, X509Certificate } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -18,6 +18,9 @@ import { applicationStudyFiles } from '../files/application.ts'
 import { textbookCommand, uploadSchema, textbookId, TextbookError, type TextbookCommand, type TextbookReply } from './schema.ts'
 import { TextbookStore } from './store.ts'
 import { parseTextbookPage } from './parser.ts'
+import { createTextbookReviewer } from './reviewer.ts'
+import { generatePageCandidate } from './generator.ts'
+import { processTextbook, textbookSnapshot } from './processing.ts'
 
 const scope = 'student-textbooks'
 const base = '/student/textbooks/v1'
@@ -27,8 +30,8 @@ const deviceSchema = ownerSchema.extend({ id: textbookId, name: z.string().min(1
 type Owner = z.infer<typeof ownerSchema>
 type Device = z.infer<typeof deviceSchema>
 /** LAN configuration is disabled until an explicit local interface and TLS files are supplied. */
-export interface TextbookConfig { host: string; port: number; certFile: string; keyFile: string; parseTimeoutMs: number; pollIntervalMs: number }
-export const textbookConfig: s<TextbookConfig> = s.object({ host: s.string().default(''), port: s.number().step(1).min(1).max(65535).default(3082), certFile: s.string().default(''), keyFile: s.string().default(''), parseTimeoutMs: s.number().step(1).min(1000).max(3600000).default(600000), pollIntervalMs: s.number().step(1).min(1000).max(60000).default(15000) })
+export interface TextbookConfig { host: string; port: number; certFile: string; keyFile: string; parseTimeoutMs: number; pollIntervalMs: number; reviewBudgetUsd?: number; autoProcess?: boolean }
+export const textbookConfig: s<TextbookConfig> = s.object({ host: s.string().default(''), port: s.number().step(1).min(1).max(65535).default(3082), certFile: s.string().default(''), keyFile: s.string().default(''), parseTimeoutMs: s.number().step(1).min(1000).max(3600000).default(600000), pollIntervalMs: s.number().step(1).min(1000).max(60000).default(15000), reviewBudgetUsd: s.number().min(0).max(100).default(0), autoProcess: s.boolean().default(false) })
 /** One-time pairing information copied from the authenticated Mac UI. */
 export interface TextbookPairing { version: 1; url: string; pin: string; code: string; expiresAt: number }
 /** Public device information; token hashes and Session identities stay on the Host. */
@@ -98,10 +101,20 @@ export class StudentTextbooks extends Service {
     const command = textbookCommand.parse(input)
     const owner = this.owner(agent)
     const model = agent.model.current() ?? { provider: agent.options.provider ?? '', model: agent.options.model ?? '' }
-    if (command.action === 'queue' && (!model.provider || !model.model)) throw new TextbookError('unavailable', '请先在 Student 中选择视觉模型。')
-    if (command.action === 'queue') await this.ctx.credentials.modifyRecord(credentialKey(scope, `workspace-${digest(owner.workspace)}`), async () => ({ kind: 'grant', payload: owner }))
-    const reply = await this.serialize(owner.workspace, () => this.store(agent).command(command, model))
-    if (command.action === 'queue') this.wake(owner)
+    const runsModel = command.action === 'queue' || command.action === 'process'
+    if (runsModel && (!model.provider || !model.model)) throw new TextbookError('unavailable', '请先在 Student 中选择视觉模型。')
+    if (command.action === 'process' && (!(this.config.reviewBudgetUsd! > 0) || !process.env.TYPESAFE_API_KEY)) throw new TextbookError('unavailable', '请先在 Student 服务端配置 TYPESAFE_API_KEY 和工作区累计审核预算 reviewBudgetUsd；生成模型费用另计。')
+    if (runsModel) await this.ctx.credentials.modifyRecord(credentialKey(scope, `workspace-${digest(owner.workspace)}`), async () => ({ kind: 'grant', payload: owner }))
+    const reply = await this.serialize(owner.workspace, async () => {
+      const store = this.store(agent)
+      if (command.action === 'process' && (await store.processing(command.bookId))?.id !== command.requestId) {
+        for (const page of await store.pages(command.bookId)) if (!page.excluded && ['received', 'failed'].includes(page.status)) await store.command({ action: 'queue', bookId: page.bookId, pageId: page.id, revision: page.revision }, model)
+      }
+      const result = await store.command(command, model)
+      if (command.action === 'book' && result.processing?.state === 'ready' && result.processing.sourceKey !== (await textbookSnapshot(store, command.bookId)).sourceKey) return { ...result, processing: { ...result.processing, state: 'stale' as const } }
+      return result
+    })
+    if (runsModel) this.wake(owner)
     return { ...reply, workspaceId: digest(owner.workspace) }
   }
 
@@ -179,6 +192,25 @@ export class StudentTextbooks extends Service {
           if (current.job?.id === page.job?.id && current.status === 'parsing') await store.savePage({ ...current, status: this.shutdown.signal.aborted ? 'queued' : 'failed', error: error instanceof TextbookError ? error.message : '解析失败，请检查模型连接后重试。原图与已校对内容均已保留。' }, current.revision)
         })
       }
+    }
+    for (const book of await store.books()) {
+      if (this.shutdown.signal.aborted) return
+      let job = await store.processing(book.id)
+      if (this.config.autoProcess && (this.config.reviewBudgetUsd ?? 0) > 0 && process.env.TYPESAFE_API_KEY && (!job || job.state === 'ready' && job.sourceKey !== (await textbookSnapshot(store, book.id)).sourceKey)) {
+        const pages = (await store.pages(book.id)).filter(page => !page.excluded)
+        if (pages.length === book.expectedPages && pages.every(page => page.content && !page.candidate && ['review', 'confirmed'].includes(page.status))) {
+          const route = job?.model ?? pages.find(page => page.job)?.job?.model
+          if (route) job = (await this.serialize(owner.workspace, () => store.command({ action: 'process', bookId: book.id, requestId: randomUUID(), retryUncertain: false }, route))).processing
+        }
+      }
+      if (!job || !['queued', 'reviewing', 'generating', 'checking'].includes(job.state)) continue
+      if ((await store.pages(book.id)).some(page => !page.excluded && ['queued', 'parsing'].includes(page.status))) continue
+      await processTextbook(store, job, {
+        signal: this.shutdown.signal,
+        commit: action => this.serialize(owner.workspace, action),
+        review: createTextbookReviewer(store, { budget: this.config.reviewBudgetUsd ?? 0, job: job.id, retryUncertain: job.retryUncertain, apiKey: process.env.TYPESAFE_API_KEY ?? '', signal: this.shutdown.signal }),
+        generate: input => generatePageCandidate(this.ctx, store.workspace, job!.model, input, this.config.parseTimeoutMs, this.shutdown.signal),
+      })
     }
   }
 

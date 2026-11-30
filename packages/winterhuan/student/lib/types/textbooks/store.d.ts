@@ -1,10 +1,21 @@
 import type { StudyFiles } from '../files/read.ts';
-import { type Textbook, type TextbookPage, type TextbookModel, type TextbookUpload, type TextbookCommand, type TextbookReply } from './schema.ts';
+import { type Textbook, type TextbookPage, type TextbookModel, type TextbookUpload, type TextbookCommand, type TextbookReply, type TextbookProcessing } from './schema.ts';
 /** A workspace-bound store. Metadata writes use the existing DSH filesystem CAS. */
 export declare class TextbookStore {
     readonly workspace: string;
     private readonly files;
     constructor(workspace: string, files: StudyFiles);
+    /** Read contained processing metadata together with its CAS observation. */
+    record<T>(path: string, parse: (input: unknown) => T): Promise<{
+        observed: import("../files/read.ts").FileObservation | undefined;
+        value: T | undefined;
+    }>;
+    /** Publish processing metadata against the exact observed file; stale writers must reread. */
+    saveRecord(path: string, value: unknown, observed: Awaited<ReturnType<StudyFiles['stat']>>): Promise<void>;
+    /** Current processing task, including failures retained across restarts. */
+    processing(bookId: string): Promise<TextbookProcessing | undefined>;
+    /** A replaced task cannot publish progress or overwrite its successor. */
+    saveProcessing(job: TextbookProcessing): Promise<void>;
     private load;
     private write;
     private updateBook;

@@ -67,6 +67,7 @@ export declare const pageSchema: z.ZodObject<{
     }>;
     updatedAt: z.ZodNumber;
     excluded: z.ZodOptional<z.ZodBoolean>;
+    duplicateOf: z.ZodOptional<z.ZodString>;
     content: z.ZodOptional<z.ZodObject<{
         path: z.ZodString;
         assets: z.ZodArray<z.ZodObject<{
@@ -114,6 +115,35 @@ export type TextbookPage = z.infer<typeof pageSchema>;
 export type TextbookContent = z.infer<typeof contentSchema>;
 /** Model route captured from an authorized desktop Session. */
 export type TextbookModel = z.infer<typeof modelSchema>;
+export declare const processingSchema: z.ZodObject<{
+    format: z.ZodLiteral<1>;
+    id: z.ZodString;
+    bookId: z.ZodString;
+    model: z.ZodObject<{
+        provider: z.ZodString;
+        model: z.ZodString;
+    }, z.core.$strict>;
+    state: z.ZodEnum<{
+        queued: "queued";
+        failed: "failed";
+        reviewing: "reviewing";
+        generating: "generating";
+        checking: "checking";
+        ready: "ready";
+        "needs-correction": "needs-correction";
+        budget: "budget";
+        uncertain: "uncertain";
+        stale: "stale";
+    }>;
+    updatedAt: z.ZodNumber;
+    completedPages: z.ZodNumber;
+    totalPages: z.ZodNumber;
+    sourceKey: z.ZodOptional<z.ZodString>;
+    message: z.ZodOptional<z.ZodString>;
+    retryUncertain: z.ZodBoolean;
+}, z.core.$strict>;
+/** Durable textbook processing progress; only explicit retries resume failed paid work. */
+export type TextbookProcessing = z.infer<typeof processingSchema>;
 export declare const textbookCommand: z.ZodDiscriminatedUnion<[z.ZodObject<{
     action: z.ZodLiteral<"list">;
 }, z.core.$strict>, z.ZodObject<{
@@ -153,6 +183,17 @@ export declare const textbookCommand: z.ZodDiscriminatedUnion<[z.ZodObject<{
     revision: z.ZodNumber;
     excluded: z.ZodBoolean;
 }, z.core.$strict>, z.ZodObject<{
+    action: z.ZodLiteral<"duplicate">;
+    bookId: z.ZodString;
+    pageId: z.ZodString;
+    revision: z.ZodNumber;
+    duplicateOf: z.ZodNullable<z.ZodString>;
+}, z.core.$strict>, z.ZodObject<{
+    action: z.ZodLiteral<"process">;
+    bookId: z.ZodString;
+    requestId: z.ZodString;
+    retryUncertain: z.ZodDefault<z.ZodBoolean>;
+}, z.core.$strict>, z.ZodObject<{
     action: z.ZodLiteral<"edit">;
     bookId: z.ZodString;
     pageId: z.ZodString;
@@ -186,6 +227,7 @@ export interface TextbookReply {
     page?: TextbookPage;
     markdown?: string;
     candidateMarkdown?: string;
+    processing?: TextbookProcessing;
 }
 /** Expected failures safe to show without leaking filesystem or provider credentials. */
 export declare class TextbookError extends Error {

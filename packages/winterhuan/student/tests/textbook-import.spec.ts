@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import sharp from 'sharp'
-import { describe, it, expect, onTestFinished } from 'vitest'
+import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { TextbookStore } from '../src/textbooks/store.ts'
 import { textbookCommand, uploadSchema } from '../src/textbooks/schema.ts'
 import { nodeStudyFiles } from '../src/files/node.ts'
@@ -27,13 +27,53 @@ async function fixture() {
 }
 
 describe('durable textbook import', () => {
+  it('requires explicit canonical duplicates and invalidates completeness if their original is excluded', async () => {
+    const { store, image, upload } = await fixture()
+    let book = (await store.command({ action: 'configure', bookId: 'math', revision: 1, title: '数学', expectedPages: 2 }, model)).book!
+    const first = await store.upload(upload, image)
+    const second = await store.upload({ ...upload, pageId: 'page-2', position: 2 }, image)
+    for (const page of [first, second]) await store.savePage({ ...page, status: 'confirmed' }, page.revision)
+    await expect(store.command({ action: 'complete', bookId: 'math', revision: book.revision }, model)).rejects.toMatchObject({ code: 'invalid' })
+    await store.command({ action: 'duplicate', bookId: 'math', pageId: 'page-2', revision: 2, duplicateOf: 'page-1' }, model)
+    await expect(store.command({ action: 'duplicate', bookId: 'math', pageId: 'page-1', revision: 2, duplicateOf: 'page-2' }, model)).rejects.toMatchObject({ code: 'invalid' })
+    book = (await store.command({ action: 'complete', bookId: 'math', revision: book.revision }, model)).book!
+    expect(book.confirmedAt).toBeDefined()
+    await store.command({ action: 'exclude', bookId: 'math', pageId: 'page-1', revision: 2, excluded: true }, model)
+    expect((await store.book('math')).confirmedAt).toBeUndefined()
+    await expect(store.command({ action: 'complete', bookId: 'math', revision: book.revision + 1 }, model)).rejects.toMatchObject({ code: 'invalid' })
+  })
+
+  it('acknowledges an identical upload after remote proofreading without reverting its page number', async () => {
+    const { store, image, upload } = await fixture()
+    let page = await store.upload(upload, image)
+    page = await store.savePage({ ...page, position: 2, printedPage: '正文第一页' }, page.revision)
+    expect(await store.upload(upload, image)).toEqual(page)
+    expect(await store.pages('math')).toHaveLength(1)
+  })
+
+  it('recovers after immutable files were written but the page pointer was not committed', async () => {
+    const { store, image, upload } = await fixture()
+    let page = await store.upload(upload, image)
+    page = (await store.command({ action: 'queue', bookId: 'math', pageId: page.id, revision: page.revision, requestId: 'same-request' }, model)).page!
+    page = await store.savePage({ ...page, status: 'parsing' }, page.revision)
+    const commit = vi.spyOn(store, 'savePage').mockRejectedValueOnce(new Error('interrupted before pointer commit'))
+    await expect(store.parsed(page, '![first](asset:1)', [], [{ left: 0, top: 0, width: 10, height: 10 }])).rejects.toThrow('interrupted')
+    commit.mockRestore()
+    expect((await store.page('math', page.id)).content).toBeUndefined()
+    page = await store.parsed(page, 'Different valid response\n\n![second](asset:1)', [], [{ left: 0, top: 0, width: 20, height: 20 }])
+    expect((await store.bytes(page.content!.path)).toString()).toContain('Different valid response')
+    expect(await sharp(await store.bytes(page.content!.assets[0]!.path)).metadata()).toMatchObject({ width: 20, height: 20 })
+    expect(await store.bytes(page.original)).toEqual(image)
+    expect(page.job?.id).toBe('same-request')
+  })
   it('retains byte-identical originals, admits retries once and rejects reused identities', async () => {
     const { cwd, store, image, upload } = await fixture()
     const first = await store.upload(upload, image)
     expect(await store.upload(upload, image)).toEqual(first)
     expect(await readFile(join(cwd, first.original))).toEqual(image)
     expect(await store.pages('math')).toHaveLength(1)
-    await expect(store.upload({ ...upload, position: 2 }, image)).rejects.toMatchObject({ code: 'conflict' })
+    expect(await store.upload({ ...upload, position: 2 }, image)).toEqual(first)
+    await expect(store.upload(upload, Buffer.from('different photo'))).rejects.toMatchObject({ code: 'conflict' })
     await expect(store.upload({ ...upload, pageId: 'bad' }, Buffer.from('not an image'))).rejects.toThrow()
     expect(await store.pages('math')).toHaveLength(1)
   })
@@ -116,7 +156,7 @@ describe('durable textbook import', () => {
     page = await store.savePage({ ...page, status: 'parsing' }, page.revision)
     page = await store.parsed(page, '![first](asset:1)\n\n![tenth](asset:10)', [], Array.from({ length: 10 }, () => ({ left: 0, top: 0, width: 10, height: 10 })))
     const markdown = (await store.bytes(page.content!.path)).toString()
-    expect(markdown).toContain('../assets/job-10.png')
+    expect(markdown).toContain(`../assets/${page.content!.assets[9]!.path.split('/').at(-1)}`)
     const duplicate = await store.upload({ ...upload, pageId: 'duplicate', position: 2 }, image)
     await store.command({ action: 'exclude', bookId: 'math', pageId: duplicate.id, revision: duplicate.revision, excluded: true }, model)
     await store.command({ action: 'edit', bookId: 'math', pageId: page.id, revision: page.revision, markdown, printedPage: '1', position: 1, confirm: true, useCandidate: false }, model)

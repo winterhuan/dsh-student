@@ -145,7 +145,7 @@ let StudentRemote = (() => {
          * @returns Persisted library state after the operation.
          */
         async textbooks(sessionId, request, signal) {
-            return this.ctx.studentTextbooks.command(await this.mainAgent(sessionId, signal), request);
+            return this.ctx.studentTextbooks.command(await this.textbookAgent(sessionId, signal), request);
         }
         /** Issue a one-time phone pairing grant; this never reveals the DSH management credential.
          * @param sessionId - Authorized main Session.
@@ -153,7 +153,7 @@ let StudentRemote = (() => {
          * @returns Expiring grant with the HTTPS address and certificate pin.
          */
         async textbookPair(sessionId, signal) {
-            return this.ctx.studentTextbooks.pair(await this.mainAgent(sessionId, signal));
+            return this.ctx.studentTextbooks.pair(await this.textbookAgent(sessionId, signal));
         }
         /** List or revoke only the devices paired with this workspace.
          * @param sessionId - Authorized main Session.
@@ -162,7 +162,7 @@ let StudentRemote = (() => {
          * @returns Remaining devices without secret credentials.
          */
         async textbookDevices(sessionId, revoke, signal) {
-            return this.ctx.studentTextbooks.devices(await this.mainAgent(sessionId, signal), revoke);
+            return this.ctx.studentTextbooks.devices(await this.textbookAgent(sessionId, signal), revoke);
         }
         /** Admit a browser-selected textbook image through the same durable phone upload owner.
          * @param sessionId - Authorized main Session.
@@ -172,7 +172,7 @@ let StudentRemote = (() => {
          */
         async textbookUpload(sessionId, request, signal) {
             const { data, ...metadata } = jsonSchema.object({ bookId: jsonSchema.string(), pageId: jsonSchema.string(), position: jsonSchema.number(), printedPage: jsonSchema.string(), data: jsonSchema.string().min(1).max(27962028).regex(/^[A-Za-z0-9+/]*={0,2}$/u) }).strict().parse(request);
-            return { page: await this.ctx.studentTextbooks.upload(await this.mainAgent(sessionId, signal), metadata, Buffer.from(data, 'base64')) };
+            return { page: await this.ctx.studentTextbooks.upload(await this.textbookAgent(sessionId, signal), metadata, Buffer.from(data, 'base64')) };
         }
         /** Read a page-owned image for desktop proofreading without exposing arbitrary workspace paths.
          * @param sessionId - Authorized main Session.
@@ -186,7 +186,7 @@ let StudentRemote = (() => {
          * @returns Bounded base64 image and media type.
          */
         async textbookImage(sessionId, bookId, pageId, kind, index, candidate, revision, signal) {
-            const result = await this.ctx.studentTextbooks.file(await this.mainAgent(sessionId, signal), bookId, pageId, kind, index, candidate, revision);
+            const result = await this.ctx.studentTextbooks.file(await this.textbookAgent(sessionId, signal), bookId, pageId, kind, index, candidate, revision);
             return { data: result.bytes.toString('base64'), mediaType: result.mediaType };
         }
         /**
@@ -435,6 +435,16 @@ let StudentRemote = (() => {
         }
         readFacts(read) {
             return { readStatus: read.status, ...(read.workspace ? { termId: read.workspace.settings.termId } : {}), versions: read.files.map(({ path, targetKey, version }) => ({ path, targetKey, version })), issues: read.issues, ...(read.backupIssues ? { backupIssues: read.backupIssues } : {}) };
+        }
+        async textbookAgent(sessionId, signal) {
+            signal.throwIfAborted();
+            if (!this.ctx.agents.get(sessionId)) {
+                const header = this.ctx.sessions.get(sessionId)?.header ?? (await this.ctx.get('sessionPersistence')?.stat(sessionId))?.header;
+                if (!header?.cwd || header.parentSession || header.origin === 'subagent')
+                    throw new RemoteError('student/main-session-required', '请选择一个学习工作区', {});
+                await this.ctx.typert.lookups.get('agent')?.resolve(sessionId);
+            }
+            return this.mainAgent(sessionId, signal);
         }
         async mainAgent(sessionId, signal) {
             signal.throwIfAborted();

@@ -14,10 +14,10 @@ export type WorksheetId = Branded<'StudentWorksheetId'>;
 export type ResponseId = Branded<'StudentResponseId'>;
 /** Known assistance and unknown assistance remain separate from correctness. */
 export declare const assistanceSchema: z.ZodEnum<{
+    unknown: "unknown";
     independent: "independent";
     hint: "hint";
     "worked-example": "worked-example";
-    unknown: "unknown";
 }>;
 /** Actual answer time; parent day precision never supplies a within-day order. */
 export declare const answerDateSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -106,9 +106,9 @@ export declare const learningRoundSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -151,9 +151,9 @@ export declare const archiveEvidenceReferenceSchema: z.ZodObject<{
         id: z.ZodString;
         description: z.ZodString;
         modality: z.ZodEnum<{
+            listening: "listening";
             written: "written";
             oral: "oral";
-            listening: "listening";
             audiovisual: "audiovisual";
             performed: "performed";
         }>;
@@ -183,9 +183,9 @@ export declare const questionSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -492,8 +492,8 @@ export declare const questionSchema: z.ZodObject<{
             y: z.ZodNumber;
             label: z.ZodString;
             align: z.ZodOptional<z.ZodEnum<{
-                center: "center";
                 left: "left";
+                center: "center";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             draw: z.ZodLiteral<"arrow">;
@@ -509,9 +509,9 @@ export declare const questionSchema: z.ZodObject<{
     }, z.core.$strict>], "kind">>;
     phase: z.ZodOptional<z.ZodEnum<{
         demo: "demo";
-        guide: "guide";
         try: "try";
         vary: "vary";
+        guide: "guide";
     }>>;
     variant: z.ZodOptional<z.ZodEnum<{
         numeric: "numeric";
@@ -533,10 +533,10 @@ export declare const responseSchema: z.ZodObject<{
     response: z.ZodOptional<z.ZodString>;
     legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
     assistance: z.ZodEnum<{
+        unknown: "unknown";
         independent: "independent";
         hint: "hint";
         "worked-example": "worked-example";
-        unknown: "unknown";
     }>;
     assistanceConfirmation: z.ZodOptional<z.ZodString>;
     answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -605,18 +605,18 @@ export declare const assessmentSchema: z.ZodObject<{
         stuck: "stuck";
     }>;
     assistance: z.ZodEnum<{
+        unknown: "unknown";
         independent: "independent";
         hint: "hint";
         "worked-example": "worked-example";
-        unknown: "unknown";
     }>;
     feedback: z.ZodString;
     answerEvidence: z.ZodString;
     assessedAt: z.ZodNumber;
     correctedAt: z.ZodOptional<z.ZodNumber>;
     criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-        basic: "basic";
         method: "method";
+        basic: "basic";
         variation: "variation";
     }>>>;
     criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -628,7 +628,6 @@ export declare const assessmentSchema: z.ZodObject<{
     userConfirmation: z.ZodOptional<z.ZodString>;
     errorType: z.ZodOptional<z.ZodEnum<{
         pattern: "pattern";
-        listening: "listening";
         "place-value": "place-value";
         "carry-borrow": "carry-borrow";
         "operation-choice": "operation-choice";
@@ -646,6 +645,7 @@ export declare const assessmentSchema: z.ZodObject<{
         order: "order";
         "expression-incomplete": "expression-incomplete";
         punctuation: "punctuation";
+        listening: "listening";
         spelling: "spelling";
         "word-form": "word-form";
         "sentence-pattern": "sentence-pattern";
@@ -685,9 +685,9 @@ export declare const assessmentSchema: z.ZodObject<{
     }, z.core.$strict>>>;
     grading: z.ZodOptional<z.ZodEnum<{
         pending: "pending";
+        conflict: "conflict";
         aligned: "aligned";
         equivalent: "equivalent";
-        conflict: "conflict";
     }>>;
 }, z.core.$strict>;
 /** One term owns profile, material, course and compound school-progress settings. */
@@ -764,8 +764,8 @@ export declare const termSettingsSchema: z.ZodObject<{
             }>;
             preview: z.ZodBoolean;
             pace: z.ZodEnum<{
-                review: "review";
                 teaching: "teaching";
+                review: "review";
             }>;
         }, z.core.$strict>>;
         parentConfirmation: z.ZodString;
@@ -781,9 +781,9 @@ export declare const termSettingsSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -815,9 +815,9 @@ export declare const termSettingsSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -858,9 +858,9 @@ export declare const blockSchema: z.ZodObject<{
     mode: z.ZodEnum<{
         review: "review";
         foundation: "foundation";
+        diagnose: "diagnose";
         school: "school";
         explore: "explore";
-        diagnose: "diagnose";
     }>;
     intensity: z.ZodOptional<z.ZodEnum<{
         light: "light";
@@ -954,9 +954,9 @@ export declare const blockSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -1263,8 +1263,8 @@ export declare const blockSchema: z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -1280,9 +1280,9 @@ export declare const blockSchema: z.ZodObject<{
         }, z.core.$strict>], "kind">>;
         phase: z.ZodOptional<z.ZodEnum<{
             demo: "demo";
-            guide: "guide";
             try: "try";
             vary: "vary";
+            guide: "guide";
         }>>;
         variant: z.ZodOptional<z.ZodEnum<{
             numeric: "numeric";
@@ -1303,10 +1303,10 @@ export declare const blockSchema: z.ZodObject<{
         response: z.ZodOptional<z.ZodString>;
         legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
         assistance: z.ZodEnum<{
+            unknown: "unknown";
             independent: "independent";
             hint: "hint";
             "worked-example": "worked-example";
-            unknown: "unknown";
         }>;
         assistanceConfirmation: z.ZodOptional<z.ZodString>;
         answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -1378,9 +1378,9 @@ export declare const blockSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -1431,18 +1431,18 @@ export declare const blockSchema: z.ZodObject<{
             stuck: "stuck";
         }>;
         assistance: z.ZodEnum<{
+            unknown: "unknown";
             independent: "independent";
             hint: "hint";
             "worked-example": "worked-example";
-            unknown: "unknown";
         }>;
         feedback: z.ZodString;
         answerEvidence: z.ZodString;
         assessedAt: z.ZodNumber;
         correctedAt: z.ZodOptional<z.ZodNumber>;
         criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-            basic: "basic";
             method: "method";
+            basic: "basic";
             variation: "variation";
         }>>>;
         criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -1454,7 +1454,6 @@ export declare const blockSchema: z.ZodObject<{
         userConfirmation: z.ZodOptional<z.ZodString>;
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
-            listening: "listening";
             "place-value": "place-value";
             "carry-borrow": "carry-borrow";
             "operation-choice": "operation-choice";
@@ -1472,6 +1471,7 @@ export declare const blockSchema: z.ZodObject<{
             order: "order";
             "expression-incomplete": "expression-incomplete";
             punctuation: "punctuation";
+            listening: "listening";
             spelling: "spelling";
             "word-form": "word-form";
             "sentence-pattern": "sentence-pattern";
@@ -1511,9 +1511,9 @@ export declare const blockSchema: z.ZodObject<{
         }, z.core.$strict>>>;
         grading: z.ZodOptional<z.ZodEnum<{
             pending: "pending";
+            conflict: "conflict";
             aligned: "aligned";
             equivalent: "equivalent";
-            conflict: "conflict";
         }>>;
     }, z.core.$strict>>;
     pendingLegacy: z.ZodOptional<z.ZodArray<z.ZodObject<{
@@ -1534,9 +1534,9 @@ export declare const blockSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -1658,9 +1658,9 @@ export declare const worksheetSchema: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -1967,8 +1967,8 @@ export declare const worksheetSchema: z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -1984,9 +1984,9 @@ export declare const worksheetSchema: z.ZodObject<{
         }, z.core.$strict>], "kind">>;
         phase: z.ZodOptional<z.ZodEnum<{
             demo: "demo";
-            guide: "guide";
             try: "try";
             vary: "vary";
+            guide: "guide";
         }>>;
         variant: z.ZodOptional<z.ZodEnum<{
             numeric: "numeric";
@@ -2007,10 +2007,10 @@ export declare const worksheetSchema: z.ZodObject<{
         response: z.ZodOptional<z.ZodString>;
         legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
         assistance: z.ZodEnum<{
+            unknown: "unknown";
             independent: "independent";
             hint: "hint";
             "worked-example": "worked-example";
-            unknown: "unknown";
         }>;
         assistanceConfirmation: z.ZodOptional<z.ZodString>;
         answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -2078,18 +2078,18 @@ export declare const worksheetSchema: z.ZodObject<{
             stuck: "stuck";
         }>;
         assistance: z.ZodEnum<{
+            unknown: "unknown";
             independent: "independent";
             hint: "hint";
             "worked-example": "worked-example";
-            unknown: "unknown";
         }>;
         feedback: z.ZodString;
         answerEvidence: z.ZodString;
         assessedAt: z.ZodNumber;
         correctedAt: z.ZodOptional<z.ZodNumber>;
         criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-            basic: "basic";
             method: "method";
+            basic: "basic";
             variation: "variation";
         }>>>;
         criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -2101,7 +2101,6 @@ export declare const worksheetSchema: z.ZodObject<{
         userConfirmation: z.ZodOptional<z.ZodString>;
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
-            listening: "listening";
             "place-value": "place-value";
             "carry-borrow": "carry-borrow";
             "operation-choice": "operation-choice";
@@ -2119,6 +2118,7 @@ export declare const worksheetSchema: z.ZodObject<{
             order: "order";
             "expression-incomplete": "expression-incomplete";
             punctuation: "punctuation";
+            listening: "listening";
             spelling: "spelling";
             "word-form": "word-form";
             "sentence-pattern": "sentence-pattern";
@@ -2158,9 +2158,9 @@ export declare const worksheetSchema: z.ZodObject<{
         }, z.core.$strict>>>;
         grading: z.ZodOptional<z.ZodEnum<{
             pending: "pending";
+            conflict: "conflict";
             aligned: "aligned";
             equivalent: "equivalent";
-            conflict: "conflict";
         }>>;
     }, z.core.$strict>>;
     drafts: z.ZodArray<z.ZodObject<{
@@ -2175,10 +2175,10 @@ export declare const worksheetSchema: z.ZodObject<{
             stuck: "stuck";
         }>;
         assistance: z.ZodEnum<{
+            unknown: "unknown";
             independent: "independent";
             hint: "hint";
             "worked-example": "worked-example";
-            unknown: "unknown";
         }>;
         confidence: z.ZodEnum<{
             high: "high";
@@ -2280,37 +2280,29 @@ export declare const collectionsSchema: z.ZodObject<{
         reason: z.ZodString;
     }, z.core.$strict>>>;
     mistakes: z.ZodArray<z.ZodObject<{
-        id: z.ZodString;
-        objectiveId: z.ZodOptional<z.ZodString>;
         source: z.ZodOptional<z.ZodObject<{
             worksheetId: z.ZodString;
             itemId: z.ZodString;
         }, z.core.$strict>>;
+        explanation: z.ZodString;
+        id: z.ZodString;
+        subject: z.ZodEnum<{
+            chinese: "chinese";
+            math: "math";
+            english: "english";
+        }>;
+        confirmedAt: z.ZodOptional<z.ZodNumber>;
+        materialId: z.ZodOptional<z.ZodString>;
         topic: z.ZodString;
         prompt: z.ZodString;
-        explanation: z.ZodString;
         answerEvidence: z.ZodString;
-        capability: z.ZodOptional<z.ZodObject<{
-            goalId: z.ZodString;
-            familyId: z.ZodString;
-            scope: z.ZodObject<{
-                id: z.ZodString;
-                description: z.ZodString;
-                modality: z.ZodEnum<{
-                    written: "written";
-                    oral: "oral";
-                    listening: "listening";
-                    audiovisual: "audiovisual";
-                    performed: "performed";
-                }>;
-                numberMax: z.ZodOptional<z.ZodNumber>;
-                vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
-            }, z.core.$strict>;
-        }, z.core.$strict>>;
-        userConfirmation: z.ZodOptional<z.ZodString>;
+        objectiveId: z.ZodOptional<z.ZodString>;
+        learnerAnswer: z.ZodString;
+        correction: z.ZodString;
+        imagePath: z.ZodOptional<z.ZodString>;
+        uncertainties: z.ZodString;
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
-            listening: "listening";
             "place-value": "place-value";
             "carry-borrow": "carry-borrow";
             "operation-choice": "operation-choice";
@@ -2328,6 +2320,7 @@ export declare const collectionsSchema: z.ZodObject<{
             order: "order";
             "expression-incomplete": "expression-incomplete";
             punctuation: "punctuation";
+            listening: "listening";
             spelling: "spelling";
             "word-form": "word-form";
             "sentence-pattern": "sentence-pattern";
@@ -2335,17 +2328,24 @@ export declare const collectionsSchema: z.ZodObject<{
             "spoken-response": "spoken-response";
             "writing-complete": "writing-complete";
         }>>;
-        subject: z.ZodEnum<{
-            chinese: "chinese";
-            math: "math";
-            english: "english";
-        }>;
-        materialId: z.ZodOptional<z.ZodString>;
-        confirmedAt: z.ZodOptional<z.ZodNumber>;
-        learnerAnswer: z.ZodString;
-        correction: z.ZodString;
-        imagePath: z.ZodOptional<z.ZodString>;
-        uncertainties: z.ZodString;
+        userConfirmation: z.ZodOptional<z.ZodString>;
+        capability: z.ZodOptional<z.ZodObject<{
+            goalId: z.ZodString;
+            familyId: z.ZodString;
+            scope: z.ZodObject<{
+                id: z.ZodString;
+                description: z.ZodString;
+                modality: z.ZodEnum<{
+                    listening: "listening";
+                    written: "written";
+                    oral: "oral";
+                    audiovisual: "audiovisual";
+                    performed: "performed";
+                }>;
+                numberMax: z.ZodOptional<z.ZodNumber>;
+                vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            }, z.core.$strict>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
     exercises: z.ZodDefault<z.ZodArray<z.ZodObject<{
         id: z.ZodString;
@@ -2356,10 +2356,10 @@ export declare const collectionsSchema: z.ZodObject<{
         }>;
         objectiveId: z.ZodString;
         role: z.ZodEnum<{
+            diagnose: "diagnose";
             demo: "demo";
             try: "try";
             vary: "vary";
-            diagnose: "diagnose";
             daily: "daily";
         }>;
         variant: z.ZodEnum<{
@@ -2628,8 +2628,8 @@ export declare const collectionsSchema: z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -2649,7 +2649,6 @@ export declare const collectionsSchema: z.ZodObject<{
         answerEvidence: z.ZodString;
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
-            listening: "listening";
             "place-value": "place-value";
             "carry-borrow": "carry-borrow";
             "operation-choice": "operation-choice";
@@ -2667,6 +2666,7 @@ export declare const collectionsSchema: z.ZodObject<{
             order: "order";
             "expression-incomplete": "expression-incomplete";
             punctuation: "punctuation";
+            listening: "listening";
             spelling: "spelling";
             "word-form": "word-form";
             "sentence-pattern": "sentence-pattern";
@@ -2715,7 +2715,6 @@ export declare const collectionsSchema: z.ZodObject<{
         }>;
         errorTypes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
             pattern: "pattern";
-            listening: "listening";
             "place-value": "place-value";
             "carry-borrow": "carry-borrow";
             "operation-choice": "operation-choice";
@@ -2733,6 +2732,7 @@ export declare const collectionsSchema: z.ZodObject<{
             order: "order";
             "expression-incomplete": "expression-incomplete";
             punctuation: "punctuation";
+            listening: "listening";
             spelling: "spelling";
             "word-form": "word-form";
             "sentence-pattern": "sentence-pattern";
@@ -2742,10 +2742,10 @@ export declare const collectionsSchema: z.ZodObject<{
         }>>>;
         questionPoints: z.ZodOptional<z.ZodArray<z.ZodString>>;
         variationAxes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+            reverse: "reverse";
             context: "context";
             numbers: "numbers";
             representation: "representation";
-            reverse: "reverse";
             explain: "explain";
         }>>>;
     }, z.core.$strict>>>;
@@ -2801,20 +2801,20 @@ export declare const dailyTaskSchema: z.ZodObject<{
         english: "english";
     }>;
     purpose: z.ZodEnum<{
-        review: "review";
         teaching: "teaching";
+        review: "review";
         resume: "resume";
-        diagnostic: "diagnostic";
         learning: "learning";
+        diagnostic: "diagnostic";
     }>;
     goalId: z.ZodOptional<z.ZodString>;
     scope: z.ZodOptional<z.ZodObject<{
         id: z.ZodString;
         description: z.ZodString;
         modality: z.ZodEnum<{
+            listening: "listening";
             written: "written";
             oral: "oral";
-            listening: "listening";
             audiovisual: "audiovisual";
             performed: "performed";
         }>;
@@ -2839,8 +2839,8 @@ export declare const dailyTaskSchema: z.ZodObject<{
     }>;
     state: z.ZodEnum<{
         ready: "ready";
-        active: "active";
         paused: "paused";
+        active: "active";
         completed: "completed";
         deferred: "deferred";
         skipped: "skipped";
@@ -2889,10 +2889,10 @@ export declare const dailyPlanSchema: z.ZodObject<{
         english: "english";
     }>>;
     state: z.ZodEnum<{
-        stopped: "stopped";
         ready: "ready";
-        active: "active";
+        stopped: "stopped";
         paused: "paused";
+        active: "active";
         completed: "completed";
     }>;
     completedAt: z.ZodOptional<z.ZodNumber>;
@@ -2904,20 +2904,20 @@ export declare const dailyPlanSchema: z.ZodObject<{
             english: "english";
         }>;
         purpose: z.ZodEnum<{
-            review: "review";
             teaching: "teaching";
+            review: "review";
             resume: "resume";
-            diagnostic: "diagnostic";
             learning: "learning";
+            diagnostic: "diagnostic";
         }>;
         goalId: z.ZodOptional<z.ZodString>;
         scope: z.ZodOptional<z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
+                listening: "listening";
                 written: "written";
                 oral: "oral";
-                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -2942,8 +2942,8 @@ export declare const dailyPlanSchema: z.ZodObject<{
         }>;
         state: z.ZodEnum<{
             ready: "ready";
-            active: "active";
             paused: "paused";
+            active: "active";
             completed: "completed";
             deferred: "deferred";
             skipped: "skipped";
@@ -2979,9 +2979,9 @@ export declare const dailyPlanSchema: z.ZodObject<{
         at: z.ZodNumber;
         revision: z.ZodNumber;
         action: z.ZodEnum<{
-            start: "start";
             continue: "continue";
             pause: "pause";
+            start: "start";
             stop: "stop";
             defer: "defer";
             skip: "skip";
@@ -3075,8 +3075,8 @@ export declare const officialFileSchemas: {
                 }>;
                 preview: z.ZodBoolean;
                 pace: z.ZodEnum<{
-                    review: "review";
                     teaching: "teaching";
+                    review: "review";
                 }>;
             }, z.core.$strict>>;
             parentConfirmation: z.ZodString;
@@ -3092,9 +3092,9 @@ export declare const officialFileSchemas: {
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -3126,9 +3126,9 @@ export declare const officialFileSchemas: {
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -3168,9 +3168,9 @@ export declare const officialFileSchemas: {
         mode: z.ZodEnum<{
             review: "review";
             foundation: "foundation";
+            diagnose: "diagnose";
             school: "school";
             explore: "explore";
-            diagnose: "diagnose";
         }>;
         intensity: z.ZodOptional<z.ZodEnum<{
             light: "light";
@@ -3264,9 +3264,9 @@ export declare const officialFileSchemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
+                        listening: "listening";
                         written: "written";
                         oral: "oral";
-                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -3573,8 +3573,8 @@ export declare const officialFileSchemas: {
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        center: "center";
                         left: "left";
+                        center: "center";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -3590,9 +3590,9 @@ export declare const officialFileSchemas: {
             }, z.core.$strict>], "kind">>;
             phase: z.ZodOptional<z.ZodEnum<{
                 demo: "demo";
-                guide: "guide";
                 try: "try";
                 vary: "vary";
+                guide: "guide";
             }>>;
             variant: z.ZodOptional<z.ZodEnum<{
                 numeric: "numeric";
@@ -3613,10 +3613,10 @@ export declare const officialFileSchemas: {
             response: z.ZodOptional<z.ZodString>;
             legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
             assistance: z.ZodEnum<{
+                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
-                unknown: "unknown";
             }>;
             assistanceConfirmation: z.ZodOptional<z.ZodString>;
             answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -3688,9 +3688,9 @@ export declare const officialFileSchemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
+                        listening: "listening";
                         written: "written";
                         oral: "oral";
-                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -3741,18 +3741,18 @@ export declare const officialFileSchemas: {
                 stuck: "stuck";
             }>;
             assistance: z.ZodEnum<{
+                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
-                unknown: "unknown";
             }>;
             feedback: z.ZodString;
             answerEvidence: z.ZodString;
             assessedAt: z.ZodNumber;
             correctedAt: z.ZodOptional<z.ZodNumber>;
             criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-                basic: "basic";
                 method: "method";
+                basic: "basic";
                 variation: "variation";
             }>>>;
             criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -3764,7 +3764,6 @@ export declare const officialFileSchemas: {
             userConfirmation: z.ZodOptional<z.ZodString>;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
-                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -3782,6 +3781,7 @@ export declare const officialFileSchemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
+                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -3821,9 +3821,9 @@ export declare const officialFileSchemas: {
             }, z.core.$strict>>>;
             grading: z.ZodOptional<z.ZodEnum<{
                 pending: "pending";
+                conflict: "conflict";
                 aligned: "aligned";
                 equivalent: "equivalent";
-                conflict: "conflict";
             }>>;
         }, z.core.$strict>>;
         pendingLegacy: z.ZodOptional<z.ZodArray<z.ZodObject<{
@@ -3844,9 +3844,9 @@ export declare const officialFileSchemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
+                        listening: "listening";
                         written: "written";
                         oral: "oral";
-                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -3967,9 +3967,9 @@ export declare const officialFileSchemas: {
                     id: z.ZodString;
                     description: z.ZodString;
                     modality: z.ZodEnum<{
+                        listening: "listening";
                         written: "written";
                         oral: "oral";
-                        listening: "listening";
                         audiovisual: "audiovisual";
                         performed: "performed";
                     }>;
@@ -4276,8 +4276,8 @@ export declare const officialFileSchemas: {
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        center: "center";
                         left: "left";
+                        center: "center";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -4293,9 +4293,9 @@ export declare const officialFileSchemas: {
             }, z.core.$strict>], "kind">>;
             phase: z.ZodOptional<z.ZodEnum<{
                 demo: "demo";
-                guide: "guide";
                 try: "try";
                 vary: "vary";
+                guide: "guide";
             }>>;
             variant: z.ZodOptional<z.ZodEnum<{
                 numeric: "numeric";
@@ -4316,10 +4316,10 @@ export declare const officialFileSchemas: {
             response: z.ZodOptional<z.ZodString>;
             legacyRecord: z.ZodOptional<z.ZodJSONSchema>;
             assistance: z.ZodEnum<{
+                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
-                unknown: "unknown";
             }>;
             assistanceConfirmation: z.ZodOptional<z.ZodString>;
             answerDateConfirmation: z.ZodOptional<z.ZodString>;
@@ -4387,18 +4387,18 @@ export declare const officialFileSchemas: {
                 stuck: "stuck";
             }>;
             assistance: z.ZodEnum<{
+                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
-                unknown: "unknown";
             }>;
             feedback: z.ZodString;
             answerEvidence: z.ZodString;
             assessedAt: z.ZodNumber;
             correctedAt: z.ZodOptional<z.ZodNumber>;
             criteria: z.ZodOptional<z.ZodArray<z.ZodEnum<{
-                basic: "basic";
                 method: "method";
+                basic: "basic";
                 variation: "variation";
             }>>>;
             criterionCorrection: z.ZodOptional<z.ZodObject<{
@@ -4410,7 +4410,6 @@ export declare const officialFileSchemas: {
             userConfirmation: z.ZodOptional<z.ZodString>;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
-                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -4428,6 +4427,7 @@ export declare const officialFileSchemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
+                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -4467,9 +4467,9 @@ export declare const officialFileSchemas: {
             }, z.core.$strict>>>;
             grading: z.ZodOptional<z.ZodEnum<{
                 pending: "pending";
+                conflict: "conflict";
                 aligned: "aligned";
                 equivalent: "equivalent";
-                conflict: "conflict";
             }>>;
         }, z.core.$strict>>;
         drafts: z.ZodArray<z.ZodObject<{
@@ -4484,10 +4484,10 @@ export declare const officialFileSchemas: {
                 stuck: "stuck";
             }>;
             assistance: z.ZodEnum<{
+                unknown: "unknown";
                 independent: "independent";
                 hint: "hint";
                 "worked-example": "worked-example";
-                unknown: "unknown";
             }>;
             confidence: z.ZodEnum<{
                 high: "high";
@@ -4588,37 +4588,29 @@ export declare const officialFileSchemas: {
             reason: z.ZodString;
         }, z.core.$strict>>>;
         mistakes: z.ZodArray<z.ZodObject<{
-            id: z.ZodString;
-            objectiveId: z.ZodOptional<z.ZodString>;
             source: z.ZodOptional<z.ZodObject<{
                 worksheetId: z.ZodString;
                 itemId: z.ZodString;
             }, z.core.$strict>>;
+            explanation: z.ZodString;
+            id: z.ZodString;
+            subject: z.ZodEnum<{
+                chinese: "chinese";
+                math: "math";
+                english: "english";
+            }>;
+            confirmedAt: z.ZodOptional<z.ZodNumber>;
+            materialId: z.ZodOptional<z.ZodString>;
             topic: z.ZodString;
             prompt: z.ZodString;
-            explanation: z.ZodString;
             answerEvidence: z.ZodString;
-            capability: z.ZodOptional<z.ZodObject<{
-                goalId: z.ZodString;
-                familyId: z.ZodString;
-                scope: z.ZodObject<{
-                    id: z.ZodString;
-                    description: z.ZodString;
-                    modality: z.ZodEnum<{
-                        written: "written";
-                        oral: "oral";
-                        listening: "listening";
-                        audiovisual: "audiovisual";
-                        performed: "performed";
-                    }>;
-                    numberMax: z.ZodOptional<z.ZodNumber>;
-                    vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-            userConfirmation: z.ZodOptional<z.ZodString>;
+            objectiveId: z.ZodOptional<z.ZodString>;
+            learnerAnswer: z.ZodString;
+            correction: z.ZodString;
+            imagePath: z.ZodOptional<z.ZodString>;
+            uncertainties: z.ZodString;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
-                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -4636,6 +4628,7 @@ export declare const officialFileSchemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
+                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -4643,17 +4636,24 @@ export declare const officialFileSchemas: {
                 "spoken-response": "spoken-response";
                 "writing-complete": "writing-complete";
             }>>;
-            subject: z.ZodEnum<{
-                chinese: "chinese";
-                math: "math";
-                english: "english";
-            }>;
-            materialId: z.ZodOptional<z.ZodString>;
-            confirmedAt: z.ZodOptional<z.ZodNumber>;
-            learnerAnswer: z.ZodString;
-            correction: z.ZodString;
-            imagePath: z.ZodOptional<z.ZodString>;
-            uncertainties: z.ZodString;
+            userConfirmation: z.ZodOptional<z.ZodString>;
+            capability: z.ZodOptional<z.ZodObject<{
+                goalId: z.ZodString;
+                familyId: z.ZodString;
+                scope: z.ZodObject<{
+                    id: z.ZodString;
+                    description: z.ZodString;
+                    modality: z.ZodEnum<{
+                        listening: "listening";
+                        written: "written";
+                        oral: "oral";
+                        audiovisual: "audiovisual";
+                        performed: "performed";
+                    }>;
+                    numberMax: z.ZodOptional<z.ZodNumber>;
+                    vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
         }, z.core.$strict>>;
         exercises: z.ZodDefault<z.ZodArray<z.ZodObject<{
             id: z.ZodString;
@@ -4664,10 +4664,10 @@ export declare const officialFileSchemas: {
             }>;
             objectiveId: z.ZodString;
             role: z.ZodEnum<{
+                diagnose: "diagnose";
                 demo: "demo";
                 try: "try";
                 vary: "vary";
-                diagnose: "diagnose";
                 daily: "daily";
             }>;
             variant: z.ZodEnum<{
@@ -4936,8 +4936,8 @@ export declare const officialFileSchemas: {
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        center: "center";
                         left: "left";
+                        center: "center";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -4957,7 +4957,6 @@ export declare const officialFileSchemas: {
             answerEvidence: z.ZodString;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
-                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -4975,6 +4974,7 @@ export declare const officialFileSchemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
+                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -5023,7 +5023,6 @@ export declare const officialFileSchemas: {
             }>;
             errorTypes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
                 pattern: "pattern";
-                listening: "listening";
                 "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
                 "operation-choice": "operation-choice";
@@ -5041,6 +5040,7 @@ export declare const officialFileSchemas: {
                 order: "order";
                 "expression-incomplete": "expression-incomplete";
                 punctuation: "punctuation";
+                listening: "listening";
                 spelling: "spelling";
                 "word-form": "word-form";
                 "sentence-pattern": "sentence-pattern";
@@ -5050,10 +5050,10 @@ export declare const officialFileSchemas: {
             }>>>;
             questionPoints: z.ZodOptional<z.ZodArray<z.ZodString>>;
             variationAxes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+                reverse: "reverse";
                 context: "context";
                 numbers: "numbers";
                 representation: "representation";
-                reverse: "reverse";
                 explain: "explain";
             }>>>;
         }, z.core.$strict>>>;
@@ -5117,10 +5117,10 @@ export declare const officialFileSchemas: {
             english: "english";
         }>>;
         state: z.ZodEnum<{
-            stopped: "stopped";
             ready: "ready";
-            active: "active";
+            stopped: "stopped";
             paused: "paused";
+            active: "active";
             completed: "completed";
         }>;
         completedAt: z.ZodOptional<z.ZodNumber>;
@@ -5132,20 +5132,20 @@ export declare const officialFileSchemas: {
                 english: "english";
             }>;
             purpose: z.ZodEnum<{
-                review: "review";
                 teaching: "teaching";
+                review: "review";
                 resume: "resume";
-                diagnostic: "diagnostic";
                 learning: "learning";
+                diagnostic: "diagnostic";
             }>;
             goalId: z.ZodOptional<z.ZodString>;
             scope: z.ZodOptional<z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
                 modality: z.ZodEnum<{
+                    listening: "listening";
                     written: "written";
                     oral: "oral";
-                    listening: "listening";
                     audiovisual: "audiovisual";
                     performed: "performed";
                 }>;
@@ -5170,8 +5170,8 @@ export declare const officialFileSchemas: {
             }>;
             state: z.ZodEnum<{
                 ready: "ready";
-                active: "active";
                 paused: "paused";
+                active: "active";
                 completed: "completed";
                 deferred: "deferred";
                 skipped: "skipped";
@@ -5207,9 +5207,9 @@ export declare const officialFileSchemas: {
             at: z.ZodNumber;
             revision: z.ZodNumber;
             action: z.ZodEnum<{
-                start: "start";
                 continue: "continue";
                 pause: "pause";
+                start: "start";
                 stop: "stop";
                 defer: "defer";
                 skip: "skip";

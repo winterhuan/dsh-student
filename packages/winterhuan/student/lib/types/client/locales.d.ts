@@ -1,5 +1,20 @@
 export declare const NS = "studentDesk";
 export declare const zh: {
+    tbProcess: string;
+    tbRetryUncertain: string;
+    tbProcessingHelp: string;
+    tbReviewing: string;
+    tbGenerating: string;
+    tbChecking: string;
+    tbReady: string;
+    tbNeedsCorrection: string;
+    tbBudget: string;
+    tbUncertain: string;
+    tbProcessFailed: string;
+    tbStale: string;
+    tbDuplicate: string;
+    tbNotDuplicate: string;
+    tbDuplicateHelp: string;
     tbMerge: string;
     tbExcluded: string;
     tbExclude: string;

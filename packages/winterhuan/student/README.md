@@ -28,7 +28,7 @@ Guide a primary-school learner through Chinese, mathematics and English in the c
 Install the prebuilt release through the [plugin market](https://winterhuan.github.io/dsh-creative/index.json), or use this pinned Git source with DSH `0.2.2-rc.5`:
 
 ```sh
-dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.14&path:/packages/winterhuan/student'
+dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.15&path:/packages/winterhuan/student'
 ```
 
 Replace `market` with the name of your existing DSH profile.
@@ -59,7 +59,9 @@ The profile must provide the same native tools and filesystem services. Installa
 
 ### Import photographed textbooks
 
-Open textbook management at the bottom of the primary **Learning knowledge base** page to retain original photographs, transcribe pages through a native Harness vision session, and save Markdown with cropped illustrations. Existing corrections and new parsing candidates are separate revisions. The project's Jev workflow can review against source images without requiring manual page-by-page confirmation. Complete-book confirmation requires an expected page count, contiguous positions, unique photographs and confirmed proofreading. Excluded pages retain their originals and can be restored.
+Open textbook management at the bottom of the primary **Learning knowledge base** page to retain original photographs, transcribe pages through a native Harness vision session, and save Markdown with cropped illustrations. Existing corrections and new parsing candidates are separate revisions. Review and build / rebuild knowledge parses pending pages, reviews text, generates candidates, and reviews and publishes knowledge; failures retain candidates and records. Complete-book confirmation requires the expected page count, contiguous positions and confirmed proofreading. Exclude accidental duplicates; explicitly link legitimate repeated pages to their original, counting both positions.
+
+Automatic processing is off by default, and the cumulative Jev budget `textbooks.reviewBudgetUsd` defaults to 0; the server requires `TYPESAFE_API_KEY`. The budget accumulates per workspace, retaining reservations for uncertain requests; changing the limit does not clear past costs. Generation costs are separate. `textbooks.autoProcess: true` allows processing once all expected pages are parsed and rebuilding when published sources change; failed jobs do not retry automatically. Requests without a result require the retry action that explicitly warns of another possible charge. Deterministic models have validated this workflow; real Jev recognition quality needs separate validation.
 
 The phone transport is disabled by default. Configure the Student Host with `textbooks: { host: "specific LAN IP", port: 3082, certFile: "absolute certificate path", keyFile: "absolute private key path" }` to serve `/student/textbooks/v1` over HTTPS in the same process. The management UI can keep listening on `127.0.0.1:3082`. Preserve other Student settings. Generate a ten-minute, single-device pairing grant from the authorized learning session; revocable device credentials grant only that workspace's textbook operations. Never give the phone management credentials.
 

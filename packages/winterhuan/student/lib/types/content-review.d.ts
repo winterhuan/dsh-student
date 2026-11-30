@@ -115,7 +115,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
             scope: {
                 id: string;
                 description: string;
-                modality: "written" | "oral" | "listening" | "audiovisual" | "performed";
+                modality: "listening" | "written" | "oral" | "audiovisual" | "performed";
                 numberMax?: number | undefined;
                 vocabulary?: string[] | undefined;
             };
@@ -319,7 +319,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
                 x: number;
                 y: number;
                 label: string;
-                align?: "center" | "left" | undefined;
+                align?: "left" | "center" | undefined;
             } | {
                 draw: "arrow";
                 from: {
@@ -332,7 +332,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
                 };
             })[];
         } | undefined;
-        phase?: "demo" | "guide" | "try" | "vary" | undefined;
+        phase?: "demo" | "try" | "vary" | "guide" | undefined;
         variant?: "numeric" | "context" | "reasoning" | undefined;
         space?: "line" | "none" | "lines" | "box" | undefined;
     }[];
@@ -340,7 +340,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
         id: import("./files/schema.ts").ResponseId;
         questionId: string;
         rawResponse: string;
-        assistance: "independent" | "hint" | "worked-example" | "unknown";
+        assistance: "unknown" | "independent" | "hint" | "worked-example";
         source: {
             kind: "openmaic";
             bindingId: string;
@@ -396,12 +396,12 @@ export declare function localReviewInput(files: StudyFiles, request: {
         id: string;
         responseId: import("./files/schema.ts").ResponseId;
         result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
-        assistance: "independent" | "hint" | "worked-example" | "unknown";
+        assistance: "unknown" | "independent" | "hint" | "worked-example";
         feedback: string;
         answerEvidence: string;
         assessedAt: number;
         correctedAt?: number | undefined;
-        criteria?: ("basic" | "method" | "variation")[] | undefined;
+        criteria?: ("method" | "basic" | "variation")[] | undefined;
         criterionCorrection?: {
             sessionId: string;
             messageId: string;
@@ -409,7 +409,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
             rawResponse: string;
         } | undefined;
         userConfirmation?: string | undefined;
-        errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
+        errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
         official?: {
             recordId: string;
             seq: number;
@@ -436,7 +436,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
                 aiComment?: string | undefined;
             } | null;
         }[] | undefined;
-        grading?: "pending" | "aligned" | "equivalent" | "conflict" | undefined;
+        grading?: "pending" | "conflict" | "aligned" | "equivalent" | undefined;
     }[];
 }>;
 type Input = Awaited<ReturnType<typeof localReviewInput>>;

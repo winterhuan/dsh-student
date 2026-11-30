@@ -6,7 +6,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import sharp from 'sharp'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import type { StudyFiles } from '../files/read.ts'
-import { bookSchema, pageSchema, textbookId, TextbookError, type Textbook, type TextbookPage, type TextbookContent, type TextbookModel, type TextbookUpload, type TextbookCommand, type TextbookReply } from './schema.ts'
+import { bookSchema, pageSchema, processingSchema, textbookId, TextbookError, type Textbook, type TextbookPage, type TextbookContent, type TextbookModel, type TextbookUpload, type TextbookCommand, type TextbookReply, type TextbookProcessing } from './schema.ts'
 
 const root = '.study/textbooks'
 const maxPhotoBytes = 20 * 1024 * 1024
@@ -18,6 +18,35 @@ const pagePath = (bookId: string, pageId: string) => `${bookPath(bookId)}/pages/
 /** A workspace-bound store. Metadata writes use the existing DSH filesystem CAS. */
 export class TextbookStore {
   constructor(readonly workspace: string, private readonly files: StudyFiles) {}
+
+  /** Read contained processing metadata together with its CAS observation. */
+  async record<T>(path: string, parse: (input: unknown) => T) {
+    if (!/^\.study\/textbooks\/[a-zA-Z0-9_./-]+$/u.test(path) || path.split('/').includes('..')) throw new TextbookError('invalid', '非法课本记录路径')
+    const observed = await this.files.stat(path, signal())
+    return { observed, value: observed ? parse(JSON.parse(Buffer.from(await this.files.read(path, signal(), 2 * 1024 * 1024)).toString('utf8'))) : undefined }
+  }
+
+  /** Publish processing metadata against the exact observed file; stale writers must reread. */
+  async saveRecord(path: string, value: unknown, observed: Awaited<ReturnType<StudyFiles['stat']>>) {
+    if (!/^\.study\/textbooks\/[a-zA-Z0-9_./-]+$/u.test(path) || path.split('/').includes('..')) throw new TextbookError('invalid', '非法课本记录路径')
+    if (!this.files.write) throw new TextbookError('unavailable', '课本工作区不可写')
+    const text = JSON.stringify(value, null, 2) + '\n'
+    if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new TextbookError('invalid', '课本记录超过 2 MB')
+    await this.files.write(path, text, observed ? { kind: 'replaceIfVersion', version: observed.version } : { kind: 'createIfAbsent' }, signal())
+  }
+
+  /** Current processing task, including failures retained across restarts. */
+  async processing(bookId: string): Promise<TextbookProcessing | undefined> {
+    return (await this.record(`${bookPath(bookId)}/processing.json`, processingSchema.parse)).value
+  }
+
+  /** A replaced task cannot publish progress or overwrite its successor. */
+  async saveProcessing(job: TextbookProcessing) {
+    const path = `${bookPath(job.bookId)}/processing.json`
+    const prior = await this.record(path, processingSchema.parse)
+    if (prior.value?.id !== job.id) throw new TextbookError('conflict', '课本处理任务已改变')
+    await this.saveRecord(path, processingSchema.parse({ ...job, updatedAt: Date.now() }), prior.observed)
+  }
 
   private async load<T>(path: string, parse: (input: unknown) => T) {
     const observed = await this.files.stat(path, signal())
@@ -141,7 +170,7 @@ export class TextbookStore {
     const path = pagePath(request.bookId, request.pageId)
     const existing = await this.load(`${path}/page.json`, pageSchema.parse)
     if (existing) {
-      if (existing.value.sha256 !== hash(bytes) || existing.value.position !== request.position || existing.value.printedPage !== request.printedPage) throw new TextbookError('conflict', '页面 ID 已用于其他照片或页序。')
+      if (existing.value.sha256 !== hash(bytes)) throw new TextbookError('conflict', '页面 ID 已用于其他照片。')
       return existing.value
     }
     const meta = await sharp(bytes, { limitInputPixels: 60_000_000, failOn: 'error' }).metadata()
@@ -160,7 +189,7 @@ export class TextbookStore {
     const current = await this.page(page.bookId, page.id)
     if (current.job?.id !== page.job?.id || current.status !== 'parsing' || current.excluded) throw new TextbookError('conflict', '解析任务已被替换。')
     const base = pagePath(page.bookId, page.id)
-    const id = page.job!.id
+    const id = randomUUID()
     const normalized = await sharp(await this.bytes(page.original), { limitInputPixels: 60_000_000 }).rotate().png().toBuffer()
     const assets: TextbookContent['assets'] = []
     for (const [i, crop] of crops.entries()) {
@@ -202,11 +231,21 @@ export class TextbookStore {
       return { book }
     }
     const book = await this.book(command.bookId)
-    if (command.action === 'book') return { book, pages: await this.pages(book.id) }
+    if (command.action === 'book') { const processing = await this.processing(book.id); return { book, pages: await this.pages(book.id), ...(processing ? { processing } : {}) } }
+    if (command.action === 'process') {
+      const path = `${bookPath(book.id)}/processing.json`
+      const prior = await this.record(path, processingSchema.parse)
+      if (prior.value?.id === command.requestId) return { book, processing: prior.value }
+      const processing: TextbookProcessing = { format: 1, id: command.requestId, bookId: book.id, model, state: 'queued', updatedAt: Date.now(), completedPages: 0, totalPages: 0, retryUncertain: command.retryUncertain }
+      await this.saveRecord(path, processing, prior.observed)
+      return { book, processing }
+    }
     if (command.action === 'configure') return { book: await this.updateBook({ ...book, title: command.title, expectedPages: command.expectedPages, confirmedAt: undefined }, command.revision) }
     if (command.action === 'complete') {
       const pages = (await this.pages(book.id)).filter(page => !page.excluded)
-      if (!book.expectedPages || pages.length !== book.expectedPages || pages.some((page, index) => page.position !== index + 1 || page.status !== 'confirmed' || page.candidate) || new Set(pages.map(page => page.sha256)).size !== pages.length) throw new TextbookError('invalid', '请先确认总页数、补齐缺页、处理重复照片并逐页校对。')
+      const originals = pages.filter(page => !page.duplicateOf)
+      const duplicatesValid = new Set(originals.map(page => page.sha256)).size === originals.length && pages.every(page => !page.duplicateOf || originals.some(original => original.id === page.duplicateOf && original.sha256 === page.sha256))
+      if (!book.expectedPages || pages.length !== book.expectedPages || pages.some((page, index) => page.position !== index + 1 || page.status !== 'confirmed' || page.candidate) || !duplicatesValid) throw new TextbookError('invalid', '请先确认总页数、补齐缺页、处理重复照片并逐页校对。')
       return { book: await this.updateBook({ ...book, confirmedAt: Date.now() }, command.revision) }
     }
     const page = await this.page(book.id, command.pageId)
@@ -215,6 +254,13 @@ export class TextbookStore {
     if (command.revision !== page.revision) throw new TextbookError('conflict', '页面已更新，请先同步并核对修订。')
     if (book.confirmedAt !== undefined) await this.updateBook({ ...book, confirmedAt: undefined }, book.revision)
     if (command.action === 'exclude') return { page: await this.savePage({ ...page, excluded: command.excluded, status: page.status === 'parsing' || page.status === 'queued' ? 'received' : page.status }, page.revision) }
+    if (command.action === 'duplicate') {
+      if (command.duplicateOf) {
+        const original = await this.page(book.id, command.duplicateOf)
+        if (original.id === page.id || original.excluded || original.duplicateOf || original.sha256 !== page.sha256) throw new TextbookError('invalid', '请选择同一本书中未排除的相同原图页面')
+      }
+      return { page: await this.savePage({ ...page, duplicateOf: command.duplicateOf ?? undefined }, page.revision) }
+    }
     if (command.action === 'queue') {
       if (page.excluded) throw new TextbookError('invalid', '请先恢复此页面，再重新解析。')
       if (page.status === 'queued' || page.status === 'parsing') return { page }

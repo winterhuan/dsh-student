@@ -98,7 +98,7 @@ export class StudentRemote extends TypertRemoteService {
    */
   @Remote({ resources: { session: sessionId => sessionId } })
   async textbooks(sessionId: StudentSessionId, request: TextbookCommand, signal: AbortSignal): Promise<TextbookReply> {
-    return this.ctx.studentTextbooks.command(await this.mainAgent(sessionId, signal), request)
+    return this.ctx.studentTextbooks.command(await this.textbookAgent(sessionId, signal), request)
   }
 
   /** Issue a one-time phone pairing grant; this never reveals the DSH management credential.
@@ -108,7 +108,7 @@ export class StudentRemote extends TypertRemoteService {
    */
   @Remote({ resources: { session: sessionId => sessionId } })
   async textbookPair(sessionId: StudentSessionId, signal: AbortSignal): Promise<TextbookPairing> {
-    return this.ctx.studentTextbooks.pair(await this.mainAgent(sessionId, signal))
+    return this.ctx.studentTextbooks.pair(await this.textbookAgent(sessionId, signal))
   }
 
   /** List or revoke only the devices paired with this workspace.
@@ -119,7 +119,7 @@ export class StudentRemote extends TypertRemoteService {
    */
   @Remote({ resources: { session: sessionId => sessionId } })
   async textbookDevices(sessionId: StudentSessionId, revoke: string | undefined, signal: AbortSignal): Promise<TextbookDevice[]> {
-    return this.ctx.studentTextbooks.devices(await this.mainAgent(sessionId, signal), revoke)
+    return this.ctx.studentTextbooks.devices(await this.textbookAgent(sessionId, signal), revoke)
   }
 
   /** Admit a browser-selected textbook image through the same durable phone upload owner.
@@ -131,7 +131,7 @@ export class StudentRemote extends TypertRemoteService {
   @Remote({ resources: { session: sessionId => sessionId } })
   async textbookUpload(sessionId: StudentSessionId, request: { bookId: string; pageId: string; position: number; printedPage: string; data: string }, signal: AbortSignal): Promise<TextbookReply> {
     const { data, ...metadata } = jsonSchema.object({ bookId: jsonSchema.string(), pageId: jsonSchema.string(), position: jsonSchema.number(), printedPage: jsonSchema.string(), data: jsonSchema.string().min(1).max(27962028).regex(/^[A-Za-z0-9+/]*={0,2}$/u) }).strict().parse(request)
-    return { page: await this.ctx.studentTextbooks.upload(await this.mainAgent(sessionId, signal), metadata, Buffer.from(data, 'base64')) }
+    return { page: await this.ctx.studentTextbooks.upload(await this.textbookAgent(sessionId, signal), metadata, Buffer.from(data, 'base64')) }
   }
 
   /** Read a page-owned image for desktop proofreading without exposing arbitrary workspace paths.
@@ -147,7 +147,7 @@ export class StudentRemote extends TypertRemoteService {
    */
   @Remote({ resources: { session: sessionId => sessionId } })
   async textbookImage(sessionId: StudentSessionId, bookId: string, pageId: string, kind: 'original' | 'asset', index: number, candidate: boolean, revision: number, signal: AbortSignal): Promise<{ data: string; mediaType: string }> {
-    const result = await this.ctx.studentTextbooks.file(await this.mainAgent(sessionId, signal), bookId, pageId, kind, index, candidate, revision)
+    const result = await this.ctx.studentTextbooks.file(await this.textbookAgent(sessionId, signal), bookId, pageId, kind, index, candidate, revision)
     return { data: result.bytes.toString('base64'), mediaType: result.mediaType }
   }
 
@@ -357,6 +357,16 @@ export class StudentRemote extends TypertRemoteService {
 
   private readFacts(read: WorkspaceRead): Omit<StudentManualContext, 'baseline'> {
     return { readStatus: read.status, ...(read.workspace ? { termId: read.workspace.settings.termId } : {}), versions: read.files.map(({ path, targetKey, version }) => ({ path, targetKey, version })), issues: read.issues, ...(read.backupIssues ? { backupIssues: read.backupIssues } : {}) }
+  }
+
+  private async textbookAgent(sessionId: StudentSessionId, signal: AbortSignal): Promise<Agent> {
+    signal.throwIfAborted()
+    if (!this.ctx.agents.get(sessionId)) {
+      const header = this.ctx.sessions.get(sessionId)?.header ?? (await this.ctx.get('sessionPersistence')?.stat(sessionId))?.header
+      if (!header?.cwd || header.parentSession || header.origin === 'subagent') throw new RemoteError('student/main-session-required', '请选择一个学习工作区', {})
+      await this.ctx.typert.lookups.get('agent')?.resolve(sessionId)
+    }
+    return this.mainAgent(sessionId, signal)
   }
 
   private async mainAgent(sessionId: StudentSessionId, signal: AbortSignal): Promise<Agent> {

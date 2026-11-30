@@ -165,6 +165,7 @@ export declare class StudentRemote extends TypertRemoteService {
     syncFeedback(sessionId: StudentSessionId, request: StudentFeedbackSyncRequest, signal: AbortSignal): Promise<StudentFeedbackSyncReply>;
     private wire;
     private readFacts;
+    private textbookAgent;
     private mainAgent;
 }
 export default StudentRemote;

@@ -1,7 +1,7 @@
 /** Workspace textbook library with durable remote saves and retained local proofreading drafts. */
 import { useEffect, useRef, useState } from 'react'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { Textbook, TextbookPage, TextbookCommand, TextbookReply, TextbookDevice, TextbookPairing } from '../types.ts'
+import type { Textbook, TextbookPage, TextbookCommand, TextbookReply, TextbookDevice, TextbookPairing, TextbookProcessing } from '../types.ts'
 import type { Translate } from './locales.ts'
 
 /** Session-bound callbacks; the view never receives management credentials or filesystem paths to mutate. */
@@ -14,6 +14,7 @@ export interface TextbookActions {
 }
 
 const statusKeys = { received: 'tbReceived', queued: 'tbQueued', parsing: 'tbParsing', review: 'tbReview', confirmed: 'tbConfirmed', failed: 'tbFailed' } as const
+const processingKeys = { queued: 'tbQueued', reviewing: 'tbReviewing', generating: 'tbGenerating', checking: 'tbChecking', ready: 'tbReady', 'needs-correction': 'tbNeedsCorrection', budget: 'tbBudget', uncertain: 'tbUncertain', failed: 'tbProcessFailed', stale: 'tbStale' } as const
 
 /** Phone pairing, image import, reading and proofreading inside the existing Student workbench. */
 export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Translate; scope: string }) {
@@ -21,6 +22,7 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
   const [books, setBooks] = useState<Textbook[]>([])
   const [book, setBook] = useState<Textbook>()
   const [pages, setPages] = useState<TextbookPage[]>([])
+  const [processing, setProcessing] = useState<TextbookProcessing>()
   const [selected, setSelected] = useState<TextbookReply>()
   const [draft, setDraft] = useState('')
   const [position, setPosition] = useState(1)
@@ -48,17 +50,17 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
     const catalog = await api.command({ action: 'list' })
     if (current !== refreshGeneration.current) return
     setBooks(catalog.books ?? [])
-    if (bookId) { const reply = await api.command({ action: 'book', bookId }); if (current !== refreshGeneration.current) return; setBook(reply.book); setPages(reply.pages ?? []) }
+    if (bookId) { const reply = await api.command({ action: 'book', bookId }); if (current !== refreshGeneration.current) return; setBook(reply.book); setPages(reply.pages ?? []); setProcessing(reply.processing) }
   }
   useEffect(() => {
     if (!open) return
     void run(async () => { await refresh(); setDevices(await api.devices()) })
   }, [open])
   useEffect(() => {
-    if (!open || busy || !book || !pages.some(item => item.status === 'queued' || item.status === 'parsing')) return
+    if (!open || busy || !book || !(processing && ['queued', 'reviewing', 'generating', 'checking'].includes(processing.state)) && !pages.some(item => item.status === 'queued' || item.status === 'parsing')) return
     const timer = window.setInterval(() => { void refresh(book.id).catch(reason => setError(String(reason))) }, 5000)
     return () => window.clearInterval(timer)
-  }, [open, busy, book?.id, pages])
+  }, [open, busy, book?.id, pages, processing])
   useEffect(() => () => { generation.current += 1; refreshGeneration.current += 1 }, [])
 
   async function choose(item: TextbookPage) {
@@ -112,6 +114,9 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
     <nav aria-label={t('tbTitle')}>{books.map(item => <button key={item.id} type="button" disabled={busy} aria-pressed={book?.id === item.id} onClick={() => { generation.current++; setSelected(undefined); void run(() => refresh(item.id)) }}>{item.title}</button>)}</nav>
     {book && <section>
       <h3>{book.title}</h3>
+      <p>{t('tbProcessingHelp')}</p>
+      {processing && <p role="status">{t(processingKeys[processing.state])} · {processing.completedPages} / {processing.totalPages}{processing.message && ` · ${processing.message}`}</p>}
+      <button type="button" disabled={busy || !!processing && ['queued', 'reviewing', 'generating', 'checking'].includes(processing.state)} onClick={() => { void run(async () => { await api.command({ action: 'process', bookId: book.id, requestId: crypto.randomUUID(), retryUncertain: processing?.state === 'uncertain' }); await refresh() }) }}>{t(processing?.state === 'uncertain' ? 'tbRetryUncertain' : 'tbProcess')}</button>
       <p>{pages.filter(item => !item.excluded).length} / {book.expectedPages ?? '—'} · {book.confirmedAt ? t('tbComplete') : t('tbIncomplete')}</p>
       <form key={`${book.id}:${book.revision}`} onSubmit={event => { event.preventDefault(); const count = new FormData(event.currentTarget).get('count'); void run(async () => { await api.command({ action: 'configure', bookId: book.id, revision: book.revision, title: book.title, expectedPages: count ? Number(count) : null }); await refresh() }) }}>
         <label>{t('tbPageCount')}<input name="count" type="number" min={1} max={2000} defaultValue={book.expectedPages ?? ''} /></label><button disabled={busy}>{t('tbSave')}</button>
@@ -135,6 +140,11 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
     </section>}
     {page && <section>
       <h3>{t('tbPage')} {page.position}</h3>
+      <label>{t('tbDuplicate')}<select disabled={busy} value={page.duplicateOf ?? ''} onChange={event => { const duplicateOf = event.currentTarget.value || null; void run(async () => { await api.command({ action: 'duplicate', bookId: page.bookId, pageId: page.id, revision: page.revision, duplicateOf }); await choose(page); await refresh() }) }}>
+        <option value="">{t('tbNotDuplicate')}</option>
+        {pages.filter(item => item.id !== page.id && !item.excluded && !item.duplicateOf && item.sha256 === page.sha256).map(item => <option key={item.id} value={item.id}>{item.position} · {item.printedPage || t('tbUnnumbered')}</option>)}
+      </select></label>
+      <p>{t('tbDuplicateHelp')}</p>
       {image && <details><summary>{t('tbOriginal')}</summary><img src={image} alt={t('tbOriginal')} style={{ maxWidth: '100%' }} /></details>}
       <button type="button" disabled={busy} onClick={() => { void run(async () => { await api.command({ action: 'queue', bookId: page.bookId, pageId: page.id, revision: page.revision }); await choose(page); await refresh() }) }}>{t('tbReparse')}</button>
       {page.candidate && <details><summary>{t('tbCandidate')}</summary><MarkdownText text={selected?.candidateMarkdown ?? ''} omitHtml labels={{ code: { copyLabel: t('tbCopy'), copiedLabel: t('tbCopied') }, footnotes: t('tbFootnotes') }} pathImages={{ resolve: value => assets[value] }} /><button type="button" disabled={busy} onClick={() => { const value = selected?.candidateMarkdown ?? ''; setCandidate(true); setDraft(value); setBaseRevision(page.revision); retain(value, position, printed, true, page.revision) }}>{t('tbUseCandidate')}</button></details>}

@@ -28,7 +28,7 @@ kind: "package-bundle"
 通过[插件市场](https://winterhuan.github.io/dsh-creative/index.json)安装预构建版本，或在 DSH `0.2.2-rc.5` 中安装以下固定 Git 提交：
 
 ```sh
-dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.14&path:/packages/winterhuan/student'
+dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.15&path:/packages/winterhuan/student'
 ```
 
 将 `market` 替换为你已有的 DSH profile 名称。
@@ -59,7 +59,9 @@ DSH `0.2.2-rc.5` Headless 不选择 Web 预设列表。非 Web 配置应禁用 `
 
 ### 导入课本照片
 
-在「学习知识库」底部展开「课本管理 · 学习进度 · 单元与知识点」，打开课本录入，长期保留原图，使用原生 Harness 视觉会话逐页生成 Markdown 和裁剪配图。已有修订与新解析候选稿分开保存；项目的 Jev 流程可对照原图自动审核，不要求人工逐页确认。有效页须连续、无重复照片、全部校对，并填写总页数后才能确认整本。排除页保留原图，可恢复。
+在「学习知识库」底部展开「课本管理 · 学习进度 · 单元与知识点」，打开课本录入，长期保留原图，使用原生 Harness 视觉会话逐页生成 Markdown 和裁剪配图。已有修订与新解析候选稿分开保存。「审核并生成 / 重建知识目录」依次解析未处理页、审核正文、生成候选、审核并发布知识目录；失败保留候选与记录。有效页须连续、全部校对，并填写总页数后才能确认整本。误拍重复页可排除；书中确有的相同页可明确标记对应原页，仍分别计数。
+
+自动处理默认关闭，累计 Jev 预算 `textbooks.reviewBudgetUsd` 默认为 0；服务端需要 `TYPESAFE_API_KEY`。预算按工作区累计，保留不确定请求的费用预留；调整预算不会清空历史费用。生成模型费用另计。`textbooks.autoProcess: true` 允许齐页且解析完成后自动处理，并在已发布来源改变后重建；失败任务不会自动重试。未返回的请求需点击明确标注可能再次计费的重试。此链路已用确定性模型验收，真实 Jev 识别质量需另行验证。
 
 手机接口默认关闭。为 `student` Host 配置 `textbooks: { host: "具体局域网IP", port: 3082, certFile: "证书绝对路径", keyFile: "私钥绝对路径" }` 后，由同一进程提供 `/student/textbooks/v1` HTTPS 接口。管理网页可继续监听 `127.0.0.1:3082`。保留其他 Student 配置；不要向手机提供管理端凭据。在已授权学习会话中生成十分钟一次性配对信息，设备凭证只允许访问此工作区的课本，并可撤销。
 

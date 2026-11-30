@@ -11,8 +11,15 @@ export const pageSchema = z.object({
     format: z.literal(1), id: textbookId, bookId: textbookId, position: z.number().int().min(1).max(2000), printedPage: z.string().max(40),
     sha256: z.string().regex(/^[a-f0-9]{64}$/u), mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), width: z.number().int().positive(), height: z.number().int().positive(), original: z.string().max(300),
     revision, status: z.enum(['received', 'queued', 'parsing', 'review', 'confirmed', 'failed']), updatedAt: z.number(), excluded: z.boolean().optional(),
+    duplicateOf: textbookId.optional(),
     content: contentSchema.optional(), candidate: contentSchema.optional(),
     job: z.object({ id: textbookId, model: modelSchema }).strict().optional(), error: z.string().max(1000).optional(),
+}).strict();
+export const processingSchema = z.object({
+    format: z.literal(1), id: textbookId, bookId: textbookId, model: modelSchema,
+    state: z.enum(['queued', 'reviewing', 'generating', 'checking', 'ready', 'needs-correction', 'budget', 'uncertain', 'failed', 'stale']),
+    updatedAt: z.number(), completedPages: z.number().int().min(0), totalPages: z.number().int().min(0),
+    sourceKey: z.string().optional(), message: z.string().max(1000).optional(), retryUncertain: z.boolean(),
 }).strict();
 export const textbookCommand = z.discriminatedUnion('action', [
     z.object({ action: z.literal('list') }).strict(),
@@ -22,6 +29,8 @@ export const textbookCommand = z.discriminatedUnion('action', [
     z.object({ action: z.literal('page'), bookId: textbookId, pageId: textbookId }).strict(),
     z.object({ action: z.literal('queue'), bookId: textbookId, pageId: textbookId, revision, requestId: textbookId.optional() }).strict(),
     z.object({ action: z.literal('exclude'), bookId: textbookId, pageId: textbookId, revision, excluded: z.boolean() }).strict(),
+    z.object({ action: z.literal('duplicate'), bookId: textbookId, pageId: textbookId, revision, duplicateOf: textbookId.nullable() }).strict(),
+    z.object({ action: z.literal('process'), bookId: textbookId, requestId: textbookId, retryUncertain: z.boolean().default(false) }).strict(),
     z.object({ action: z.literal('edit'), bookId: textbookId, pageId: textbookId, revision, markdown: z.string().min(1).max(262144), printedPage: z.string().max(40), position: z.number().int().min(1).max(2000), confirm: z.boolean(), useCandidate: z.boolean() }).strict(),
     z.object({ action: z.literal('complete'), bookId: textbookId, revision }).strict(),
 ]);

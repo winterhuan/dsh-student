@@ -6,13 +6,24 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { request } from 'node:https'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
 
 const runtime = createRequire(process.env.STUDENT_TEST_DSH_BIN)
-const { LlmAdapter } = await import(runtime.resolve('@deepseek-ai/dsh-llm'))
-const { defineTool } = await import(runtime.resolve('@deepseek-ai/dsh-tools'))
+const { LlmAdapter } = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-llm')))
+const { defineTool } = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-tools')))
 export const inject = ['llm', 'tools', 'studentTextbooks']
 
 export function apply(ctx, config) {
+  if (config.review) ctx.effect(() => {
+    const original = globalThis.fetch
+    globalThis.fetch = async (url, options) => {
+      if (String(url) !== 'https://api.typesafe.ai/v1/systemone') return original(url, options)
+      assert.equal(options.headers.Authorization, 'Bearer textbook-fixture-only')
+      const body = JSON.parse(options.body)
+      return Response.json({ model: 'jev-1.14.0', usage: { input_tokens: 100 }, answers: Object.fromEntries(Object.keys(body.questions).map(key => [key, { type: 'noul', noul: key === 'unsupported' ? 0.05 : 0.95 }])) })
+    }
+    return () => { globalThis.fetch = original }
+  })
   const calls = []
   let failParse = false
   class Fixture extends LlmAdapter {
@@ -20,21 +31,23 @@ export function apply(ctx, config) {
     async *stream(options) {
       const names = (options.tools ?? []).map(tool => tool.name)
       const parser = names.includes('textbook_submit')
-      if (!parser && !config.ui) assert.ok(names.includes('verify_textbooks'), `Missing verification tool; service ready: ${!!ctx.studentTextbooks}; tools: ${names.join(',')}`)
+      const generator = names.includes('textbook_knowledge_submit')
+      if (generator) assert.deepEqual(names, ['textbook_knowledge_submit'])
+      if (!parser && !generator && !config.ui) assert.ok(names.includes('verify_textbooks'), `Missing verification tool; service ready: ${!!ctx.studentTextbooks}; tools: ${names.join(',')}`)
       calls.push({ parser, tools: names })
       if (parser) {
         assert.deepEqual(names, ['textbook_submit'], 'Parsing must not receive shell, general file or admin tools')
         if (failParse) throw new Error('Deterministic provider offline')
       }
-      if (options.messages.at(-1)?.role === 'tool' || config.ui && !parser) {
+      if (options.messages.at(-1)?.role === 'tool' || config.ui && !parser && !generator) {
         yield { type: 'block-start', index: 0, blockType: 'text' }
         yield { type: 'text-delta', index: 0, text: 'Saved.' }
         yield { type: 'block-end', index: 0, block: { type: 'text', text: 'Saved.' } }
         yield { type: 'finish', reason: { kind: 'stop' } }
         return
       }
-      const name = parser ? 'textbook_submit' : 'verify_textbooks'
-      const args = parser ? { markdown: ['# 完整课文', '$a < b$', '|字|音|\n|---|---|\n|学|xué|', '![插图](asset:1)'].join('\n\n'), issues: ['请核对原图中的小字'], crops: [{ left: 10, top: 10, width: 40, height: 30 }] } : {}
+      const name = parser ? 'textbook_submit' : generator ? 'textbook_knowledge_submit' : 'verify_textbooks'
+      const args = parser ? { markdown: ['# 完整课文', '$a < b$', '|字|音|\n|---|---|\n|学|xué|', '![插图](asset:1)'].join('\n\n'), issues: config.review ? [] : ['请核对原图中的小字'], crops: [{ left: 10, top: 10, width: 40, height: 30 }] } : generator ? { json: JSON.stringify({ unit: '测试单元', title: '完整课文', supplemental: false, concepts: [{ name: '比较大小', definition: '小于表示数值比较关系', example: 'a < b', foundation: '数的顺序', relatedNames: [] }] }) } : {}
       const id = randomUUID()
       yield { type: 'block-start', index: 0, blockType: 'tool-call' }
       yield { type: 'tool-call-delta', index: 0, id, name, argumentsDelta: JSON.stringify(args) }

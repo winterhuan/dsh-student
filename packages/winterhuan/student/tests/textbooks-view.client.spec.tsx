@@ -7,6 +7,20 @@ import type { Textbook, TextbookPage } from '../src/types.ts'
 
 afterEach(() => { cleanup(); localStorage.clear() })
 
+it('exposes uncertain processing as an explicit potentially billed retry', async () => {
+  const book: Textbook = { format: 1, id: 'book', title: 'Retry textbook', subject: 'math', expectedPages: 1, revision: 1 }
+  const command = vi.fn<TextbookActions['command']>(async input => input.action === 'list' ? { books: [book] } : { book, pages: [], processing: { format: 1, id: 'old-job', bookId: book.id, model: { provider: 'fixture', model: 'fixture' }, state: 'uncertain', updatedAt: 0, completedPages: 0, totalPages: 1, retryUncertain: false } })
+  const api: TextbookActions = { command, devices: async () => [], pair: vi.fn(), upload: vi.fn(), image: vi.fn() }
+  const view = render(<TextbookLibrary api={api} t={key => en[key]} scope="retry-test" />)
+  const details = view.container.querySelector('details')!
+  details.open = true; fireEvent(details, new Event('toggle'))
+  fireEvent.click(await screen.findByRole('button', { name: book.title }))
+  const retry = await screen.findByRole('button', { name: en.tbRetryUncertain })
+  await waitFor(() => expect((retry as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(retry)
+  await waitFor(() => expect(command).toHaveBeenCalledWith(expect.objectContaining({ action: 'process', bookId: book.id, retryUncertain: true })))
+})
+
 it('restores the whole draft with its original revision and requires an explicit merge after a remote change', async () => {
   const book: Textbook = { format: 1, id: 'book', title: 'My textbook', subject: 'math', expectedPages: 1, revision: 1 }
   const page: TextbookPage = { format: 1, id: 'page', bookId: book.id, position: 1, printedPage: '1', original: '.study/textbooks/book/pages/page/original.png', sha256: 'a'.repeat(64), width: 100, height: 100, mediaType: 'image/png', revision: 5, status: 'review', updatedAt: 0, content: { path: '.study/textbooks/book/pages/page/revisions/current.md', assets: [], issues: [], source: 'manual' } }

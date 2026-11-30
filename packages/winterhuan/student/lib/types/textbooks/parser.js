@@ -26,7 +26,7 @@ export async function parseTextbookPage(ctx, store, page, timeoutMs, signal) {
         throw new TextbookError('unavailable', '当前模型不支持图片，请在 Student 中选择视觉模型后重试。');
     let submitted = false;
     const handle = await ctx.agents.create({
-        sessionId: brandString(`textbook-${randomUUID()}`), meta: { cwd: store.workspace }, agentOptions: route, signal,
+        sessionId: brandString(`textbook-${randomUUID()}`), meta: { cwd: store.workspace, origin: 'subagent' }, agentOptions: route, signal,
         setup(agentCtx) {
             installModelSelection(agentCtx);
             agentCtx.effect(() => agentCtx.tools.restrict({ allow: [] }));

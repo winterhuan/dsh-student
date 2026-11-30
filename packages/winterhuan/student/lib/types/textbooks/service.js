@@ -1,5 +1,5 @@
 /** Student-owned HTTPS phone transport, device grants and recoverable parsing queue. */
-import { createHash, randomBytes, timingSafeEqual, X509Certificate } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual, X509Certificate } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:https';
 import { isIP } from 'node:net';
@@ -13,12 +13,15 @@ import { applicationStudyFiles } from "../files/application.js";
 import { textbookCommand, uploadSchema, textbookId, TextbookError } from "./schema.js";
 import { TextbookStore } from "./store.js";
 import { parseTextbookPage } from "./parser.js";
+import { createTextbookReviewer } from "./reviewer.js";
+import { generatePageCandidate } from "./generator.js";
+import { processTextbook, textbookSnapshot } from "./processing.js";
 const scope = 'student-textbooks';
 const base = '/student/textbooks/v1';
 const digest = (secret) => createHash('sha256').update(secret).digest('hex');
 const ownerSchema = z.object({ sessionId: z.string(), workspace: z.string() }).strict();
 const deviceSchema = ownerSchema.extend({ id: textbookId, name: z.string().min(1).max(100), tokenHash: z.string().regex(/^[a-f0-9]{64}$/u), createdAt: z.number() }).strict();
-export const textbookConfig = s.object({ host: s.string().default(''), port: s.number().step(1).min(1).max(65535).default(3082), certFile: s.string().default(''), keyFile: s.string().default(''), parseTimeoutMs: s.number().step(1).min(1000).max(3600000).default(600000), pollIntervalMs: s.number().step(1).min(1000).max(60000).default(15000) });
+export const textbookConfig = s.object({ host: s.string().default(''), port: s.number().step(1).min(1).max(65535).default(3082), certFile: s.string().default(''), keyFile: s.string().default(''), parseTimeoutMs: s.number().step(1).min(1000).max(3600000).default(600000), pollIntervalMs: s.number().step(1).min(1000).max(60000).default(15000), reviewBudgetUsd: s.number().min(0).max(100).default(0), autoProcess: s.boolean().default(false) });
 /** Shared Host service; the LAN listener exposes no general DSH API. */
 export class StudentTextbooks extends Service {
     config;
@@ -90,12 +93,26 @@ export class StudentTextbooks extends Service {
         const command = textbookCommand.parse(input);
         const owner = this.owner(agent);
         const model = agent.model.current() ?? { provider: agent.options.provider ?? '', model: agent.options.model ?? '' };
-        if (command.action === 'queue' && (!model.provider || !model.model))
+        const runsModel = command.action === 'queue' || command.action === 'process';
+        if (runsModel && (!model.provider || !model.model))
             throw new TextbookError('unavailable', '请先在 Student 中选择视觉模型。');
-        if (command.action === 'queue')
+        if (command.action === 'process' && (!(this.config.reviewBudgetUsd > 0) || !process.env.TYPESAFE_API_KEY))
+            throw new TextbookError('unavailable', '请先在 Student 服务端配置 TYPESAFE_API_KEY 和工作区累计审核预算 reviewBudgetUsd；生成模型费用另计。');
+        if (runsModel)
             await this.ctx.credentials.modifyRecord(credentialKey(scope, `workspace-${digest(owner.workspace)}`), async () => ({ kind: 'grant', payload: owner }));
-        const reply = await this.serialize(owner.workspace, () => this.store(agent).command(command, model));
-        if (command.action === 'queue')
+        const reply = await this.serialize(owner.workspace, async () => {
+            const store = this.store(agent);
+            if (command.action === 'process' && (await store.processing(command.bookId))?.id !== command.requestId) {
+                for (const page of await store.pages(command.bookId))
+                    if (!page.excluded && ['received', 'failed'].includes(page.status))
+                        await store.command({ action: 'queue', bookId: page.bookId, pageId: page.id, revision: page.revision }, model);
+            }
+            const result = await store.command(command, model);
+            if (command.action === 'book' && result.processing?.state === 'ready' && result.processing.sourceKey !== (await textbookSnapshot(store, command.bookId)).sourceKey)
+                return { ...result, processing: { ...result.processing, state: 'stale' } };
+            return result;
+        });
+        if (runsModel)
             this.wake(owner);
         return { ...reply, workspaceId: digest(owner.workspace) };
     }
@@ -188,6 +205,29 @@ export class StudentTextbooks extends Service {
                     });
                 }
             }
+        for (const book of await store.books()) {
+            if (this.shutdown.signal.aborted)
+                return;
+            let job = await store.processing(book.id);
+            if (this.config.autoProcess && (this.config.reviewBudgetUsd ?? 0) > 0 && process.env.TYPESAFE_API_KEY && (!job || job.state === 'ready' && job.sourceKey !== (await textbookSnapshot(store, book.id)).sourceKey)) {
+                const pages = (await store.pages(book.id)).filter(page => !page.excluded);
+                if (pages.length === book.expectedPages && pages.every(page => page.content && !page.candidate && ['review', 'confirmed'].includes(page.status))) {
+                    const route = job?.model ?? pages.find(page => page.job)?.job?.model;
+                    if (route)
+                        job = (await this.serialize(owner.workspace, () => store.command({ action: 'process', bookId: book.id, requestId: randomUUID(), retryUncertain: false }, route))).processing;
+                }
+            }
+            if (!job || !['queued', 'reviewing', 'generating', 'checking'].includes(job.state))
+                continue;
+            if ((await store.pages(book.id)).some(page => !page.excluded && ['queued', 'parsing'].includes(page.status)))
+                continue;
+            await processTextbook(store, job, {
+                signal: this.shutdown.signal,
+                commit: action => this.serialize(owner.workspace, action),
+                review: createTextbookReviewer(store, { budget: this.config.reviewBudgetUsd ?? 0, job: job.id, retryUncertain: job.retryUncertain, apiKey: process.env.TYPESAFE_API_KEY ?? '', signal: this.shutdown.signal }),
+                generate: input => generatePageCandidate(this.ctx, store.workspace, job.model, input, this.config.parseTimeoutMs, this.shutdown.signal),
+            });
+        }
     }
     async body(request, limit) {
         if (Number(request.headers['content-length']) > limit)

@@ -8,7 +8,7 @@ interface Props {
     visible: boolean;
     failed: boolean;
 }
-/** Render read-only data with in-memory learning actions; no mutation callback enters this prototype. */
+/** Render read-only records with in-memory plan and learning actions; no business mutations enter this prototype. */
 export declare function SidebarPrototype(props: Props): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=sidebar-prototype.d.ts.map

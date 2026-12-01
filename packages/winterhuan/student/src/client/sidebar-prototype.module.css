@@ -20,11 +20,18 @@
 .badge { padding: 4px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-interactive-bg-hover); }
 .taskActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .taskActions > button:first-child { flex: 1; }
-.plan { display: grid; gap: 12px; }
-.plan ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.plan li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--dsw-alias-border-l2); overflow-wrap: anywhere; }
+.subjects { display: grid; gap: 12px; min-width: 0; }
+.planHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.subjectNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.subjectButton { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; height: auto; min-width: 0; text-align: left; background: var(--dsw-alias-interactive-bg-hover); }
+.subjectButton[aria-pressed='true'] { box-shadow: var(--dsw-elevation-soft); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-link); }
+.subjectButton strong { display: flex; align-items: center; gap: 8px; font-size: 20px; line-height: 28px; font-weight: 500; }
+.subjectNumber, .subjectButton small { font-size: 12px; line-height: 20px; font-weight: 400; color: var(--dsw-alias-label-secondary); }
+.subjectTopic { flex: 1; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
 .footnote { font-size: 12px; line-height: 20px; }
 .focusHeader { display: grid; gap: 8px; }
+.focusLayout .subjectNav { grid-template-columns: minmax(0, 1fr); }
+.focusLayout .subjectButton { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; }
 .focusLayout .task { padding: 0 0 24px; border-radius: 0; box-shadow: none; background: transparent; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
 .focusLayout .task h2 { font-size: 24px; line-height: 32px; }
 .disclosures { display: grid; gap: 8px; }
@@ -32,10 +39,11 @@
 .disclosureButton { width: 100%; justify-content: space-between; }
 .disclosure .content { padding: 16px 8px; }
 .directoryLayout { padding-inline: 16px; }
-.directoryBody { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; }
+.directoryBody { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
 .directory { display: grid; align-content: start; gap: 12px; padding-right: 12px; border-right: 0.5px solid var(--dsw-alias-border-l2); }
 .directory .navigation { flex-direction: column; }
 .directory .navigation button { justify-content: start; padding: 8px; min-height: 36px; }
+.directory .subjectNav { grid-template-columns: minmax(0, 1fr); }
 .directoryContent { display: grid; align-content: start; gap: 20px; min-width: 0; }
 .directoryContent .task { padding: 16px; }
 .pageHeading { display: grid; gap: 4px; }
@@ -64,6 +72,7 @@
   .task { padding: 20px; }
   .directoryBody { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .directory { padding: 0 0 16px; border-right: 0; border-bottom: 0.5px solid var(--dsw-alias-border-l2); gap: 8px; }
-  .directory .navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .directory .footnote { display: none; }
+  .directory .navigation, .directory .subjectNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .subjectButton { padding: 8px; }
+  .subjectButton strong { font-size: 16px; line-height: 24px; gap: 4px; }
 }

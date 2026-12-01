@@ -6,8 +6,8 @@ import { stateSchema } from '../schema.ts'
 import { readLessonFile, type LessonFileRead } from './lessons.ts'
 import { scopeSupports } from '../capabilities.ts'
 import { studyDay } from '../learning/shared.ts'
-import { blockSchema, termSettingsSchema, dailyPlanSchema } from './schema.ts'
-import { deriveEvidence, evidenceDay } from '../learning/evidence.ts'
+import { blockSchema, dailyPlanSchema } from './schema.ts'
+import { deriveEvidence } from '../learning/evidence.ts'
 import { replayMistake } from '../learning/schedule.ts'
 import { migrateStudyFile } from './legacy.ts'
 import { validateStudyFiles, type FileIssue, type ParsedFile, type ValidationResult, type ValidatedWorkspace, type NativeInputObservation } from './validation.ts'
@@ -214,16 +214,19 @@ async function readWorkspaceFiles(fs: StudyFiles, signal: AbortSignal, prior: re
         input.push({ path, value })
       } catch (error) { discoveryIssues.push({ path, field: '', rule: 'json', correction: error instanceof Error ? error.message : 'Save valid UTF-8 JSON.' }) }
     }
-    const settingsValue = termSettingsSchema.safeParse(input.find(entry => entry.path === '.study/settings.json')?.value)
     const parsedBlocks = input.flatMap(entry => { const parsed = blockSchema.safeParse(entry.value); return parsed.success ? [parsed.data] : [] })
-    const days = settingsValue.success ? deriveEvidence({ settings: settingsValue.data, blocks: parsedBlocks, worksheets: [], nativeSources, openmaicSources }).entries.filter(entry => entry.sourceStatus === 'known' && entry.result !== 'unassessed').flatMap(entry => { const day = evidenceDay(entry); return day ? [day] : [] }) : []
+    // Recorded dates select files only; authenticated sources still determine learning evidence.
+    const days = parsedBlocks.flatMap(block => block.responses.flatMap(response => {
+      const date = response.answerDate
+      return date?.kind === 'instant' ? [studyDay(date.at)] : date?.kind === 'day' ? [date.day] : []
+    }))
     const selectedDays = new Set([studyDay(options.now ?? Date.now()), ...[...new Set(days)].sort().reverse().slice(0, 3), ...(options.planDay ? [options.planDay] : [])])
     for (const block of parsedBlocks) if (block.plan && block.responses.some(response => { const date = response.answerDate; return date?.kind === 'instant' ? selectedDays.has(studyDay(date.at)) : date?.kind === 'day' && selectedDays.has(date.day) })) selectedDays.add(block.plan.day)
     const resumed = parsedBlocks.filter(block => block.endedAt === undefined || block.rounds?.some(round => round.endedAt === undefined)).sort((a, b) => b.startedAt - a.startedAt)[0]
     if (resumed?.plan) selectedDays.add(resumed.plan.day)
     const finished = parsedBlocks.filter(block => block.plan && block.endedAt !== undefined && studyDay(block.endedAt) === studyDay(options.now ?? Date.now())).sort((a, b) => b.endedAt! - a.endedAt!)[0]
     if (finished?.plan) selectedDays.add(finished.plan.day)
-    // Read direct origins once; a chain is invalid and never followed recursively.
+    // Each loaded plan may contain other tasks with their own direct origins.
     const readPlan = async (path: string) => {
       const index = planPaths.indexOf(path), observed = planBefore[index]
       if (!observed || observed.type !== 'file' || (observed.size ?? 0) > 1_048_576 || files.some(file => file.path === path)) return
@@ -236,8 +239,10 @@ async function readWorkspaceFiles(fs: StudyFiles, signal: AbortSignal, prior: re
       } catch (error) { if (signal.aborted) throw error; discoveryIssues.push({ path, field: '', rule: 'plan-read', correction: error instanceof Error ? error.message : 'Restore the original daily plan; saved activity and answers are retained.' }) }
     }
     for (const day of selectedDays) await readPlan(`.study/plans/${day}.json`)
-    const origins = input.flatMap(entry => { const parsed = dailyPlanSchema.safeParse(entry.value); return parsed.success ? parsed.data.tasks.flatMap(task => task.original ? [task.original.day] : []) : [] })
-    for (const day of new Set(origins)) await readPlan(`.study/plans/${day}.json`)
+    for (let index = 0; index < input.length; index++) {
+      const parsed = dailyPlanSchema.safeParse(input[index]!.value)
+      if (parsed.success) for (const task of parsed.data.tasks) if (task.original) await readPlan(`.study/plans/${task.original.day}.json`)
+    }
     const validation: ValidationResult = validateStudyFiles(input, available, nativeSources, openmaicSources)
     const retired = validation.workspace ? retiredBlockIds(validation.workspace.settings) : new Set<string>()
     for (const entry of validation.workspace?.settings.retiredEmptyBlocks ?? []) {

@@ -20,13 +20,16 @@ import { LlmAdapter, createUserMessage, ToolCallId, type GenerateOptions, type S
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { expect, it, onTestFinished } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import * as Student from '../src/agent.ts'
 import { readStudentWorkspace } from '../src/transport.ts'
 import { deriveEvidence } from '../src/learning/evidence.ts'
 import { resolveNativeSources } from '../src/native-source.ts'
 import { validateStudyFiles } from '../src/files/validation.ts'
 import { queryWorkspace } from '../src/learning/queries.ts'
+import { dailyPlanSchema, type DailyTask } from '../src/files/schema.ts'
+import { nodeStudyFiles } from '../src/files/node.ts'
+import { readWorkspace } from '../src/files/read.ts'
 import { NOW, setup } from './fixtures.ts'
 
 class Replies extends LlmAdapter {
@@ -71,6 +74,47 @@ async function fixture(fault?: 'unreadable' | 'invalid' | 'no-workspace' | 'suba
   const answer = async (text = '24') => { agent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text }] })); await agent.whenIdle(); expect(failures).toEqual([]) }
   return { ctx, agent, handle, adapter, cwd, settings, block, settingsPath, blockPath, read, answer }
 }
+
+it('loads every referenced plan and keeps a stable read when another Session verifies an earlier answer', async () => {
+  const f = await fixture()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-27T12:00:00+08:00'))
+  onTestFinished(() => clock.mockRestore())
+  await f.answer()
+  const source = (await f.read()).native.observations[0]!
+  const responseId = source.learningScope!.responseId!
+  await writeFile(f.blockPath, JSON.stringify({ ...f.block, plan: { day: '2026-11-29', taskId: 'carry-answer' },
+    responses: [{ id: responseId, questionId: 'q1', rawResponse: '24', assistance: 'independent', source: { kind: 'native', sessionId: source.sessionId, messageId: source.messageId, inputVersion: source.inputVersion, receiptAt: source.receiptAt }, answerDate: { kind: 'instant', at: source.receiptAt, basis: 'native-input', sourceVersion: source.inputVersion } }],
+    assessments: [{ id: 'a1', responseId, result: 'correct', assistance: 'independent', feedback: 'Correct', answerEvidence: '24 + 38 = 62', assessedAt: Date.now() }] }))
+  await writeFile(join(f.cwd, '.study/blocks/other.json'), JSON.stringify({ ...f.block, id: 'other', endedAt: Date.now(), plan: { day: '2026-11-27', taskId: 'carry-other' }, currentQuestionId: undefined, questions: [] }))
+  const task = (id: string, blockId: string, extra: Partial<DailyTask> = {}): DailyTask => ({ id, subject: 'math', purpose: 'resume', familyIds: [], reason: 'Resume original activity', basis: [], ending: 'original-activity', state: 'paused', activity: { blockId }, outcomes: [], ...extra })
+  const plans = [
+    { day: '2026-11-25', tasks: [task('other', 'other', { state: 'carried-forward', carriedTo: { day: '2026-11-27', taskId: 'carry-other' } })] },
+    { day: '2026-11-27', tasks: [task('answer', f.block.id, { state: 'carried-forward', carriedTo: { day: '2026-11-29', taskId: 'carry-answer' } }), task('carry-other', 'other', { original: { day: '2026-11-25', taskId: 'other' } })] },
+    { day: '2026-11-29', tasks: [task('carry-answer', f.block.id, { original: { day: '2026-11-27', taskId: 'answer' } })] },
+  ]
+  await mkdir(join(f.cwd, '.study/plans'))
+  for (const { day, tasks } of plans) {
+    const at = Date.parse(`${day}T12:00:00+08:00`)
+    const plan = dailyPlanSchema.parse({ format: 2, kind: 'daily-plan', learnerId: f.settings.learnerId, termId: f.settings.termId, id: `day-${day}`, day, timezone: 'Asia/Shanghai', revision: 1, createdAt: at, updatedAt: at, policyVersion: 1, settingsVersion: 'fixture', subjects: ['math'], state: 'paused', tasks, choices: [{ id: `choice-${day}`, at, revision: 1, action: 'carry', reason: 'Continue original activities', taskIds: tasks.map(task => task.id), replacedTaskIds: [] }] })
+    await writeFile(join(f.cwd, `.study/plans/${day}.json`), JSON.stringify(plan))
+  }
+  clock.mockReturnValue(Date.parse('2026-12-01T12:00:00+08:00'))
+  const files = nodeStudyFiles(f.cwd)
+  const withoutHistory = await readWorkspace(files, new AbortController().signal)
+  expect(withoutHistory.issues).toEqual([])
+  expect(withoutHistory.files.filter(file => file.file?.kind === 'daily-plan')).toHaveLength(3)
+  await f.handle.dispose()
+  const later = await f.ctx.agents.create({ sessionId: SessionId('later-plan-reader'), agentOptions: { provider: 'native-fixture', model: 'native-fixture' }, meta: { cwd: f.cwd }, setup: async ctx => { await ctx.plugin(Student) } })
+  const result = await readStudentWorkspace({ agent: later.agent, signal: new AbortController().signal })
+  expect(result.read.status).toBe('valid')
+  expect(deriveEvidence(result.read.workspace!).entries[0]).toMatchObject({ sourceStatus: 'known', responseId })
+  const invalid = JSON.parse(await readFile(f.blockPath, 'utf8'))
+  invalid.plan.taskId = 'missing-task'
+  await writeFile(f.blockPath, JSON.stringify(invalid))
+  const rejected = await readStudentWorkspace({ agent: later.agent, signal: new AbortController().signal })
+  expect(rejected.read.status).toBe('invalid')
+  expect(rejected.read.issues).toContainEqual(expect.objectContaining({ rule: 'plan-binding' }))
+})
 
 it('captures an ordinary native composer answer before academic writes and exposes its stable response owner', async () => {
   const f = await fixture()

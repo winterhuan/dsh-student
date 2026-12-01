@@ -115,7 +115,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
             scope: {
                 id: string;
                 description: string;
-                modality: "listening" | "written" | "oral" | "audiovisual" | "performed";
+                modality: "written" | "oral" | "listening" | "audiovisual" | "performed";
                 numberMax?: number | undefined;
                 vocabulary?: string[] | undefined;
             };
@@ -395,7 +395,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
     assessments: {
         id: string;
         responseId: import("./files/schema.ts").ResponseId;
-        result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
+        result: "correct" | "incorrect" | "partial" | "unassessed" | "stuck";
         assistance: "unknown" | "independent" | "hint" | "worked-example";
         feedback: string;
         answerEvidence: string;
@@ -409,7 +409,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
             rawResponse: string;
         } | undefined;
         userConfirmation?: string | undefined;
-        errorType?: "pattern" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "listening" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
+        errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
         official?: {
             recordId: string;
             seq: number;

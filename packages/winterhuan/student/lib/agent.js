@@ -1,8 +1,8 @@
-import { t as applicationStudyFiles } from "./application-d-GwG7tn.js";
-import { G as worksheetSchema, J as canonical, M as assessmentSchema, O as openmaicAcademicQuestion, Ot as sectionReadiness, P as blockSchema, Q as matchChoice, Vt as validateCourseWorkspace, W as termSettingsSchema, t as readWorkspace, vt as readLessonFile } from "./read-CdWJ-XNL.js";
-import { a as reviewedCourseRequirement, c as openmaicEntityId, d as readStudentWorkspace, h as nativeMessageHash, i as reviewQuestionsCurrent, n as generationRequestSchema, r as courseReviewInput, u as courseReviewModel } from "./generation-zawtKENU.js";
-import { a as queryWorkspace } from "./queries-BX0UGCsX.js";
-import { n as selectedKnowledgeLesson, r as TextbookStore, t as readKnowledge } from "./read-Dbn42x7t.js";
+import { t as applicationStudyFiles } from "./application--ycCSVu1.js";
+import { G as worksheetSchema, J as canonical, M as assessmentSchema, O as openmaicAcademicQuestion, Ot as sectionReadiness, P as blockSchema, Q as matchChoice, Vt as validateCourseWorkspace, W as termSettingsSchema, t as readWorkspace, vt as readLessonFile } from "./read-Boj0XEiW.js";
+import { a as reviewedCourseRequirement, c as openmaicEntityId, d as readStudentWorkspace, h as nativeMessageHash, i as reviewQuestionsCurrent, n as generationRequestSchema, r as courseReviewInput, u as courseReviewModel } from "./generation-B_JmHAd0.js";
+import { a as queryWorkspace } from "./queries-MCT9NyK9.js";
+import { n as selectedKnowledgeLesson, r as TextbookStore, t as readKnowledge } from "./read-gXwbvxuy.js";
 import "node:module";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";

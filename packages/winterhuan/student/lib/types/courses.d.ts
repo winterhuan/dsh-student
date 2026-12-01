@@ -56,9 +56,9 @@ export declare const unitCourseSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
-                listening: "listening";
                 written: "written";
                 oral: "oral";
+                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -110,9 +110,9 @@ export declare const courseQuestionPlanSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
-                listening: "listening";
                 written: "written";
                 oral: "oral";
+                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -187,9 +187,9 @@ export declare const miniLessonSchema: z.ZodObject<{
         id: z.ZodString;
         description: z.ZodString;
         modality: z.ZodEnum<{
-            listening: "listening";
             written: "written";
             oral: "oral";
+            listening: "listening";
             audiovisual: "audiovisual";
             performed: "performed";
         }>;
@@ -197,8 +197,8 @@ export declare const miniLessonSchema: z.ZodObject<{
         vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strict>;
     purpose: z.ZodEnum<{
-        explanation: "explanation";
         review: "review";
+        explanation: "explanation";
         temporary: "temporary";
     }>;
     sourceLessonId: z.ZodOptional<z.ZodString>;

@@ -55,7 +55,7 @@ export declare function studyStatus(state: StudyState, now: number): {
             confirmedAt: number;
             posture: "keep-up" | "catch-up";
             preview: boolean;
-            pace: "teaching" | "review";
+            pace: "review" | "teaching";
         } | undefined;
     }[];
     unconfirmedSubjects: string[];
@@ -295,7 +295,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         stuck?: boolean | undefined;
     } | null;
     feedback: {
-        result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
+        result: "correct" | "incorrect" | "partial" | "unassessed" | "stuck";
         assistance: "unknown" | "independent" | "hint" | "worked-example";
         id: string;
         sessionId: string;

@@ -1,10 +1,10 @@
-import { n as StudyReadCacheOwner, r as StudyBackupRetention, t as applicationStudyFiles } from "./application-d-GwG7tn.js";
-import { Et as readInteractiveLessons, J as canonical, t as readWorkspace, vt as readLessonFile } from "./read-CdWJ-XNL.js";
-import { C as textbookCommand, T as uploadSchema, _ as panelIntentSchema, d as readStudentWorkspace, g as panelDisplay, v as knowledgeIndexSchema, w as textbookId, y as TextbookError } from "./generation-zawtKENU.js";
-import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-BX0UGCsX.js";
-import { n as selectedKnowledgeLesson, r as TextbookStore, t as readKnowledge } from "./read-Dbn42x7t.js";
-import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-DIyCnb85.js";
-import { n as saveManual, t as manualFields } from "./manual-CKtLqXxH.js";
+import { n as StudyReadCacheOwner, r as StudyBackupRetention, t as applicationStudyFiles } from "./application--ycCSVu1.js";
+import { Et as readInteractiveLessons, J as canonical, t as readWorkspace, vt as readLessonFile } from "./read-Boj0XEiW.js";
+import { C as textbookCommand, T as uploadSchema, _ as panelIntentSchema, d as readStudentWorkspace, g as panelDisplay, v as knowledgeIndexSchema, w as textbookId, y as TextbookError } from "./generation-B_JmHAd0.js";
+import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-MCT9NyK9.js";
+import { n as selectedKnowledgeLesson, r as TextbookStore, t as readKnowledge } from "./read-gXwbvxuy.js";
+import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-CLsjauY-.js";
+import { n as saveManual, t as manualFields } from "./manual-BEbMpLOL.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { defineTool } from "@deepseek-ai/dsh-tools";
@@ -23,7 +23,7 @@ import { createServer } from "node:https";
 import { isIP } from "node:net";
 import "node:async_hooks";
 import "node:util/types";
-//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-value_60f412e8de01ff6d1abcfe366664d716/node_modules/@deepseek-ai/dsh-util-values/lib/index.js
+//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-values@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-util-values/lib/index.js
 /**
 * Lazily scanned view of one JSON object's top-level fields, built from text
 * that may still be streaming or from an already parsed object. Nothing is
@@ -700,7 +700,7 @@ function deepFreeze(value) {
 	return value;
 }
 //#endregion
-//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-crypt_15e86a8a5c27fa07350d4455d066c634/node_modules/@deepseek-ai/dsh-util-crypto/lib/index.js
+//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-crypto@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-util-crypto/lib/index.js
 /**
 * Random v4 UUID, minted from `crypto.getRandomValues`.
 * @returns the UUID string.
@@ -713,7 +713,7 @@ function randomUUID$1() {
 	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 //#endregion
-//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-timeout@0._033c7e525df4c9cad59bf8fbedf14a09/node_modules/@deepseek-ai/dsh-timeout/lib/index.js
+//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-timeout@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-timeout/lib/index.js
 /** Largest delay Node schedules without clamping it to one millisecond. */
 const MAX_TIMER_DELAY_MS = 2147483647;
 //#endregion
@@ -739,7 +739,7 @@ var HarnessError = class extends Error {
 	}
 };
 //#endregion
-//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-llm@0.2.2-_5c1ba2f076b7e08c630368e420c4b5b4/node_modules/@deepseek-ai/dsh-llm/lib/index.js
+//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-llm@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0_@deepseek-ai+dsh-error@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0_/node_modules/@deepseek-ai/dsh-llm/lib/index.js
 /**
 * Bound one `notice` summary to {@link CONTEXT_SUMMARY_MAX_CHARS}.
 * @param summary - the producer's one-line account, of any length.
@@ -2779,7 +2779,7 @@ let StudentRemote = (() => {
 	};
 })();
 //#endregion
-//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-llm@0.2.2-_5c1ba2f076b7e08c630368e420c4b5b4/node_modules/@deepseek-ai/dsh-llm/lib/types/brand.js
+//#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-llm@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0_@deepseek-ai+dsh-error@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0_/node_modules/@deepseek-ai/dsh-llm/lib/types/brand.js
 /**
 * dsh-llm's owned branded ids: tool-call correlation and provider request
 * diagnostics.

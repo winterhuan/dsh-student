@@ -8,7 +8,7 @@ export declare function textbookSnapshot(store: TextbookStore, bookId: string): 
         format: 1;
         id: string;
         title: string;
-        subject: "other" | "chinese" | "math" | "english";
+        subject: "chinese" | "math" | "english" | "other";
         expectedPages: number | null;
         revision: number;
         confirmedAt?: number | undefined;

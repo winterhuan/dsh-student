@@ -76,6 +76,7 @@
   },
   "name": "@winterhuan/dsh-student-workspace",
   "scripts": {
+    "prototype:sidebar": "node scripts/sidebar-prototype.mjs",
     "build:host": "node scripts/build-openmaic.mjs && tsc -b tsconfig.host.json && tsdown --config-loader native --env.DSH_BUILD_FACE host",
     "build:client": "tsc -b tsconfig.client.json && tsdown --config-loader native --env.DSH_BUILD_FACE client",
     "build": "pnpm run build:host && pnpm run build:client",

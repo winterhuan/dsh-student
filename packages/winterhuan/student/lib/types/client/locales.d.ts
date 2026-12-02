@@ -1,5 +1,27 @@
 export declare const NS = "studentDesk";
 export declare const zh: {
+    prototypeMyTextbooks: string;
+    prototypeSchoolRegion: string;
+    prototypeRegionUnset: string;
+    prototypeRegionPlaceholder: string;
+    prototypeRegionalHelp: string;
+    prototypeCurrentTextbook: string;
+    prototypeAddTextbook: string;
+    prototypeUseTextbook: string;
+    prototypeVolume: string;
+    prototypeTextbookScope: string;
+    prototypeCurrentTextbooks: string;
+    prototypeAllTextbooks: string;
+    prototypePreviousTextbook: string;
+    prototypeTextbookNeedsContent: string;
+    prototypeNewTextbookHelp: string;
+    prototypeTextbookDemo: string;
+    prototypeSampleTextbook: string;
+    prototypeSamplePublisher: string;
+    prototypeSampleEdition: string;
+    prototypeSampleGrade: string;
+    prototypeSampleVolume: string;
+    prototypeUnmappedSubjects: string;
     prototypeTitle: string;
     prototypeSwitch: string;
     prototypePrevious: string;

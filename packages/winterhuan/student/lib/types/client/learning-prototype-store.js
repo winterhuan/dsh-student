@@ -5,7 +5,8 @@ export function learningContent(state, selection) {
     const mistake = selection.kind === 'mistake' ? state.mistakes.find(item => item.id === selection.id) : undefined;
     const mother = selection.kind === 'knowledge' ? state.mothers.find(item => item.nodeId === selection.id && item.reviewed) : state.mothers.find(item => item.id === (mistake?.motherId ?? selection.id));
     const node = state.knowledge.find(item => item.id === (mother?.nodeId ?? selection.id));
-    return { nodeId: node.id, ...(mother ? { motherId: mother.id } : {}), title: selection.kind === 'knowledge' ? node.title : mother.title, subject: node.subject,
+    const book = state.textbooks.find(item => item.id === node.textbookId);
+    return { textbookId: book.id, textbook: [book.title, book.publisher, book.edition, book.grade, book.volume].join(' · '), nodeId: node.id, ...(mother ? { motherId: mother.id } : {}), title: selection.kind === 'knowledge' ? node.title : mother.title, subject: node.subject,
         prompt: mistake?.prompt ?? mother?.prompt ?? node.prompt, explanation: mother?.method ?? node.notes,
         source: mother?.source ?? node.source, reviewed: node.reviewed && (!mother || mother.reviewed), };
 }
@@ -18,7 +19,7 @@ export function recommendation(state) {
     ];
     return candidates.find(selection => {
         const content = learningContent(state, selection), node = state.knowledge.find(item => item.id === content.nodeId);
-        return content.reviewed && (!node.prerequisite || state.knowledge.find(item => item.id === node.prerequisite)?.level === 'mastered')
+        return state.activeTextbooks[content.subject] === content.textbookId && content.reviewed && (!node.prerequisite || state.knowledge.find(item => item.id === node.prerequisite)?.level === 'mastered')
             && !state.tasks.some(task => task.selection.kind === selection.kind && task.selection.id === selection.id && ['finished', 'skipped'].includes(task.stage));
     });
 }
@@ -43,11 +44,14 @@ export function createLearningPrototypeStore(t) {
     return defineStore({
         // shortcut: synthetic evidence and generated content; replace with validated resources after the design is chosen.
         init: () => ({
+            region: '', libraryScope: 'current',
+            textbooks: ['chinese', 'math', 'english'].map(subject => ({ id: subject, subject, title: t('prototypeSampleTextbook').replace('{subject}', t(subject)), publisher: t('prototypeSamplePublisher'), edition: t('prototypeSampleEdition'), grade: t('prototypeSampleGrade'), volume: t('prototypeSampleVolume') })),
+            activeTextbooks: { chinese: 'chinese', math: 'math', english: 'english' },
             knowledge: [
-                { id: 'math-base', subject: 'math', title: t('prototypeTenTitle'), source: t('prototypeMathSource'), notes: t('prototypeTenNotes'), prompt: t('prototypeTenPrompt'), evidence: t('prototypeTenEvidence'), level: 'mastered', reviewed: true },
-                { id: 'math', subject: 'math', title: t('prototypeMathTopic'), source: t('prototypeMathSource'), notes: t('prototypeMathExplanation'), prompt: t('prototypeMathPrompt'), evidence: t('prototypeMathEvidence'), level: 'weak', prerequisite: 'math-base', reviewed: true },
-                { id: 'chinese', subject: 'chinese', title: t('prototypeChineseTopic'), source: t('prototypeChineseSource'), notes: t('prototypeChineseExplanation'), prompt: t('prototypeChinesePrompt'), evidence: t('prototypeChineseEvidence'), level: 'weak', reviewed: true },
-                { id: 'english', subject: 'english', title: t('prototypeEnglishTopic'), source: t('prototypeEnglishSource'), notes: t('prototypeEnglishExplanation'), prompt: t('prototypeEnglishPrompt'), evidence: t('prototypeEnglishEvidence'), level: 'new', reviewed: true },
+                { id: 'math-base', textbookId: 'math', subject: 'math', title: t('prototypeTenTitle'), source: t('prototypeMathSource'), notes: t('prototypeTenNotes'), prompt: t('prototypeTenPrompt'), evidence: t('prototypeTenEvidence'), level: 'mastered', reviewed: true },
+                { id: 'math', textbookId: 'math', subject: 'math', title: t('prototypeMathTopic'), source: t('prototypeMathSource'), notes: t('prototypeMathExplanation'), prompt: t('prototypeMathPrompt'), evidence: t('prototypeMathEvidence'), level: 'weak', prerequisite: 'math-base', reviewed: true },
+                { id: 'chinese', textbookId: 'chinese', subject: 'chinese', title: t('prototypeChineseTopic'), source: t('prototypeChineseSource'), notes: t('prototypeChineseExplanation'), prompt: t('prototypeChinesePrompt'), evidence: t('prototypeChineseEvidence'), level: 'weak', reviewed: true },
+                { id: 'english', textbookId: 'english', subject: 'english', title: t('prototypeEnglishTopic'), source: t('prototypeEnglishSource'), notes: t('prototypeEnglishExplanation'), prompt: t('prototypeEnglishPrompt'), evidence: t('prototypeEnglishEvidence'), level: 'new', reviewed: true },
             ],
             mothers: [
                 { id: 'make-ten', nodeId: 'math', title: t('prototypeMathMother'), prompt: t('prototypeMathPrompt'), method: t('prototypeMathExplanation'), constraints: t('prototypeMathConstraints'), criteria: t('prototypeMathCriteria'), source: t('prototypeMathSource'), reviewed: true },
@@ -57,10 +61,17 @@ export function createLearningPrototypeStore(t) {
             tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'textbooks', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
         }),
         actions: {
+            setRegion: (state, region) => { state.region = region; },
+            chooseTextbook: (state, subject, id) => { state.activeTextbooks[subject] = id; state.preparing = null; },
+            addTextbook: (state, book) => { state.textbooks.push(book); state.activeTextbooks[book.subject] = book.id; state.preparing = null; },
+            filterTextbooks: (state, scope) => { state.libraryScope = scope; },
             navigate: (state, desk) => { state.desk = desk; },
             browse: (state, library, selected) => { state.library = library; if (selected) {
                 state.selected = selected;
-                state.subject = learningContent(state, selected).subject;
+                const content = learningContent(state, selected);
+                state.subject = content.subject;
+                if (content.textbookId !== state.activeTextbooks[content.subject])
+                    state.libraryScope = 'all';
             } },
             filter: (state, subject) => { state.subject = subject; },
             prepare: (state, selection) => { state.preparing = selection; state.method = selection.kind === 'knowledge' ? 'lesson' : 'questions'; state.desk = 'learn'; },
@@ -74,7 +85,7 @@ export function createLearningPrototypeStore(t) {
                     return;
                 let task = state.tasks.find(item => item.selection.kind === state.preparing.kind && item.selection.id === state.preparing.id && item.method === state.method && !['finished', 'skipped'].includes(item.stage));
                 if (!task) {
-                    task = { id, selection: { ...state.preparing }, title: content.title, subject: content.subject, method: state.method, planned, stage: 'ready', artifacts: {} };
+                    task = { id, textbookId: content.textbookId, textbook: content.textbook, selection: { ...state.preparing }, title: content.title, subject: content.subject, method: state.method, planned, stage: 'ready', artifacts: {} };
                     state.tasks.push(task);
                     task = state.tasks[state.tasks.length - 1];
                 }

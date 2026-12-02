@@ -51,7 +51,15 @@
 .prompt { font-size: 16px; line-height: 24px; }
 .prototype textarea { width: 100%; resize: vertical; padding: 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font: inherit; }
 .libraryRoot { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
-.textbooks { min-height: 0; flex: 1; }
+.textbookSetup { display: grid; gap: 16px; padding: 20px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xl); }
+.textbookChoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.textbookChoices label { display: grid; gap: 8px; min-width: 0; }
+.textbookChoices select { width: 100%; margin-left: 0; }
+.regionField { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 440px; }
+.regionField input { flex: 1; min-width: 0; }
+.textbookEntry { justify-content: flex-start; text-align: left; }
+.textbooks { min-height: 0; flex: none; }
+.textbooks > main { height: auto; overflow: visible; }
 .textbooks[hidden] { display: none; }
 .libraryTabs { border-bottom: 0.5px solid var(--dsw-alias-border-l2); padding-bottom: 12px; }
 .libraryTools { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
@@ -71,7 +79,7 @@
 .switcher button { flex-shrink: 0; }
 @container (max-width: 600px) {
   .libraryBody { grid-template-columns: minmax(0, 1fr); }
-  .subjectColumns { grid-template-columns: minmax(0, 1fr); }
+  .subjectColumns, .textbookChoices { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 440px) {
   .deskLayout { padding: 16px 16px 100px; gap: 16px; }

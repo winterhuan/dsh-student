@@ -13,7 +13,7 @@ export function learningMenu(catalog, school, learnerId, termId, page = 'plan') 
             const material = course.materials.find(item => item.revision === section.materialRevision);
             const current = !!material && book?.editionStatus === 'identified' && book.edition === material.edition && adoption?.unit === course.unit
                 && material.revision === course.currentMaterialRevision && sectionReadiness(course, section.id) === 'ready';
-            return { course, section, current, schoolMaterialId: current ? book.id : undefined, source: [material?.edition === book?.edition ? book?.title : undefined, material?.edition, course.unit, section.title].filter(Boolean).join(' · ') };
+            return { course, section, current, source: [material?.edition === book?.edition ? book?.title : undefined, material?.edition, course.unit, section.title].filter(Boolean).join(' · ') };
         });
     });
     for (const lesson of catalog.lessons) {
@@ -25,7 +25,7 @@ export function learningMenu(catalog, school, learnerId, termId, page = 'plan') 
         if (lesson.course && (!linked || linked.section.materialRevision !== lesson.course.materialRevision || (!linked.current && page === 'plan')))
             continue;
         rows.push({ key: 'lesson:' + lesson.id, id: lesson.id, kind: 'lesson', title: lesson.title, source: linked?.source ?? '',
-            schoolMaterialId: linked?.schoolMaterialId, referenceOnly: !!linked && !linked.current, suggested: !!linked?.current && lesson.activity?.state !== 'ended', continuing: lesson.activity?.state === 'paused' || lesson.activity?.state === 'learning' });
+            referenceOnly: !!linked && !linked.current, suggested: !!linked?.current && lesson.activity?.state !== 'ended', continuing: lesson.activity?.state === 'paused' || lesson.activity?.state === 'learning' });
     }
     for (const mini of catalog.miniLessons ?? []) {
         if (mini.learnerId !== learnerId || mini.termId !== termId)
@@ -43,7 +43,7 @@ export function learningMenu(catalog, school, learnerId, termId, page = 'plan') 
         if (referenceOnly && page === 'plan')
             continue;
         rows.push({ key: 'component:' + mini.id + ':' + mini.contentHash, id: mini.id, kind: 'component', title: mini.scope.description,
-            schoolMaterialId: linked ? linked.schoolMaterialId : playable?.schoolMaterialId, source: linked?.source ?? playable?.source ?? '', referenceOnly, suggested: !!linked?.current || !!playable?.suggested, sourceLessonId: mini.sourceLessonId });
+            source: linked?.source ?? playable?.source ?? '', referenceOnly, suggested: !!linked?.current || !!playable?.suggested, sourceLessonId: mini.sourceLessonId });
     }
     return rows;
 }

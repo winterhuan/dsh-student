@@ -6,7 +6,6 @@ export interface MenuEntry {
     kind: 'lesson' | 'component';
     title: string;
     source: string;
-    schoolMaterialId?: string | undefined;
     suggested: boolean;
     referenceOnly?: boolean;
     continuing?: boolean;

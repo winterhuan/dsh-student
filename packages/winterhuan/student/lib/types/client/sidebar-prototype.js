@@ -27,7 +27,7 @@ export function SidebarPrototype({ sessionId, visible, useResource, useSessions,
     const observed = goals.filter(goal => goal.feedback.length || goal.independentDays.length);
     return _jsxs("section", { className: css.sidebar, "aria-label": t('prototypePlan'), children: [_jsx(LearningMenu, { ...props, scope, sessionId, rows }, JSON.stringify([sessionId, scope])), _jsxs("details", { className: css.resources, children: [_jsx("summary", { children: t('menuLearningProgress') }), observed.length ? _jsx(CapabilityProgressView, { goals: observed, t: t }) : _jsx("p", { children: t('menuNoEvidence') })] })] });
 }
-/** Browse school books and their related resources in the primary knowledge library. */
+/** Browse and manage textbooks in the primary knowledge library. */
 export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }) {
     const sessions = useSessions(state => state.ids.map(id => state.byId[id]).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && item.projectionValues?.agentPreset === 'student'), (a, b) => a.length === b.length && a.every((item, i) => item === b[i]));
     const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index);
@@ -39,41 +39,10 @@ export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }) 
 }
 function LibrarySections({ sessionId, t, useResource, renderSlot }) {
     const [section, setSection] = useState('shelf');
-    const [variant, setVariant] = useState(() => new URLSearchParams(window.location.search).get('variant') ?? 'A');
-    const compare = section === 'shelf' && variant === 'B';
-    function switchLayout() {
-        const url = new URL(window.location.href);
-        const next = variant === 'B' ? 'A' : 'B';
-        url.searchParams.set('variant', next);
-        window.history.replaceState(window.history.state, '', url);
-        setVariant(next);
-    }
     const view = useMenuStudy(sessionId, true, t, useResource);
     const profile = view.data?.study?.profile;
     const grade = profile && (profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade)));
-    return _jsxs(_Fragment, { children: [profile && grade && _jsx("p", { className: css.profile, children: [profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ') }), _jsx(SegmentedControl, { id: "knowledge-sections", className: css.libraryMenu, label: t('menuLibrary'), value: section, onChange: setSection, options: [{ value: 'shelf', label: t('menuShelf') }, { value: 'manage', label: t('menuManageBooks') }] }), _jsxs("div", { className: compare ? css.compare : undefined, role: "tabpanel", id: `knowledge-sections-${section}-panel`, "aria-labelledby": `knowledge-sections-${section}`, children: [renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: section === 'manage', workspaceSessionId: sessionId }), section === 'shelf' && _jsx(SchoolResources, { view: view, t: t, expanded: compare }, String(compare))] }), section === 'shelf' && _jsx("div", { className: css.layoutSwitch, children: _jsx(Button, { size: "sm", onClick: switchLayout, children: t(compare ? 'menuShowShelfFirst' : 'menuCompareSchool') }) })] });
-}
-function SchoolResources({ view, t, expanded }) {
-    const { data, learnerId, termId } = view;
-    const [search, setSearch] = useState('');
-    if (!view.contextReady || !data?.study || !learnerId || !termId)
-        return catalogStatus(view, t);
-    const { courses, materials } = data.study;
-    const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library');
-    const term = search.trim().toLocaleLowerCase();
-    const matches = (item) => [item.source, item.title, t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')].some(text => text.toLocaleLowerCase().includes(term));
-    const visible = rows.filter(matches);
-    const others = visible.filter(item => !item.schoolMaterialId);
-    function list(items) {
-        return _jsx("ul", { children: items.map(item => _jsxs("li", { children: [_jsx("span", { children: item.title }), _jsx("small", { children: t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent') })] }, item.key)) });
-    }
-    return _jsxs("details", { className: css.school, open: expanded, children: [_jsxs("summary", { children: [t('menuSchoolBooks'), courses.length === 1 && courses[0].unit && _jsxs("span", { children: [t(courses[0].subject), " \u00B7 ", courses[0].unit] })] }), rows.length > 0 && _jsx("label", { className: css.search, children: _jsx("input", { type: "search", "aria-label": t('menuSearch'), placeholder: t('menuSearch'), value: search, onChange: event => setSearch(event.target.value) }) }), courses.map(course => {
-                const book = materials.find(item => item.id === course.materialId);
-                const items = visible.filter(item => item.schoolMaterialId && item.schoolMaterialId === course.materialId);
-                if (term && !items.length)
-                    return null;
-                return _jsxs("section", { children: [_jsx("h3", { children: book?.title || t(course.subject) }), _jsx("p", { children: [book?.edition, course.unit && t('menuCurrentUnit').replace('{unit}', course.unit)].filter(Boolean).join(' · ') }), items.length > 0 && list(items)] }, course.subject);
-            }), !courses.length && !term && _jsx("p", { children: t('menuSchoolEmpty') }), others.length > 0 && _jsxs("section", { children: [_jsx("h3", { children: t('menuOtherResources') }), list(others)] }), data.interactiveLessons.error ? catalogStatus(view, t) : term && !visible.length && _jsx("p", { role: "status", children: t('menuNoResults') })] });
+    return _jsxs(_Fragment, { children: [profile && grade && _jsx("p", { className: css.profile, children: [profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ') }), _jsx(SegmentedControl, { id: "knowledge-sections", className: css.libraryMenu, label: t('menuLibrary'), value: section, onChange: setSection, options: [{ value: 'shelf', label: t('menuShelf') }, { value: 'manage', label: t('menuManageBooks') }] }), _jsx("div", { role: "tabpanel", id: `knowledge-sections-${section}-panel`, "aria-labelledby": `knowledge-sections-${section}`, children: renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: section === 'manage', workspaceSessionId: sessionId }) })] });
 }
 /** Open a retained classroom or component without writing academic evidence. */
 function LearningMenu({ scope, sessionId, rows, useStore, actions, openLesson, readMini, t }) {

@@ -115,23 +115,14 @@ it('leaves an empty catalog empty', () => {
   expect(screen.queryByRole('button', { name: en.startToday })).toBeNull()
 })
 
-it('lists related resources in the primary library without playback or plan controls', () => {
+it('keeps school progress and interactive activities out of the primary library', () => {
   render(<KnowledgePrototype t={t} useSessions={() => [{ id: sessionId, cwd: workspace }]} useResource={resources()} renderSlot={() => null} />)
-  expect(screen.queryByRole('tab', { name: en.menuSchoolBooks })).toBeNull()
-  fireEvent.click(screen.getByText(en.menuSchoolBooks))
-  expect(screen.getByRole('heading', { name: 'Math' })).toBeTruthy()
-  const search = screen.getByRole('searchbox', { name: en.menuSearch })
-  fireEvent.change(search, { target: { value: 'School edition' } })
-  expect(screen.getByText(lesson.title, { exact: false })).toBeTruthy()
-  fireEvent.change(search, { target: { value: 'Build arrays' } })
-  expect(screen.getByText(mini.scope.description, { exact: false })).toBeTruthy()
-  expect(screen.queryByText(lesson.title, { exact: false })).toBeNull()
-  expect(screen.queryByRole('button', { name: en.menuEnter })).toBeNull()
-  click(en.menuCompareSchool)
-  expect(new URLSearchParams(window.location.search).get('variant')).toBe('B')
-  click(en.menuShowShelfFirst)
-  expect(new URLSearchParams(window.location.search).get('variant')).toBe('A')
-  expect(screen.queryByText(en.prototypePlan)).toBeNull()
+  expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([en.menuShelf, en.menuManageBooks])
+  expect(screen.queryByText(course.unit, { exact: false })).toBeNull()
+  expect(screen.queryByText(lesson.title)).toBeNull()
+  expect(screen.queryByText(mini.scope.description)).toBeNull()
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  expect(screen.queryByRole('button')).toBeNull()
 })
 
 it('shows the source used for the arrangement and the count after an actual finish', async () => {

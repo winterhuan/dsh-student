@@ -5,11 +5,6 @@ export declare const zh: {
     menuLibrary: string;
     menuShelf: string;
     menuManageBooks: string;
-    menuCompareSchool: string;
-    menuShowShelfFirst: string;
-    menuSearch: string;
-    menuOtherResources: string;
-    menuNoResults: string;
     menuCount: string;
     menuBasis: string;
     menuResumeReason: string;
@@ -18,9 +13,6 @@ export declare const zh: {
     menuChosenReason: string;
     menuLearningProgress: string;
     menuNoEvidence: string;
-    menuCurrentUnit: string;
-    menuSchoolBooks: string;
-    menuSchoolEmpty: string;
     menuBack: string;
     menuWorkspace: string;
     menuNoSession: string;

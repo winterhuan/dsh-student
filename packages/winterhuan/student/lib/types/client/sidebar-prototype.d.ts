@@ -16,7 +16,7 @@ type Base = Store & {
 };
 /** Display the daily plan in the current learning session’s right pane. */
 export declare function SidebarPrototype({ sessionId, visible, useResource, useSessions, ...props }: Base & Playback & PropsRuntime<'student.desk'>): import("react/jsx-runtime").JSX.Element;
-/** Browse school books and their related resources in the primary knowledge library. */
+/** Browse and manage textbooks in the primary knowledge library. */
 export declare function KnowledgePrototype({ t, useSessions, useResource, renderSlot }: {
     t: Translate;
 } & PropsRuntime<'main'> & PropsRenderSlots<'student.knowledge.textbooks'>): import("react/jsx-runtime").JSX.Element;

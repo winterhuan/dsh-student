@@ -6,6 +6,8 @@ import { NS, zh, en } from "./locales.js";
 import { tutorBridge, studentSessionBridge } from "./bridge.js";
 import { StudyDesk } from "./desk.js";
 import { TextbookLibrary } from "./textbooks-view.js";
+import { createLearningPrototypeStore } from "./learning-prototype-store.js";
+import { SidebarPrototype, KnowledgePrototype } from "./sidebar-prototype.js";
 import { KnowledgeLibrary } from "./knowledge/library.js";
 import { NS as knowledgeNS, zh as knowledgeZh, en as knowledgeEn } from "./knowledge/copy.js";
 import { registerTeachingAids } from "./teaching-aids.js";
@@ -72,18 +74,27 @@ export async function apply(context) {
     }), 'student: sidebar');
     context.inject(['remote.student', 'remote.studentOpenmaicPlayback'], scope => {
         const store = createStudentDraftStore();
-        scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({
-                async startLesson(sessionId, reading, requestId) {
-                    const result = await scope.remote.student.submitIntent(sessionId, { requestId, intent: { version: 2, nativeSessionId: sessionId, reading, request: readingLessonPrompt } }, new AbortController().signal);
-                    if (!result.ok)
-                        throw new Error(result.error.message);
-                    scope.uiWorkspace.openSession(sessionId);
-                },
-            }) }, KnowledgeLibrary));
+        const prototype = process.env.NODE_ENV !== 'production' && (process.env.DSH_CLIENT_SIDEBAR_PROTOTYPE === 'true' || new URLSearchParams(window.location.search).has('variant'));
+        if (prototype) {
+            const demo = createLearningPrototypeStore(t);
+            const inject = () => ({ openKnowledge: () => scope.layout.selectPanel(knowledgePanel), openWorkbench: () => scope.layout.selectPanel(null) });
+            scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, store: demo, inject }, KnowledgePrototype));
+            scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject }, SidebarPrototype));
+        }
+        else {
+            scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({
+                    async startLesson(sessionId, reading, requestId) {
+                        const result = await scope.remote.student.submitIntent(sessionId, { requestId, intent: { version: 2, nativeSessionId: sessionId, reading, request: readingLessonPrompt } }, new AbortController().signal);
+                        if (!result.ok)
+                            throw new Error(result.error.message);
+                        scope.uiWorkspace.openSession(sessionId);
+                    },
+                }) }, KnowledgeLibrary));
+            scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store, inject: () => studentCallbacks(scope) }, Desk));
+        }
         scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => scope.locale.bind(knowledgeNS)('title'), locale: knowledgeNS }, KnowledgeIcon));
         scope.slots.inject('student.knowledge.tools', () => scope.slots.register({ name: 'student.knowledge.tools', locale: NS, store, inject: () => studentCallbacks(scope) }, KnowledgeTools));
         scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: '@winterhuan/dsh-student', children: { 'student.desk': { kind: 'single', scope: 'root' } } }, Sidebar));
-        scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store, inject: () => studentCallbacks(scope) }, Desk));
     });
 }
 //# sourceMappingURL=sidebar.js.map

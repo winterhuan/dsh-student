@@ -1,14 +1,16 @@
-import type { Dashboard } from '../dashboard.ts';
-import type { DailyLearning } from '../learning/daily.ts';
+import type { PropsStore } from '@deepseek-ai/dsh-client-ui-slots';
 import type { Translate } from './locales.ts';
-interface Props {
-    data: Dashboard | undefined;
-    daily: DailyLearning | undefined;
+import { type createLearningPrototypeStore } from './learning-prototype-store.ts';
+type Props = PropsStore<ReturnType<typeof createLearningPrototypeStore>> & {
     t: Translate;
+    openKnowledge: () => void;
+    openWorkbench: () => void;
+};
+/** Render the session learning entry; plan and library data live in the shared, nonpersistent demo store. */
+export declare function SidebarPrototype(props: Props & {
     visible: boolean;
-    failed: boolean;
-}
-/** Render read-only records with in-memory plan and learning actions; no business mutations enter this prototype. */
-export declare function SidebarPrototype(props: Props): import("react/jsx-runtime").JSX.Element;
+}): import("react/jsx-runtime").JSX.Element;
+/** Extend the existing top-level knowledge entry with linked mothers, mistakes and generated content. */
+export declare function KnowledgePrototype(props: Props): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=sidebar-prototype.d.ts.map

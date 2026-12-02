@@ -26,7 +26,6 @@ import { unitCoursePrompt, dailyPlanPrompt, scopeConfirmationPrompt, continuePro
 import { CapabilityProgressView } from './capability-progress.tsx'
 import { TodayView } from './today-view.tsx'
 import css from './desk.module.css'
-import { SidebarPrototype } from './sidebar-prototype.tsx'
 
 type Study = NonNullable<Dashboard['study']>
 type Goal = { id: string; title: string }
@@ -282,7 +281,6 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
   const pendingFacts = context && typeof context === 'object' && 'pendingFacts' in context && Array.isArray(context.pendingFacts) ? context.pendingFacts : []
   const pendingCount = context && typeof context === 'object' && 'pendingFactCount' in context && typeof context.pendingFactCount === 'number' ? context.pendingFactCount : pendingFacts.length
   const pendingLabels = { answerDate: 'answerDateUnknown', assistance: 'assistanceUnknown', source: 'answerSourceUnknown', answerBasis: 'answerBasisUnknown', objectiveId: 'answerGoalUnknown' } as const
-  if (process.env.NODE_ENV !== 'production' && surface === 'desk' && (process.env.DSH_CLIENT_SIDEBAR_PROTOTYPE === 'true' || new URLSearchParams(window.location.search).has('variant'))) return <SidebarPrototype data={data} daily={daily} t={t} visible={visible} failed={workspace.stale} />
   return <main className={`student-desk ${css.desk}`} aria-label={t('title')}>
     <header className="student-top">
       <nav className={`student-tabs ${css.navigation}`} aria-label={t('title')}>

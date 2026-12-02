@@ -66,6 +66,8 @@ export function apply(ctx) {
 `)
 const patch = join(scratch, 'patch.json')
 await writeFile(patch, JSON.stringify([
+  // Keep this preview generation when production checks rebuild the same package.
+  { id: 'hmr', disabled: true }, { id: 'client-hmr', disabled: true },
   { id: 'workspace-controller', config: { documentsDirectory: project } },
   { id: 'agent-preset-registry', config: { default: 'student' } },
   { id: 'agent-default-model', config: { provider: 'sidebar-demo', model: 'demo' } },

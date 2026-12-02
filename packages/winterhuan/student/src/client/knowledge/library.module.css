@@ -106,3 +106,9 @@
 .directory > details { border-top: 1px solid var(--dsw-alias-border-l2); }
 .directory summary { padding: 12px 0; cursor: pointer; font-weight: 500; }
 .workbench > .reader:only-child { grid-column: 1 / -1; }
+
+.management { display: grid; gap: 24px; }
+.management section { display: grid; gap: 8px; justify-items: start; }
+.management label { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.management small { color: var(--dsw-alias-label-secondary); }
+.management textarea { width: min(100%, 36em); }

@@ -23,6 +23,7 @@ export const zh = {
     stale: '课本内容已改变，原知识索引已暂停使用。重新审核后可恢复整课与地图',
     unreviewed: '知识索引尚未通过模型审核，暂不展示课文分组与知识关联',
     invalid: '知识索引无法读取，请重新生成并审核', sourceArchive: '课本原页',
+    enabledBooks: '在书架启用的课本', enabledHint: '勾选要在书架上显示的课本，停用后仍保留已录入的课页。', noneEnabled: '当前没有启用的课本，请到「课本管理」选择。', bookPages: '{n} 页', phonePair: '配对 Phone', phoneHint: '在 Phone 的「连接」中打开「课本同步」，粘贴配对信息。录入课页并同步后，可在这里刷新查看。', pairInfo: '配对信息（10 分钟内有效）',
     manage: '课本管理', progress: '学习进度 · 单元与知识点', managementHelp: '导入和修改需要已打开的 Student 学习会话；完成后刷新知识库',
     copy: '复制', copied: '已复制',
 };
@@ -49,6 +50,7 @@ export const en = {
     stale: 'The textbook changed. Its old index is suspended until it is reviewed again.',
     unreviewed: 'The index has not passed model review. Lesson groups and concept links are unavailable.',
     invalid: 'The index could not be read. Regenerate and review it.', sourceArchive: 'Original textbook pages',
+    enabledBooks: 'Textbooks on the shelf', enabledHint: 'Select books to show on the shelf. Their imported pages are kept when turned off.', noneEnabled: 'Select books in Manage textbooks to show them here.', bookPages: '{n} pages', phonePair: 'Pair Phone', phoneHint: 'In Phone, open Connections and Textbook sync, then paste the pairing details. Refresh here after syncing pages.', pairInfo: 'Pairing details (valid for 10 minutes)',
     manage: 'Manage textbooks', progress: 'Learning progress · Units and concepts', managementHelp: 'Importing and editing requires an open Student learning session. Refresh the library when finished.',
     copy: 'Copy', copied: 'Copied',
 };

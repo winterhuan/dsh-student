@@ -58,16 +58,16 @@ export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }: 
 }
 
 function LibrarySections({ sessionId, t, useResource, renderSlot }: { sessionId: StudentSessionId; t: Translate; useResource: UseStudentResource } & PropsRenderSlots<'student.knowledge.textbooks'>) {
-  const [section, setSection] = useState<'shelf' | 'resources'>('shelf')
+  const [section, setSection] = useState<'shelf' | 'resources' | 'manage'>('shelf')
   const view = useMenuStudy(sessionId, true, t, useResource)
   const profile = view.data?.study?.profile
   const grade = profile && (profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade)))
   return <>
     {profile && grade && <p className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</p>}
     <SegmentedControl id="knowledge-sections" className={css.libraryMenu} label={t('menuLibrary')} value={section} onChange={setSection}
-      options={[{ value: 'shelf', label: t('menuShelf') }, { value: 'resources', label: t('menuSchoolResources') }]} />
-    <div role="tabpanel" id="knowledge-sections-shelf-panel" aria-labelledby="knowledge-sections-shelf" hidden={section !== 'shelf'}>
-      {renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: sessionId })}
+      options={[{ value: 'shelf', label: t('menuShelf') }, { value: 'resources', label: t('menuSchoolResources') }, { value: 'manage', label: t('menuManageBooks') }]} />
+    <div role="tabpanel" id={`knowledge-sections-${section === 'manage' ? 'manage' : 'shelf'}-panel`} aria-labelledby={`knowledge-sections-${section === 'manage' ? 'manage' : 'shelf'}`} hidden={section === 'resources'}>
+      {renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: section === 'manage', workspaceSessionId: sessionId })}
     </div>
     <div role="tabpanel" id="knowledge-sections-resources-panel" aria-labelledby="knowledge-sections-resources" hidden={section !== 'resources'}>
       <SchoolResources view={view} t={t} />

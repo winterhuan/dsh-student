@@ -68,6 +68,13 @@ export declare const zh: {
     unreviewed: string;
     invalid: string;
     sourceArchive: string;
+    enabledBooks: string;
+    enabledHint: string;
+    noneEnabled: string;
+    bookPages: string;
+    phonePair: string;
+    phoneHint: string;
+    pairInfo: string;
     manage: string;
     progress: string;
     managementHelp: string;

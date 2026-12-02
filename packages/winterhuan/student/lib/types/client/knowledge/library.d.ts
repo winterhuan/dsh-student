@@ -1,4 +1,4 @@
-import type { PropsLocale, PropsRuntime, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsLocale, PropsRuntime, PropsRenderSlots, PropsStore } from '@deepseek-ai/dsh-client-ui-slots';
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client';
 import type { KnowledgeBook, KnowledgeLessonSelection } from '../../knowledge/schema.ts';
 import type { StudentSessionId } from '../../types.ts';
@@ -23,11 +23,29 @@ export declare function readingText(markdown: string, first: boolean): {
 export declare function KnowledgeContent(props: ReadProps & {
     books: KnowledgeBook[];
 }): import("react/jsx-runtime").JSX.Element;
+type ShelfOptions = {
+    disabled: readonly string[];
+    toggle: (id: string) => void;
+    pair: () => Promise<string>;
+};
+/** Browser-lifetime book choices for the primary-menu prototype. */
+export declare function createShelfPrototypeStore(): import("@deepseek-ai/dsh-client-store").EngineStoreHandle<{
+    hidden: Record<string, string[]>;
+}, {
+    toggle(state: {
+        hidden: Record<string, string[]>;
+    }, workspace: string, id: string): void;
+}>;
 type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded'> & {
     subject?: import('../../curriculum.ts').CurriculumSubject | 'all';
+    shelf?: ShelfOptions;
     maintenance?: boolean;
     workspaceSessionId?: StudentSessionId;
 };
-export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId }: Props): import("react/jsx-runtime").JSX.Element;
+export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId, shelf }: Props): import("react/jsx-runtime").JSX.Element;
+/** Render the prototype shelf inside the knowledge main panel for the selected workspace. */
+export declare function PrototypeShelf(props: Props & PropsStore<ReturnType<typeof createShelfPrototypeStore>> & {
+    pairPhone: (id: StudentSessionId) => Promise<string>;
+}): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=library.d.ts.map

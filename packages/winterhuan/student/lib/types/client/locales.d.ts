@@ -4,6 +4,7 @@ export declare const zh: {
     menuVolume: string;
     menuLibrary: string;
     menuShelf: string;
+    menuManageBooks: string;
     menuSearch: string;
     menuOtherResources: string;
     menuNoResults: string;

@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** One selection connects the shelf, whole-lesson reader and source-backed concept map. */
 import { useRef, useState } from 'react';
+import { defineStore } from '@deepseek-ai/dsh-client-store';
 import { Button, MarkdownText, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives';
 import { knowledgeAddress } from "../resource.js";
 import css from './library.module.css';
@@ -144,7 +145,37 @@ export function KnowledgeContent(props) {
                                 ? _jsxs(_Fragment, { children: [_jsx("button", { onClick: () => select({ ...selection, view: 'catalog' }), children: book.book.title }), _jsx("span", { "aria-hidden": "true", children: "/" }), _jsx("span", { "aria-current": "page", children: lesson?.unit ?? t('sourceArchive') })] })
                                 : _jsx("span", { "aria-current": "page", children: t('catalog') })] }), selection.view !== 'library' && book.indexState !== 'current' && _jsx("p", { className: css.notice, role: "status", children: t(book.indexState) }), selection.view === 'library' && _jsx(Shelf, { ...context }), selection.view === 'catalog' && _jsx(BookCatalog, { ...context }, book.book.id), inLesson && _jsxs(_Fragment, { children: [_jsxs("header", { className: css.lessonTitle, children: [_jsx("h2", { children: lesson?.title ?? t('sourceArchive') }), lesson && _jsx(SegmentedControl, { id: "knowledge-reader", label: t('mode'), value: tab, options: [{ value: 'read', label: t('read') }, { value: 'map', label: t('knowledgeMap') }, { value: 'original', label: t('original') }], onChange: value => select({ ...selection, mode: value === 'map' ? selection.mode : value, view: value === 'map' ? 'map' : 'reading' }) })] }), _jsxs("div", { className: css.workbench, ...(lesson ? { role: 'tabpanel', id: `knowledge-reader-${tab}-panel`, 'aria-labelledby': `knowledge-reader-${tab}` } : {}), children: [selection.view === 'map' && lesson ? _jsx(ConceptMap, { ...context }) : _jsx(Reader, { ...context }), lesson && _jsx(Inspector, { ...context })] })] })] })] });
 }
-export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId }) {
+/** Browser-lifetime book choices for the primary-menu prototype. */
+export function createShelfPrototypeStore() {
+    return defineStore({
+        init: () => ({ hidden: {} }),
+        actions: { toggle(state, workspace, id) {
+                const hidden = state.hidden[workspace] ?? [];
+                state.hidden[workspace] = hidden.includes(id) ? hidden.filter(item => item !== id) : [...hidden, id];
+            } },
+    });
+}
+function ManageShelf({ books, shelf, t, retry }) {
+    const [pairing, setPairing] = useState('');
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
+    async function pair() {
+        setBusy(true);
+        setError('');
+        setPairing('');
+        try {
+            setPairing(await shelf.pair());
+        }
+        catch (reason) {
+            setError(reason instanceof Error ? reason.message : t('failed'));
+        }
+        finally {
+            setBusy(false);
+        }
+    }
+    return _jsxs("div", { className: css.management, children: [_jsxs("section", { children: [_jsx("h2", { children: t('enabledBooks') }), _jsx("p", { className: css.note, children: t('enabledHint') }), books.map(({ book, pages }) => _jsxs("label", { children: [_jsx("input", { type: "checkbox", checked: !shelf.disabled.includes(book.id), onChange: () => shelf.toggle(book.id) }), book.title, _jsx("small", { children: t('bookPages').replace('{n}', String(pages.length)) })] }, book.id)), _jsx(Button, { size: "sm", variant: "outline", onClick: retry, children: t('refresh') })] }), _jsxs("section", { children: [_jsx("h2", { children: t('phonePair') }), _jsx("p", { className: css.note, children: t('phoneHint') }), _jsx(Button, { size: "sm", variant: "outline", disabled: busy, onClick: () => void pair(), children: t('phonePair') }), pairing && _jsxs("label", { children: [t('pairInfo'), _jsx("textarea", { rows: 4, readOnly: true, value: pairing, onFocus: event => event.target.select() })] }), error && _jsx("p", { role: "alert", children: error })] })] });
+}
+export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId, shelf }) {
     const sessions = useSessions(state => state.ids.map(id => state.byId[id]).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && (!item.projectionValues?.agentPreset || item.projectionValues.agentPreset === 'student')), (a, b) => a.length === b.length && a.every((item, index) => item === b[index]));
     const [workspace, setWorkspace] = useState('');
     const [refresh, setRefresh] = useState(0);
@@ -153,8 +184,17 @@ export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, star
     const session = workspaceSessionId ? sessions.find(item => item.id === workspaceSessionId) : workspaces.find(item => item.cwd === workspace) ?? workspaces[0];
     const catalog = useResource(session ? knowledgeAddress(session.id, { kind: 'catalog' }, refresh) : '');
     const books = catalog.value?.kind === 'catalog' ? catalog.value.books.filter(item => !subject || subject === 'all' || item.book.subject === subject) : undefined;
+    const activeBooks = shelf ? books?.filter(item => !shelf.disabled.includes(item.book.id)) : books;
     const retry = () => setRefresh(value => value + 1);
     const Container = embedded ? 'section' : 'main';
-    return _jsxs(Container, { className: embedded ? css.root + ' ' + css.embedded : css.root, "aria-label": t('title'), children: [(!embedded || !books?.length) && _jsxs("div", { className: css.workspace, children: [!workspaceSessionId && _jsxs("label", { children: [t('workspace'), _jsx("select", { value: session?.cwd ?? '', onChange: event => { setWorkspace(event.target.value); setToolsOpen(false); }, children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.id)) })] }), _jsx(Button, { variant: "outline", size: "sm", onClick: retry, children: t('refresh') })] }), !session ? _jsx("p", { children: t('noWorkspace') }) : _jsxs(_Fragment, { children: [catalog.status === 'failed' && _jsx(Failure, { t: t, retry: retry, message: catalog.failure?.message }), !books ? catalog.status !== 'failed' && _jsx(Loading, { t: t }) : books.length ? _jsx(KnowledgeContent, { ...(embedded ? { embedded } : {}), books: books, useResource: (useResource), sessionId: session.id, t, refresh, retry, startLesson: session.projectionValues?.agentPreset === 'student' ? startLesson : undefined }, session.cwd) : _jsx("p", { className: css.notice, children: t('empty') }), (!embedded || maintenance) && _jsxs("details", { className: css.tools, open: toolsOpen, onToggle: event => setToolsOpen(event.currentTarget.open), children: [_jsxs("summary", { children: [t('manage'), " \u00B7 ", t('progress')] }), _jsxs("div", { children: [_jsx("p", { className: css.note, children: t('managementHelp') }), toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })] })] })] })] });
+    return _jsxs(Container, { className: embedded ? css.root + ' ' + css.embedded : css.root, "aria-label": t('title'), children: [(!embedded || !books?.length) && _jsxs("div", { className: css.workspace, children: [!workspaceSessionId && _jsxs("label", { children: [t('workspace'), _jsx("select", { value: session?.cwd ?? '', onChange: event => { setWorkspace(event.target.value); setToolsOpen(false); }, children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.id)) })] }), _jsx(Button, { variant: "outline", size: "sm", onClick: retry, children: t('refresh') })] }), !session ? _jsx("p", { children: t('noWorkspace') }) : _jsxs(_Fragment, { children: [catalog.status === 'failed' && _jsx(Failure, { t: t, retry: retry, message: catalog.failure?.message }), !books || !activeBooks ? catalog.status !== 'failed' && _jsx(Loading, { t: t }) : _jsxs(_Fragment, { children: [_jsx("div", { hidden: !!shelf && maintenance, children: activeBooks.length ? _jsx(KnowledgeContent, { ...(embedded ? { embedded } : {}), books: activeBooks, useResource: (useResource), sessionId: session.id, t, refresh, retry, startLesson: session.projectionValues?.agentPreset === 'student' ? startLesson : undefined }, session.cwd) : _jsx("p", { className: css.notice, children: t(books.length ? 'noneEnabled' : 'empty') }) }), shelf && maintenance && _jsx(ManageShelf, { books: books, shelf: shelf, t: t, retry: retry }, session.cwd)] }), !shelf && (!embedded || maintenance) && _jsxs("details", { className: css.tools, open: toolsOpen, onToggle: event => setToolsOpen(event.currentTarget.open), children: [_jsxs("summary", { children: [t('manage'), " \u00B7 ", t('progress')] }), _jsxs("div", { children: [_jsx("p", { className: css.note, children: t('managementHelp') }), toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })] })] })] })] });
+}
+/** Render the prototype shelf inside the knowledge main panel for the selected workspace. */
+export function PrototypeShelf(props) {
+    const id = props.workspaceSessionId;
+    const workspace = props.useSessions(state => id && state.byId[id]?.cwd);
+    const disabled = props.useStore(state => workspace ? state.hidden[workspace] : undefined);
+    return _jsx(KnowledgeLibrary, { ...props, shelf: { disabled: disabled ?? [], toggle: book => { if (workspace)
+                props.actions.toggle(workspace, book); }, pair: () => props.pairPhone(id) } });
 }
 //# sourceMappingURL=library.js.map

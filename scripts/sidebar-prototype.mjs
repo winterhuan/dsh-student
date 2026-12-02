@@ -2,7 +2,8 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readFile, writeFile, realpath, symlink, rm } from 'node:fs/promises'
+import { isIP } from 'node:net'
+import { cp, mkdir, readFile, writeFile, realpath, symlink, rm, readdir } from 'node:fs/promises'
 import { tsImport } from 'tsx/esm/api'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -17,10 +18,13 @@ const env = { ...process.env, DSH_HOME: home, DSH_AGENTS_HOME: join(scratch, 'ag
 execFileSync('pnpm', ['run', 'build:host'], { cwd: repo, stdio: 'inherit' })
 execFileSync('pnpm', ['run', 'build:client'], { cwd: repo, env: { ...env, NODE_ENV: 'development', DSH_CLIENT_SIDEBAR_PROTOTYPE: 'true' }, stdio: 'inherit' })
 // The synthetic records and their validation backups must belong to the same demo run.
-await rm(join(project, '.study'), { recursive: true, force: true })
+await mkdir(join(project, '.study'), { recursive: true })
+for (const name of await readdir(join(project, '.study'))) {
+  if (name !== 'textbooks') await rm(join(project, '.study', name), { recursive: true, force: true })
+}
 await mkdir(join(project, '.study/components'), { recursive: true })
 // Optional local copies keep textbook browsing available without touching the learner's workspace.
-if (existsSync(join(scratch, 'textbooks'))) await cp(join(scratch, 'textbooks'), join(project, '.study/textbooks'), { recursive: true })
+if (existsSync(join(scratch, 'textbooks'))) await cp(join(scratch, 'textbooks'), join(project, '.study/textbooks'), { recursive: true, force: false })
 await mkdir(join(profileRoot, 'node_modules/@winterhuan'), { recursive: true })
 const plugin = join(repo, 'packages/winterhuan/student')
 const linked = join(profileRoot, 'node_modules/@winterhuan/dsh-student')
@@ -84,10 +88,16 @@ export function apply(ctx) {
   });
 }
 `)
+// A separate TLS endpoint lets the existing Phone client use the isolated preview workspace.
+const phoneHost = process.env.STUDENT_PREVIEW_PHONE_HOST ?? '127.0.0.1'
+if (!isIP(phoneHost)) throw new Error('STUDENT_PREVIEW_PHONE_HOST must be a local IP address')
+const cert = join(scratch, 'phone-' + phoneHost + '-cert.pem'), key = join(scratch, 'phone-' + phoneHost + '-key.pem')
+if (!existsSync(cert) || !existsSync(key)) execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '365', '-subj', '/CN=Student preview', '-addext', 'subjectAltName=IP:' + phoneHost], { stdio: 'ignore' })
 const patch = join(scratch, 'patch.json')
 await writeFile(patch, JSON.stringify([
   // Keep this preview generation when production checks rebuild the same package.
   { id: 'hmr', disabled: true }, { id: 'client-hmr', disabled: true },
+  { id: 'student', config: { textbooks: { host: phoneHost, port: 3095, certFile: cert, keyFile: key } } },
   { id: 'workspace-controller', config: { documentsDirectory: project } },
   { id: 'agent-preset-registry', config: { default: 'student' } },
   { id: 'agent-default-model', config: { provider: 'sidebar-demo', model: 'demo' } },

@@ -17,7 +17,7 @@ import { StudyDesk } from './desk.tsx'
 import { TextbookLibrary, type TextbookActions } from './textbooks-view.tsx'
 import { createLearningPrototypeStore } from './learning-prototype-store.ts'
 import { SidebarPrototype, KnowledgePrototype } from './sidebar-prototype.tsx'
-import { KnowledgeLibrary } from './knowledge/library.tsx'
+import { KnowledgeLibrary, PrototypeShelf, createShelfPrototypeStore } from './knowledge/library.tsx'
 import { NS as knowledgeNS, zh as knowledgeZh, en as knowledgeEn } from './knowledge/copy.ts'
 import { registerTeachingAids } from './teaching-aids.tsx'
 import { mountStudentResource } from './resource.ts'
@@ -93,9 +93,11 @@ export async function apply(context: Context): Promise<void> {
     const prototype = process.env.NODE_ENV !== 'production' && (process.env.DSH_CLIENT_SIDEBAR_PROTOTYPE === 'true' || new URLSearchParams(window.location.search).has('variant'))
     if (prototype) {
       const demo = createLearningPrototypeStore()
-      const { openLesson, readMini } = studentCallbacks(scope)
+      const { openLesson, readMini, textbookActions } = studentCallbacks(scope)
       scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgePrototype))
-      scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, inject: () => ({ embedded: true }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeLibrary))
+      scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, async pairPhone(id: StudentSessionId) {
+        return JSON.stringify(await textbookActions(id).pair())
+      } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, PrototypeShelf))
       scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, SidebarPrototype))
     } else {
       scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摆一摆点阵</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.6 system-ui,sans-serif}body{margin:0;padding:20px}label{display:flex;align-items:center;gap:12px;min-height:44px}input{max-width:65%;height:44px}
+#dots{display:block;width:min(100%,220px);margin:12px 0;fill:#557fd1}small{display:block;margin-top:18px}
+</style>
+<script type="application/json" id="widget-config">{"type":"simulation","concept":"用点阵表示相同数量的组","description":"观察每排点数、排数与总数的关系","variables":[{"name":"rows","label":"排数","min":1,"max":6,"default":3},{"name":"columns","label":"每排点数","min":1,"max":8,"default":4}],"presets":[{"name":"三排四个","variables":{"rows":3,"columns":4}}]}</script>
+<p>拖动滑块，看看排数和每排的点数怎样改变总数。</p>
+<label>排数 <input id="rows-slider" type="range" min="1" max="6" value="3"><output id="rows-display"></output></label>
+<label>每排点数 <input id="columns-slider" type="range" min="1" max="8" value="4"><output id="columns-display"></output></label>
+<svg id="dots" viewBox="0 0 192 144" aria-hidden="true"></svg><strong id="total" aria-live="polite"></strong>
+<small>配套知识点：沪教版五四制二年级上册「表内乘法」中的乘法意义。</small>
+<script>
+const rows = document.getElementById('rows-slider'), columns = document.getElementById('columns-slider'), dots = document.getElementById('dots');
+function draw() {
+  document.getElementById('rows-display').value = rows.value;
+  document.getElementById('columns-display').value = columns.value;
+  dots.replaceChildren(...Array.from({length: rows.value * columns.value}, (_, i) => {
+    const dot = document.createElementNS(dots.namespaceURI, 'circle');
+    dot.setAttribute('cx', 12 + 24 * (i % columns.value));
+    dot.setAttribute('cy', 12 + 24 * Math.floor(i / columns.value));
+    dot.setAttribute('r', 9);
+    return dot;
+  }));
+  document.getElementById('total').textContent = rows.value + ' 排 × 每排 ' + columns.value + ' 个 = ' + rows.value * columns.value + ' 个点';
+}
+rows.oninput = columns.oninput = draw;
+draw();
+</script><!-- widget-actions --></html>

@@ -28,5 +28,10 @@ export declare function LessonsPanel({ lessons, error, disabled, running, t, onG
     onRetry: (runId: string) => void;
     onReview: (classroomId: string) => void;
 }): import("react/jsx-runtime").JSX.Element;
+/** Render retained component HTML in the isolated classroom frame. */
+export declare function MiniLessonPlayer({ html, title }: {
+    html: string;
+    title: string;
+}): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=lessons-view.d.ts.map

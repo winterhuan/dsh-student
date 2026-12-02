@@ -1,7 +1,9 @@
-/** Run the throwaway sidebar in a real DSH profile with synthetic learning records. */
+/** Run the throwaway sidebar in a real DSH profile with a prepared OpenMAIC component menu. */
 import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, writeFile, realpath, symlink, rm } from 'node:fs/promises'
+import { cp, mkdir, readFile, writeFile, realpath, symlink, rm } from 'node:fs/promises'
+import { tsImport } from 'tsx/esm/api'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -16,8 +18,7 @@ execFileSync('pnpm', ['run', 'build:host'], { cwd: repo, stdio: 'inherit' })
 execFileSync('pnpm', ['run', 'build:client'], { cwd: repo, env: { ...env, NODE_ENV: 'development', DSH_CLIENT_SIDEBAR_PROTOTYPE: 'true' }, stdio: 'inherit' })
 // The synthetic records and their validation backups must belong to the same demo run.
 await rm(join(project, '.study'), { recursive: true, force: true })
-await mkdir(join(project, '.study/blocks'), { recursive: true })
-await mkdir(join(project, '.study/plans'), { recursive: true })
+await mkdir(join(project, '.study/components'), { recursive: true })
 // Optional local copies keep textbook browsing available without touching the learner's workspace.
 if (existsSync(join(scratch, 'textbooks'))) await cp(join(scratch, 'textbooks'), join(project, '.study/textbooks'), { recursive: true })
 await mkdir(join(profileRoot, 'node_modules/@winterhuan'), { recursive: true })
@@ -26,23 +27,39 @@ const linked = join(profileRoot, 'node_modules/@winterhuan/dsh-student')
 if (!existsSync(linked)) await symlink(plugin, linked, 'dir')
 await writeFile(join(profileRoot, 'package.json'), JSON.stringify({ name: 'dsh-sidebar-prototype', private: true, dependencies: { '@winterhuan/dsh-student': `link:${plugin}` }, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@winterhuan/dsh-student'] } } }, null, 2))
 
-const { termSettingsSchema, blockSchema, dailyPlanSchema } = await import(pathToFileURL(join(plugin, 'lib/types/files/schema.js')).href)
+const { termSettingsSchema } = await import(pathToFileURL(join(plugin, 'lib/types/files/schema.js')).href)
+const { lessonFileSchema } = await tsImport(join(plugin, 'src/openmaic.ts'), import.meta.url)
 const now = Date.now()
-const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(now)
-const learner = { nickname: '琪琪（演示）', schoolAlias: '演示学校', region: '上海市', grade: 2, term: 'first', schoolYear: '2026–2027', schoolSystem: 'five-four', parentConfirmation: '原型合成资料' }
-const binding = { goalId: 'c.character', familyId: 'chinese.character', scope: { id: 'characters', description: '认读汉字与形近字辨析', modality: 'written' } }
-const settings = termSettingsSchema.parse({ format: 2, kind: 'term-settings', learnerId: 'prototype', termId: 'prototype-term', revision: 1, updatedAt: now, profile: learner, materials: [], courses: [], learningScopes: [{ subject: 'chinese', goalIds: ['c.character'], scope: binding.scope, parentConfirmation: '原型合成范围' }] })
-const block = blockSchema.parse({ format: 2, kind: 'block', learnerId: 'prototype', termId: 'prototype-term', id: 'characters-demo', subject: 'chinese', mode: 'foundation', startedAt: now, context: { profile: learner }, plan: { day, taskId: 'current-task' }, currentQuestionId: 'q2', questions: [
-  { id: 'q1', objectiveId: 'c.character', capability: binding, source: { kind: 'authored', description: '原型演示题' }, topic: '认读汉字', prompt: '夜（ ）降临', answer: '幕', explanation: '夜幕指夜晚的景象。', answerEvidence: '词语是夜幕降临。' },
-  { id: 'q2', objectiveId: 'c.character', capability: binding, source: { kind: 'authored', description: '原型演示题' }, topic: '认读汉字 · 分清形近字', prompt: '选一选：清晨，我推开窗户，看见远处的山（ ）。\n青 / 清', answer: '青', explanation: '青山的青表示颜色。', answerEvidence: '山青表示山的颜色。' },
-], responses: [{ id: 'r1', questionId: 'q1', rawResponse: '幕', assistance: 'independent', answerDate: { kind: 'day', day, parentConfirmation: '原型合成日期' }, source: { kind: 'manual', entry: 'current', parentConfirmation: '原型合成作答' } }], assessments: [{ id: 'a1', responseId: 'r1', result: 'correct', assistance: 'independent', criteria: ['basic'], feedback: '选择正确', answerEvidence: '夜幕降临', assessedAt: now }], hints: [], rounds: [{ id: 'round1', kind: 'check', startedAt: now, members: [binding], enteredFamilyIds: ['chinese.character'], presentedQuestionIds: ['q1', 'q2'] }] })
-const plan = dailyPlanSchema.parse({ format: 2, kind: 'daily-plan', learnerId: 'prototype', termId: 'prototype-term', id: `day-${day}`, day, timezone: 'Asia/Shanghai', revision: 1, createdAt: now, updatedAt: now, policyVersion: 1, settingsVersion: '1', subjects: ['chinese'], state: 'active', tasks: [{ id: 'current-task', subject: 'chinese', purpose: 'resume', familyIds: [], reason: 'missing-evidence', basis: [], ending: 'original-activity', state: 'active', outcomes: [], activity: { blockId: block.id, questionId: 'q2', roundId: 'round1' } }], choices: [{ id: 'start', at: now, revision: 1, action: 'start', reason: '原型演示', taskIds: ['current-task'], replacedTaskIds: [] }] })
-for (const [name, value] of [['settings.json', settings], ['blocks/characters-demo.json', block], [`plans/${day}.json`, plan]]) await writeFile(join(project, '.study', name), JSON.stringify(value, null, 2))
+const owner = { learnerId: 'prototype', termId: 'prototype-term' }
+const learner = { nickname: '学习菜单演示', schoolAlias: '演示学校', region: '上海市', grade: 2, term: 'first', schoolYear: '2026–2027', schoolSystem: 'five-four', parentConfirmation: '原型合成资料' }
+const edition = '沪教版（五四制）', unit = '表内乘法', title = '乘法的意义'
+const locator = '.study/components/math-grade2-first.json'
+await cp(join(plugin, 'knowledge/curriculum/math-grade2-first.json'), join(project, locator))
+const { region, grade, term, schoolYear, schoolSystem } = learner
+const material = { id: 'math-book', title: '数学二年级上册', subject: 'math', publisher: '上海教育出版社', edition, scope: { region, grade, term, schoolYear, schoolSystem }, editionStatus: 'identified', kind: 'official-textbook', locator, evidence: '演示使用与沪教版对齐的二年级上册知识地图' }
+const settings = termSettingsSchema.parse({ format: 2, kind: 'term-settings', ...owner, revision: 1, updatedAt: now, profile: learner, materials: [material], courses: [{ subject: 'math', materialId: material.id, unit, parentConfirmation: '演示用书及单元' }] })
+await writeFile(join(project, '.study/settings.json'), JSON.stringify(settings))
+const scope = { id: 'm2a-mulmeaning', description: title, modality: 'performed' }
+const goalIds = ['m.mul-meaning']
+const course = { id: 'multiplication', ...owner, subject: 'math', unit, revision: 1, currentMaterialRevision: 'v1',
+  materials: [{ revision: 'v1', edition, sourcePath: locator, sourceRevision: '1', directory: [title], position: 'studying', currentSectionId: 'arrays', confirmation: { quote: '演示进度为表内乘法单元的乘法意义', at: now } }],
+  sections: [{ id: 'arrays', title, goalIds, scope, kind: 'lesson', materialRevision: 'v1', prerequisiteIds: [] }] }
+const widgetActions = await readFile(join(repo, 'scripts/sidebar-prototype/widget-actions.js'), 'utf8')
+const miniLessons = []
+for (const [id, title] of [['array', '摆一摆点阵'], ['groups', '换个方向数一数']]) {
+  const contentPath = `.study/components/${id}.html`
+  const template = await readFile(join(repo, 'scripts/sidebar-prototype', id + '.html'), 'utf8')
+  const bytes = Buffer.from(template.replace('<!-- widget-actions -->', () => '<script>' + widgetActions + '</script>'))
+  await writeFile(join(project, contentPath), bytes)
+  miniLessons.push({ id, ...owner, subject: 'math', revision: 'v1', goalIds, scope: { ...scope, description: title }, purpose: 'explanation', contentPath, contentHash: createHash('sha256').update(bytes).digest('hex'), createdAt: now })
+}
+await writeFile(join(project, '.study/openmaic-lessons.json'), JSON.stringify(lessonFileSchema.parse({ format: 2, lessons: [], courses: [course], miniLessons })))
 
 const bin = await realpath(execFileSync('which', ['dsh'], { encoding: 'utf8' }).trim())
 const runtime = createRequire(bin)
 const fixture = join(scratch, 'fixture.mjs')
-await writeFile(fixture, `import { existsSync } from 'node:fs';
+await writeFile(fixture, `import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs';
 import { readFile, writeFile, appendFile } from 'node:fs/promises';
 import { LlmAdapter } from ${JSON.stringify(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-llm')).href)};
 export const inject = ['llm', 'sessionController', 'workspaceRegistry'];

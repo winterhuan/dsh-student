@@ -27,6 +27,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
             props: {
                 subject: import('../curriculum.ts').CurriculumSubject | 'all';
                 maintenance: boolean;
+                workspaceSessionId?: StudentSessionId;
             };
         };
     }

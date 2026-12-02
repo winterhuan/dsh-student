@@ -21,7 +21,7 @@ import { assistKeys, day, levelKeys, subjects, type ScopeChoice, type Subject } 
 import { IdeasView } from './ideas-view.tsx'
 import { MapView } from './map-view.tsx'
 import { PracticeView } from './practice-view.tsx'
-import { LessonsPanel, lessonsForSubject } from './lessons-view.tsx'
+import { MiniLessonPlayer, LessonsPanel, lessonsForSubject } from './lessons-view.tsx'
 import { unitCoursePrompt, dailyPlanPrompt, scopeConfirmationPrompt, continuePrompt, loadLearningPrompt, diagnosePrompt, goalPrompt, reviewPrompt, openmaicQueryPrompt, openmaicRetryPrompt, openmaicReviewPrompt, organizePrompt, nativeIntentPrompt, pendingRecordPrompt, pendingRecordsPrompt } from './prompts.ts'
 import { CapabilityProgressView } from './capability-progress.tsx'
 import { TodayView } from './today-view.tsx'
@@ -300,7 +300,7 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
     {readOnly && data && <p role="status">{t('legacyFilesHelp')}</p>}
     {workspace.error && !workspace.loadNeeded && <p role="alert">{t(workspace.invalidRecords ? 'recordsNeedCheck' : 'staleData')}</p>}
     {study && !workspace.contextReady && !workspace.stale && <p role="status">{t(workspace.contextState.readStatus === 'partial' ? 'partialLearningRecords' : 'continueWaiting')}</p>}
-    {miniContent && <section aria-label={t('courseMini')}><button type="button" onClick={() => setMiniContent(undefined)}>{t('courseMiniClose')}</button><iframe title={t('courseMini')} sandbox="allow-scripts" referrerPolicy="no-referrer" style={{ width: '100%', minHeight: 400 }} srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">${miniContent.html}`} /></section>}
+    {miniContent && <section aria-label={t('courseMini')}><button type="button" onClick={() => setMiniContent(undefined)}>{t('courseMiniClose')}</button><MiniLessonPlayer html={miniContent.html} title={t('courseMini')} /></section>}
     {sendError && <p role="alert">{sendError}</p>}
     {syncStatus && <p role="status">{t(syncStatus === 'queued' ? 'feedbackSyncQueued' : syncStatus === 'coalesced' ? 'feedbackSyncCoalesced' : syncStatus === 'paused' ? 'feedbackSyncPaused' : 'feedbackSyncUnavailable')}</p>}
     {!data ? workspace.loadNeeded ? <section><p>{t('continueSavedLearning')}</p><button type="button" disabled={sending || running} onClick={() => { void tutor(loadLearningPrompt).catch(() => {}) }}>{t('continueLearning')}</button></section> : workspace.value?.status === 'missing' ? <section><p>{t('setupFirst')}</p><button disabled={sending} onClick={() => { void tutor(t('setupIntent')).catch(() => {}) }}>{t('setupConversation')}</button></section> : workspace.value ? <section><p>{t(workspace.value.status === 'legacy' ? 'legacyFilesHelp' : 'unavailableFilesHelp')}</p></section> : !workspace.error && <div className={css.empty} aria-busy="true" aria-label={t('busy')}><span className={css.spinner} /></div> : !study && tab === 'today' ? <section><p>{t('setupFirst')}</p><button disabled={sending} onClick={() => { void tutor(t('setupIntent')).catch(() => {}) }}>{t('setupConversation')}</button></section> : <>

@@ -1,252 +1,99 @@
 // @vitest-environment jsdom
-import { useState, useSyncExternalStore } from 'react'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
-import { SidebarPrototype, KnowledgePrototype } from '../src/client/sidebar-prototype.tsx'
-import { createLearningPrototypeStore, recommendation } from '../src/client/learning-prototype-store.ts'
+import { useSyncExternalStore } from 'react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
+import { LearningMenu } from '../src/client/sidebar-prototype.tsx'
+import { createLearningPrototypeStore, learningMenu, suggestedMenu, type MenuEntry } from '../src/client/learning-prototype-store.ts'
+import { interactiveLessonsView } from '../src/openmaic.ts'
 import { en } from '../src/client/locales.ts'
 
-afterEach(() => { cleanup(); window.history.replaceState(null, '', '/') })
+afterEach(cleanup)
 const t = (key: keyof typeof en) => en[key]
+const sessionId = SessionId('menu')
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name, exact: true }))
-const answer = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: en.prototypeAnswer })
-function renderPrototype() {
-  const instance = createLearningPrototypeStore(t).create()
-  function Shell() {
-    const [library, setLibrary] = useState(false)
-    // Tests emulate the framework's two registrations sharing one root store.
-    const props = { actions: instance.actions, useStore: <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot)), t, openKnowledge: () => setLibrary(true), openWorkbench: () => setLibrary(false) }
-    return library ? <KnowledgePrototype {...props} renderSlot={() => null} /> : <SidebarPrototype {...props} visible />
+const owner = { learnerId: 'child', termId: 'term' }
+const scope = { id: 'arrays', description: 'Build arrays', modality: 'performed' as const }
+const goalIds = ['m.mul-meaning']
+const course = { ...owner, id: 'unit', revision: 1, subject: 'math' as const, unit: 'Multiplication', currentMaterialRevision: 'v1',
+  materials: [{ revision: 'v1', edition: 'School edition', sourcePath: 'math.json', sourceRevision: '1', directory: ['Arrays'], position: 'entering' as const, confirmation: { quote: 'Current section', at: 1 } }],
+  sections: [{ id: 'first', title: 'Arrays', materialRevision: 'v1', kind: 'lesson' as const, goalIds, scope, prerequisiteIds: [], lessonId: 'class' }] }
+const school = { courses: [{ subject: course.subject, materialId: 'book', unit: course.unit, parentConfirmation: 'School book' }],
+  materials: [{ id: 'book', subject: course.subject, title: 'Math', edition: 'School edition', publisher: 'Publisher', locator: 'math.json', evidence: 'School book', editionStatus: 'identified' as const, kind: 'official-textbook' as const,
+    scope: { grade: 2, region: '上海市', term: 'first' as const, schoolYear: '2026', schoolSystem: 'five-four' as const } }] }
+const mini = { id: 'dots', ...owner, subject: course.subject, revision: 'v1', goalIds, scope, purpose: 'explanation' as const, contentPath: 'dots.html', contentHash: 'a'.repeat(64), createdAt: 1 }
+const lesson = { id: 'class', ...owner, subject: course.subject, status: 'ready' as const, blockId: 'block', learnerKey: 'key', classroomId: 'stage', title: 'Multiplication lesson', base: 'https://class.test', requirement: 'Teach arrays',
+  course: { id: 'unit', sectionId: 'first', revision: 1, materialRevision: 'v1' }, feedback: { bindingId: 'binding', ...owner, blockId: 'block', goalId: goalIds[0]!, familyId: 'family', scope }, createdAt: '2026-01-01T01:00:00Z', updatedAt: '2026-01-01T01:00:00Z' }
+const catalog = { ...interactiveLessonsView(undefined, [lesson]), courses: [course], miniLessons: [mini] }
+const entries = learningMenu(catalog, school, 'child', 'term')
+
+it('plans a classroom and its component in the adopted edition, within the confirmed school frontier', () => {
+  expect(suggestedMenu(entries)).toEqual(entries.map(row => row.key))
+  expect(entries.map(row => row.kind)).toEqual(['lesson', 'component'])
+  expect(entries[0]?.source).toContain('School edition')
+  expect(learningMenu(catalog, { ...school, materials: [{ ...school.materials[0]!, edition: 'Other edition' }] }, 'child', 'term')).toEqual([])
+  const deferred = { ...course, sections: [{ ...course.sections[0]!, id: 'intro', scope: { ...scope, id: 'intro' }, lessonId: undefined }, ...course.sections] }
+  expect(learningMenu({ ...catalog, courses: [deferred] }, school, 'child', 'term')).toEqual([])
+  expect(learningMenu(catalog, school, 'other-child', 'term')).toEqual([])
+})
+
+it('separates an unplayable or unreviewed classroom from independently usable components', () => {
+  for (const row of [{ ...lesson, status: 'generating' as const }, { ...lesson, purpose: 'full' as const }]) {
+    expect(learningMenu({ ...catalog, lessons: [row], miniLessons: [{ ...mini, sourceLessonId: row.id }] }, school, 'child', 'term')).toEqual([])
   }
-  render(<Shell />)
-  return instance
+  const retained = learningMenu({ ...catalog, lessons: [], miniLessons: [{ ...mini, sourceLessonId: lesson.id }] }, school, 'child', 'term')
+  expect(retained.map(row => row.id)).toEqual([mini.id])
+  expect(learningMenu({ ...catalog, error: 'Unavailable' }, school, 'child', 'term')).toEqual([])
+})
+
+function show(rows: MenuEntry[] = entries) {
+  const instance = createLearningPrototypeStore().create()
+  const openLesson = vi.fn(async () => ({ status: 'opened' as const, browser: 'dedicated-chrome' as const, classroomUrl: '' }))
+  const readMini = vi.fn(async (session: typeof sessionId, id: string) => ({ id, html: '<p>Build arrays</p>' }))
+  function View() {
+    const useStore = <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot))
+    return <LearningMenu {...{ rows, sessionId, t, openLesson, readMini, useStore, actions: instance.actions }} scope="today" />
+  }
+  render(<View />)
+  return { instance, openLesson, readMini }
 }
 
-it('starts with reviewed knowledge and worked examples for every subject before the learner arrives', () => {
-  const instance = renderPrototype(), state = instance.getSnapshot()
-  for (const node of state.knowledge) {
-    expect(node.reviewed).toBe(true)
-    expect(node.source).toBeTruthy()
-    expect(state.mothers.some(mother => mother.nodeId === node.id && mother.reviewed && mother.prompt && mother.method && mother.criteria)).toBe(true)
-  }
-  click(`${en.prototypeChooseContent} →`); click(en.prototypeFindKnowledge)
-  click(`${en.english} · ${en.prototypeEnglishTopic}`)
-  expect(screen.queryByText(en.prototypeMaintainMaterials)).toBeNull()
-  click(`${en.prototypeEnglishMother} →`)
-  click(en.prototypeStartMother); click(en.prototypeStartNow)
-  expect(answer()).toBeTruthy()
+it('starts the proposed classroom, then the actual component, and marks only menu completion', async () => {
+  const { instance, openLesson, readMini } = show()
+  click(en.startToday)
+  await screen.findByText(en.menuPlaying)
+  expect(openLesson).toHaveBeenCalledWith(sessionId, lesson.id)
+  click(en.menuFinish); click(en.menuContinue)
+  const frame = await screen.findByTitle(mini.scope.description)
+  expect(readMini).toHaveBeenCalledWith(sessionId, mini.id)
+  expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
+  expect(frame.getAttribute('srcdoc')).toContain('<p>Build arrays</p>')
+  click(en.menuFinish)
+  expect(screen.getByRole('status').textContent).toBe(en.menuAllDone)
+  expect(instance.getSnapshot().plans.today?.finished).toEqual(entries.map(row => row.key))
 })
 
-it('connects recommendation, independent plan and generated library', () => {
-  const instance = renderPrototype()
-  expect(recommendation(instance.getSnapshot())).toEqual({ kind: 'mistake', id: 'addition-error' })
-  expect(screen.getByRole('region', { name: en.prototypeRecommended }).textContent).toContain(en.prototypeMathEvidence)
-  expect(screen.queryByRole('region', { name: en.prototypePlan })).toBeNull()
-  click(en.prototypeUseRecommendation)
-  expect(screen.getByRole('radio', { name: name => name.startsWith(en.prototypeQuestionMethod) }).getAttribute('checked')).not.toBeNull()
-  click(en.prototypeAddPlan)
-  expect(screen.getByRole('region', { name: en.prototypePlan })).toBeTruthy()
-  expect(instance.getSnapshot().artifacts).toHaveLength(0)
-  click(en.prototypeFollowPlan)
-  expect(screen.getByText(en.prototypeMistakePrompt)).toBeTruthy()
-  fireEvent.change(answer(), { target: { value: '15' } })
-  click(en.prototypeSubmit)
-  click(en.prototypeFinishSubject)
-  click(en.prototypeViewGenerated)
-  expect(screen.getByRole('main', { name: en.prototypeLibraryTitle })).toBeTruthy()
-  expect(screen.getByText('15')).toBeTruthy()
-  expect(screen.getByText(en.prototypeMistakePrompt)).toBeTruthy()
-  expect(screen.getByText(en.prototypeSubmitted)).toBeTruthy()
-  click(`${en.prototypeLinkedMother} · ${en.prototypeMathMother}`)
-  fireEvent.click(screen.getByText(en.prototypeMoreMethod))
-  expect(screen.getByText(en.prototypeMathConstraints)).toBeTruthy()
-  click(en.prototypeBackLearning)
-  expect(instance.getSnapshot().mistakes).toHaveLength(1)
-  expect(instance.getSnapshot().knowledge.find(node => node.id === 'math')?.level).toBe('weak')
-  expect(instance.getSnapshot().tasks[0]?.stage).toBe('finished')
+it('lets the learner rearrange, skip and add without regenerating skipped items', () => {
+  show()
+  click(en.menuAdjust); click(en.menuUp + ' · ' + mini.scope.description)
+  expect(within(screen.getByRole('list')).getAllByRole('listitem')[0]?.textContent).toContain(mini.scope.description)
+  click(en.menuRemove + ' · ' + mini.scope.description); click(en.menuRemove + ' · ' + lesson.title)
+  expect(screen.getByRole('status').textContent).toBe(en.menuEmptyPlan)
+  fireEvent.click(within(screen.getAllByRole('article')[1]!).getByRole('button', { name: en.menuAdd }))
+  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
 })
 
-it('starts from chosen knowledge and keeps generated snapshots after library edits', () => {
-  const instance = renderPrototype()
-  click(`${en.prototypeChooseContent} →`); click(en.prototypeFindKnowledge)
-  click(`${en.english} · ${en.prototypeEnglishTopic}`)
-  click(en.prototypeFromHere)
-  fireEvent.click(screen.getByRole('radio', { name: name => name.startsWith(en.prototypeQuestionMethod) }))
-  click(en.prototypeStartNow)
-  fireEvent.change(answer(), { target: { value: 'apple' } })
-  expect(instance.getSnapshot().tasks[0]?.planned).toBe(false)
-  click(en.prototypeViewGenerated)
-  click(`${en.prototypeLinkedKnowledge} · ${en.prototypeEnglishTopic}`)
-  expect(screen.getByRole('button', { name: `${en.prototypeEnglishMother} →` })).toBeTruthy()
-  expect(screen.queryByText(en.prototypeMaintainMaterials)).toBeNull()
-  click(en.prototypeParentSettings); click(en.prototypeManageLibrary)
-  click(`${en.english} · ${en.prototypeEnglishTopic}`)
-  fireEvent.click(screen.getByText(en.prototypeMaintainMaterials))
-  click(en.prototypeImproveKnowledge)
-  fireEvent.change(screen.getByRole('textbox', { name: en.prototypeNotes }), { target: { value: 'Updated reviewed material' } })
-  click(en.prototypeSaveDraft)
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: en.prototypeFromHere }).disabled).toBe(true)
-  expect(instance.getSnapshot().artifacts[0]?.answer).toBe('apple')
-  expect(instance.getSnapshot().artifacts[0]?.explanation).toBe(en.prototypeEnglishExplanation)
-  click(en.prototypeConfirmReview)
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: en.prototypeFromHere }).disabled).toBe(false)
-  expect(instance.getSnapshot().knowledge.find(node => node.id === 'english')?.level).toBe('new')
+it('shows a playback failure without finishing or advancing', async () => {
+  const { openLesson, instance } = show()
+  openLesson.mockRejectedValueOnce(new Error('Connection unavailable'))
+  click(en.startToday)
+  expect((await screen.findByRole('alert')).textContent).toBe('Connection unavailable')
+  expect(instance.getSnapshot().plans.today).toBeUndefined()
+  click(en.startToday); await screen.findByText(en.menuPlaying)
 })
 
-it('adds a mother question under its knowledge and requires review before practice', () => {
-  const instance = renderPrototype()
-  click(en.prototypeParentSettings); click(en.prototypeManageLibrary)
-  click(`${en.english} · ${en.prototypeEnglishTopic}`)
-  fireEvent.click(screen.getByText(en.prototypeMaintainMaterials))
-  click(en.prototypeAddMother)
-  for (const [name, value] of [[en.prototypeTaskTitle, 'Fruit naming'], [en.prototypeMotherPrompt, 'Name an apple'], [en.prototypeCoreMethod, 'Recognize and name'], [en.prototypeConstraints, 'Only familiar fruits'], [en.prototypeCriteria, 'Correct English name']]) fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
-  click(en.prototypeSaveDraft)
-  expect(instance.getSnapshot().mothers).toHaveLength(5)
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: en.prototypeStartMother }).disabled).toBe(true)
-  click(en.prototypeConfirmReview)
-  click(en.prototypeStartMother)
-  click(en.prototypeStartNow)
-  expect(screen.getByText('Name an apple')).toBeTruthy()
-  expect(instance.getSnapshot().artifacts[0]?.motherId).toBe(instance.getSnapshot().mothers[4]?.id)
-})
-
-it('keeps an interactive course and its embedded question in the generated-content library', () => {
-  const instance = renderPrototype()
-  click(en.prototypeUseRecommendation)
-  fireEvent.click(screen.getByRole('radio', { name: new RegExp(en.prototypeLessonMethod) }))
-  click(en.prototypeStartNow)
-  expect(screen.getByText(en.prototypeMathExplanation)).toBeTruthy()
-  click(en.prototypeTry)
-  fireEvent.change(answer(), { target: { value: '15, make ten first' } })
-  click(en.prototypeSubmit)
-  click(en.prototypeReview)
-  click(en.prototypeViewGenerated)
-  expect(screen.getByText(en.prototypeMathExplanation)).toBeTruthy()
-  expect(screen.getByText(en.prototypeMistakePrompt)).toBeTruthy()
-  expect(screen.getByText('15, make ten first')).toBeTruthy()
-  expect(instance.getSnapshot().artifacts).toHaveLength(1)
-  click(en.prototypeBackLearning)
-  click(en.prototypeTry)
-  expect(answer().value).toBe('15, make ten first')
-})
-
-it('keeps order, drafts and course records distinct from plan completion', () => {
-  const instance = createLearningPrototypeStore(t).create(), { actions } = instance
-  actions.prepare({ kind: 'mother', id: 'make-ten' }); actions.arrange(true, false, 'math-task', 'demo')
-  actions.prepare({ kind: 'knowledge', id: 'chinese' }); actions.arrange(true, false, 'chinese-task', 'demo')
-  actions.moveTask('chinese-task', -1)
-  expect(instance.getSnapshot().tasks.map(task => task.id)).toEqual(['chinese-task', 'math-task'])
-  actions.startTask('math-task', 'questions-1', 'demo'); actions.answer('questions-1', '15')
-  actions.changeTask('math-task', { method: 'lesson' }); actions.startTask('math-task', 'lesson-1', 'demo'); actions.answer('lesson-1', 'I made ten')
-  actions.changeTask('math-task', { method: 'questions' }); actions.startTask('math-task', 'unused-id', 'demo')
-  expect(instance.getSnapshot().artifacts).toHaveLength(2)
-  expect(instance.getSnapshot().artifacts.find(item => item.id === 'questions-1')?.answer).toBe('15')
-  actions.changeTask('chinese-task', { stage: 'skipped' })
-  expect(instance.getSnapshot().tasks.filter(task => task.stage === 'finished')).toHaveLength(0)
-  actions.changeTask('math-task', { planned: false })
-  expect(instance.getSnapshot().artifacts).toHaveLength(2)
-  expect(instance.getSnapshot().currentId).toBe('math-task')
-  actions.saveMother({ ...instance.getSnapshot().mothers[0]!, method: 'Changed method' })
-  actions.prepare({ kind: 'mother', id: 'make-ten' }); actions.arrange(true, true, 'blocked', 'demo')
-  expect(instance.getSnapshot().artifacts).toHaveLength(2)
-  expect(instance.getSnapshot().artifacts.find(item => item.id === 'lesson-1')?.explanation).toBe(en.prototypeMathExplanation)
-})
-
-it('keeps typing and arrow keys ordinary while moving between learning and saved answers', () => {
-  window.history.replaceState({ selected: 'session' }, '', '/?variant=C&keep=yes#preview')
-  renderPrototype()
-  click(en.prototypeUseRecommendation); click(en.prototypeStartNow)
-  fireEvent.change(answer(), { target: { value: '15' } })
-  fireEvent.keyDown(answer(), { key: 'ArrowRight' })
-  fireEvent.keyDown(window, { key: 'ArrowLeft' })
-  expect(window.location.search).toBe('?variant=C&keep=yes')
-  expect(window.location.hash).toBe('#preview')
-  expect(window.history.state).toEqual({ selected: 'session' })
-  click(en.prototypeViewGenerated)
-  expect(screen.getByText('15')).toBeTruthy()
-  click(en.prototypeBackLearning)
-  expect(answer().value).toBe('15')
-})
-
-it('selects textbooks per subject without inferring books from region or rewriting old learning', () => {
-  const instance = renderPrototype()
-  click(en.prototypeUseRecommendation); click(en.prototypeAddPlan); click(en.prototypeFollowPlan)
-  fireEvent.change(answer(), { target: { value: '15 from my first textbook' } })
-  const oldTask = instance.getSnapshot().tasks[0]!, oldArtifact = instance.getSnapshot().artifacts[0]!
-  click(en.prototypeParentSettings)
-  fireEvent.change(screen.getByRole('textbox', { name: en.prototypeSchoolRegion }), { target: { value: 'New region / school' } })
-  expect(instance.getSnapshot().activeTextbooks).toEqual({ chinese: 'chinese', math: 'math', english: 'english' })
-  click(en.prototypeAddTextbook)
-  const fields = [[en.tbBookName, 'School mathematics'], [en.publisher, 'Another publisher'], [en.edition, 'Edition B'], [en.grade, 'Grade 2'], [en.prototypeVolume, 'Volume 1']]
-  for (const [name, value] of fields) fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } })
-  click(en.prototypeUseTextbook)
-  const next = instance.getSnapshot()
-  expect(next.activeTextbooks.math).not.toBe('math')
-  expect(next.activeTextbooks.chinese).toBe('chinese')
-  expect(next.activeTextbooks.english).toBe('english')
-  expect(screen.getByText(en.prototypeTextbookNeedsContent)).toBeTruthy()
-  expect(recommendation(next)).toBeUndefined()
-  click(en.prototypeLearn)
-  click(en.prototypeMyMistakes)
-  expect(screen.queryByRole('button', { name: `${en.math} · ${en.prototypeMathMother}`, exact: true })).toBeNull()
-  fireEvent.change(screen.getByRole('combobox', { name: en.prototypeTextbookScope }), { target: { value: 'all' } })
-  expect(screen.getByRole('button', { name: `${en.math} · ${en.prototypeMathMother}`, exact: true })).toBeTruthy()
-  click(en.prototypeBackLearning)
-  expect(screen.getByText(en.prototypePreviousTextbook)).toBeTruthy()
-  expect(answer().value).toBe('15 from my first textbook')
-  click(en.prototypeViewGenerated)
-  expect(screen.getByText(oldArtifact.textbook)).toBeTruthy()
-  expect(instance.getSnapshot().tasks[0]).toEqual(oldTask)
-  expect(instance.getSnapshot().artifacts[0]).toEqual(oldArtifact)
-  click(en.prototypeParentSettings)
-  fireEvent.change(screen.getByRole('combobox', { name: `${en.prototypeCurrentTextbook} · ${en.math}` }), { target: { value: 'math' } })
-  expect(recommendation(instance.getSnapshot())).toEqual({ kind: 'mistake', id: 'addition-error' })
-})
-
-
-it('lets a learner choose a subject, find a topic, practice its method and return to the next step', () => {
-  const instance = renderPrototype()
-  click(en.chinese)
-  expect(screen.getByRole('region', { name: en.prototypeRecommended }).textContent).toContain(en.prototypeChineseTopic)
-  click(`${en.prototypeChooseContent} →`); click(en.prototypeFindKnowledge)
-  expect(screen.queryByRole('button', { name: `${en.english} · ${en.prototypeEnglishTopic}` })).toBeNull()
-  expect(screen.queryByRole('button', { name: en.prototypeFromHere })).toBeNull()
-  click(`${en.chinese} · ${en.prototypeChineseTopic}`)
-  click(`${en.prototypeChineseMother} →`)
-  click(en.prototypeStartMother)
-  click(en.prototypeStartNow)
-  fireEvent.change(answer(), { target: { value: '青' } })
-  click(en.prototypeSubmit); click(en.prototypeFinishSubject)
-  click(en.prototypeBackNext)
-  expect(screen.getByRole('region', { name: en.prototypeRecommended })).toBeTruthy()
-  click(en.prototypeMyCourses)
-  expect(screen.queryByText('青')).toBeNull()
-  click(`${en.chinese} · ${en.prototypeChineseMother} · ${en.prototypeQuestionMethod} · ${instance.getSnapshot().artifacts[0]!.date}`)
-  expect(screen.getByText('青')).toBeTruthy()
-  expect(instance.getSnapshot().artifacts).toHaveLength(1)
-})
-
-it('resumes the planned task before recommending another one', () => {
-  renderPrototype()
-  click(en.prototypeUseRecommendation); click(en.prototypeAddPlan)
-  click(en.prototypeLearn)
-  expect(screen.getByRole('region', { name: en.prototypeNextPlanned })).toBeTruthy()
-  expect(screen.queryByRole('region', { name: en.prototypeRecommended })).toBeNull()
-  click(en.chinese)
-  expect(screen.queryByRole('region', { name: en.prototypeNextPlanned })).toBeNull()
-  expect(screen.getByRole('region', { name: en.prototypeRecommended }).textContent).toContain(en.prototypeChineseTopic)
-  click(en.math)
-  click(en.prototypeFollowPlan)
-  expect(screen.getByRole('textbox', { name: en.prototypeAnswer })).toBeTruthy()
-})
-
-it('waits for updated source material to be reviewed before starting a planned task', () => {
-  const instance = renderPrototype()
-  click(en.prototypeUseRecommendation); click(en.prototypeAddPlan); click(en.prototypeLearn)
-  act(() => instance.actions.saveKnowledge('math', 'Updated source', 'Reviewed textbook page'))
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: en.prototypeFollowPlan }).disabled).toBe(true)
-  expect(screen.getByRole('status').textContent).toBe(en.prototypePendingMaterial)
-  act(() => instance.actions.review({ kind: 'knowledge', id: 'math' }))
-  click(en.prototypeFollowPlan)
-  expect(answer()).toBeTruthy()
+it('leaves an empty catalog empty', () => {
+  show([])
+  expect(screen.getByRole('status').textContent).toBe(en.menuEmpty)
+  expect(screen.queryByRole('button', { name: en.startToday })).toBeNull()
 })

@@ -76,8 +76,9 @@ export async function apply(context) {
         const store = createStudentDraftStore();
         const prototype = process.env.NODE_ENV !== 'production' && (process.env.DSH_CLIENT_SIDEBAR_PROTOTYPE === 'true' || new URLSearchParams(window.location.search).has('variant'));
         if (prototype) {
-            const demo = createLearningPrototypeStore(t);
-            const inject = () => ({ openKnowledge: () => scope.layout.selectPanel(knowledgePanel), openWorkbench: () => scope.layout.selectPanel(null) });
+            const demo = createLearningPrototypeStore();
+            const { openKnowledge, openLesson, readMini } = studentCallbacks(scope);
+            const inject = () => ({ openKnowledge, openLesson, readMini });
             scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, store: demo, inject, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgePrototype));
             scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, inject: () => ({ embedded: true }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeLibrary));
             scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject }, SidebarPrototype));
@@ -93,7 +94,7 @@ export async function apply(context) {
                 }) }, KnowledgeLibrary));
             scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store, inject: () => studentCallbacks(scope) }, Desk));
         }
-        scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => scope.locale.bind(knowledgeNS)('title'), locale: knowledgeNS }, KnowledgeIcon));
+        scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => prototype ? t('menuTitle') : scope.locale.bind(knowledgeNS)('title'), locale: knowledgeNS }, KnowledgeIcon));
         scope.slots.inject('student.knowledge.tools', () => scope.slots.register({ name: 'student.knowledge.tools', locale: NS, store, inject: () => studentCallbacks(scope) }, KnowledgeTools));
         scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: '@winterhuan/dsh-student', children: { 'student.desk': { kind: 'single', scope: 'root' } } }, Sidebar));
     });

@@ -1,16 +1,31 @@
-import type { PropsStore, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots';
+import type { StudentSessionId } from '../types.ts';
+import type { OpenmaicPlaybackResult } from '../openmaic/playback.ts';
 import type { Translate } from './locales.ts';
-import { type createLearningPrototypeStore } from './learning-prototype-store.ts';
-type Props = PropsStore<ReturnType<typeof createLearningPrototypeStore>> & {
-    t: Translate;
-    openKnowledge: () => void;
-    openWorkbench: () => void;
+import { createLearningPrototypeStore, type MenuEntry } from './learning-prototype-store.ts';
+type Store = PropsStore<ReturnType<typeof createLearningPrototypeStore>>;
+type Playback = {
+    openLesson: (sessionId: StudentSessionId, id: string) => Promise<OpenmaicPlaybackResult>;
+    readMini: (sessionId: StudentSessionId, id: string) => Promise<{
+        id: string;
+        html: string;
+    }>;
 };
-/** Keep the next learner action prominent; plans and setup remain separate pages. */
-export declare function SidebarPrototype(props: Props & {
-    visible: boolean;
+type Base = Store & {
+    t: Translate;
+};
+/** Open the same workspace menu from the session sidebar. */
+export declare function SidebarPrototype({ t, sessionId, actions, openKnowledge }: Base & {
+    sessionId: StudentSessionId;
+    openKnowledge: () => void;
 }): import("react/jsx-runtime").JSX.Element;
-/** Find learning content by subject, then reveal practice and records within the selected topic. */
-export declare function KnowledgePrototype(props: Props & PropsRenderSlots<'student.knowledge.textbooks'>): import("react/jsx-runtime").JSX.Element;
+/** Use the native session’s catalog and protected playback callbacks for both entry kinds. */
+export declare function KnowledgePrototype(props: Base & Playback & PropsRuntime<'main'> & PropsRenderSlots<'student.knowledge.textbooks'>): import("react/jsx-runtime").JSX.Element;
+/** Open a retained classroom or component without writing academic evidence. */
+export declare function LearningMenu({ scope, sessionId, rows, useStore, actions, openLesson, readMini, t }: Base & Playback & {
+    scope: string;
+    sessionId: StudentSessionId;
+    rows: MenuEntry[];
+}): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=sidebar-prototype.d.ts.map

@@ -102,3 +102,8 @@ export function LessonsPanel({ lessons, error, disabled, running, t, onGenerate,
     </details>)}
   </section>
 }
+
+/** Render retained component HTML in the isolated classroom frame. */
+export function MiniLessonPlayer({ html, title }: { html: string; title: string }) {
+  return <iframe title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" style={{ width: '100%', minHeight: 400 }} srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">${html}`} />
+}

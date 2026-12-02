@@ -1,132 +1,50 @@
-import type { CurriculumSubject } from '../curriculum.ts';
-import type { Translate } from './locales.ts';
-export type Method = 'lesson' | 'questions';
-export type Selection = {
-    kind: 'knowledge' | 'mother' | 'mistake';
+import type { InteractiveLessons } from '../openmaic.ts';
+import type { StudentSessionId } from '../types.ts';
+import type { Dashboard } from '../dashboard.ts';
+export interface MenuEntry {
+    key: string;
     id: string;
-};
-/** A demo edition is selected per subject; region never determines adoption. */
-export interface PrototypeTextbook {
-    id: string;
-    subject: CurriculumSubject;
-    title: string;
-    publisher: string;
-    edition: string;
-    grade: string;
-    volume: string;
-}
-export interface Knowledge {
-    id: string;
-    textbookId: string;
-    subject: CurriculumSubject;
+    kind: 'lesson' | 'component';
     title: string;
     source: string;
-    notes: string;
-    prompt: string;
-    evidence: string;
-    level: 'mastered' | 'weak' | 'new';
-    prerequisite?: string;
-    reviewed: boolean;
+    suggested: boolean;
+    continuing?: boolean;
+    sourceLessonId?: string | undefined;
 }
-export interface Mother {
-    id: string;
-    nodeId: string;
-    title: string;
-    prompt: string;
-    method: string;
-    constraints: string;
-    criteria: string;
-    source: string;
-    reviewed: boolean;
-}
-export interface Mistake {
-    id: string;
-    motherId: string;
-    prompt: string;
-    answer: string;
-    feedback: string;
-    date: string;
-}
-export interface LearningContent {
-    textbookId: string;
-    textbook: string;
-    nodeId: string;
-    motherId?: string;
-    title: string;
-    subject: CurriculumSubject;
-    prompt: string;
-    explanation: string;
-    source: string;
-    reviewed: boolean;
-}
-export interface PlanTask {
-    id: string;
-    textbookId: string;
-    textbook: string;
-    selection: Selection;
-    title: string;
-    subject: CurriculumSubject;
-    method: Method;
-    planned: boolean;
-    stage: 'ready' | 'learning' | 'paused' | 'finished' | 'skipped';
-    artifacts: Partial<Record<Method, string>>;
-}
-export interface Artifact extends LearningContent {
-    id: string;
-    method: Method;
-    date: string;
-    step: number;
-    answer: string;
-    submitted: boolean;
-}
-export interface PrototypeState {
-    region: string;
-    textbooks: PrototypeTextbook[];
-    activeTextbooks: Record<CurriculumSubject, string>;
-    libraryScope: 'current' | 'all';
-    knowledge: Knowledge[];
-    mothers: Mother[];
-    mistakes: Mistake[];
-    tasks: PlanTask[];
-    artifacts: Artifact[];
-    currentId: string;
-    desk: 'learn' | 'plan' | 'settings';
-    library: 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts';
-    subject: 'all' | CurriculumSubject;
-    selected: Selection | null;
-    artifactId: string;
-    preparing: Selection | null;
-    method: Method;
-    maintaining: boolean;
-}
-/** Resolve a knowledge-backed learning choice without changing its source records. */
-export declare function learningContent(state: PrototypeState, selection: Selection): LearningContent;
-/** Recommend due mistakes, weak knowledge and then unlearned knowledge from the demo evidence. */
-export declare function recommendation(state: PrototypeState): Selection | undefined;
-/** Declare one isolated learner's synthetic data; registration shares it without persistence. */
-export declare function createLearningPrototypeStore(t: Translate): import("@deepseek-ai/dsh-client-store").EngineStoreHandle<PrototypeState, {
-    setRegion: (state: PrototypeState, region: string) => void;
-    chooseTextbook: (state: PrototypeState, subject: CurriculumSubject, id: string) => void;
-    addTextbook: (state: PrototypeState, book: PrototypeTextbook) => void;
-    filterTextbooks: (state: PrototypeState, scope: PrototypeState["libraryScope"]) => void;
-    nextLearning: (state: PrototypeState) => void;
-    navigate: (state: PrototypeState, desk: PrototypeState["desk"]) => void;
-    maintainLibrary: (state: PrototypeState) => void;
-    browse: (state: PrototypeState, library: PrototypeState["library"], selected?: Selection) => void;
-    filter: (state: PrototypeState, subject: PrototypeState["subject"]) => void;
-    prepare: (state: PrototypeState, selection: Selection) => void;
-    setMethod: (state: PrototypeState, method: Method) => void;
-    cancelPrepare: (state: PrototypeState) => void;
-    arrange: (state: PrototypeState, planned: boolean, begin: boolean, id: string, date: string) => void;
-    startTask: (state: PrototypeState, taskId: string, artifactId: string, date: string) => void;
-    changeTask: (state: PrototypeState, id: string, change: Partial<Pick<PlanTask, "stage" | "method" | "planned">>) => void;
-    moveTask: (state: PrototypeState, id: string, direction: number) => void;
-    answer: (state: PrototypeState, id: string, answer: string) => void;
-    submit: (state: PrototypeState, id: string) => void;
-    step: (state: PrototypeState, id: string, step: number) => void;
-    inspectArtifact: (state: PrototypeState, id: string) => void;
-    saveKnowledge: (state: PrototypeState, id: string, notes: string, source: string) => void;
-    saveMother: (state: PrototypeState, mother: Mother) => void;
-    review: (state: PrototypeState, selection: Selection) => void;
+type School = Pick<NonNullable<Dashboard['study']>, 'courses' | 'materials'>;
+/** Match retained learning resources to the learner’s adopted book and confirmed school position. */
+export declare function learningMenu(catalog: InteractiveLessons, school: School, learnerId: string, termId: string): MenuEntry[];
+/** Continue an active lesson first, then offer a related component from the confirmed scope. */
+export declare function suggestedMenu(rows: MenuEntry[]): string[];
+/** Keep menu choices scoped to the workspace, learner, term and day in this preview. */
+export declare function createLearningPrototypeStore(): import("@deepseek-ai/dsh-client-store").EngineStoreHandle<{
+    sessionId: StudentSessionId | undefined;
+    plans: Record<string, {
+        order: string[];
+        finished: string[];
+    }>;
+}, {
+    session: (state: {
+        sessionId: StudentSessionId | undefined;
+        plans: Record<string, {
+            order: string[];
+            finished: string[];
+        }>;
+    }, id: StudentSessionId) => void;
+    order: (state: {
+        sessionId: StudentSessionId | undefined;
+        plans: Record<string, {
+            order: string[];
+            finished: string[];
+        }>;
+    }, scope: string, order: string[]) => void;
+    finish: (state: {
+        sessionId: StudentSessionId | undefined;
+        plans: Record<string, {
+            order: string[];
+            finished: string[];
+        }>;
+    }, scope: string, key: string) => void;
 }>;
+export {};
 //# sourceMappingURL=learning-prototype-store.d.ts.map

@@ -1,55 +1,72 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** Development preview of a daily menu built from the workspace’s OpenMAIC resources. */
 import { useRef, useState } from 'react';
-import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useStudy } from "./workspace.js";
 import { learningMenu, suggestedMenu } from "./learning-prototype-store.js";
 import { CapabilityProgressView } from "./capability-progress.js";
 import { MiniLessonPlayer } from "./lessons-view.js";
 import css from './sidebar-prototype.module.css';
-/** Open the same workspace menu from the session sidebar. */
-export function SidebarPrototype({ t, sessionId, actions, openKnowledge }) {
-    function open(page) { actions.navigate(page, sessionId); openKnowledge(); }
-    return _jsxs("section", { className: css.launch, children: [_jsx("h2", { children: t('menuTitle') }), _jsxs("div", { className: css.actions, children: [_jsx(Button, { variant: "primary", onClick: () => open('plan'), children: t('prototypePlan') }), _jsx(Button, { variant: "outline", onClick: () => open('library'), children: t('menuBooks') })] })] });
+function useMenuStudy(sessionId, visible, t, useResource) {
+    return useStudy(sessionId, visible, t('menuUnavailable'), { tab: 'today', subject: 'math', offset: 0, status: 'all' }, useResource);
 }
-/** Use the native session’s catalog and protected playback callbacks for both entry kinds. */
-export function KnowledgePrototype(props) {
-    const { useSessions, useStore, useResource, t, actions } = props;
-    const sessions = useSessions(state => state.ids.map(id => state.byId[id]).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && item.projectionValues?.agentPreset === 'student'), (a, b) => a.length === b.length && a.every((item, i) => item === b[i]));
-    const preferred = useStore(value => value.sessionId);
-    const session = sessions.find(item => item.id === preferred) ?? sessions[0];
-    const page = useStore(value => value.page);
-    return _jsx("main", { className: css.root, "data-learner-library": true, "aria-label": t('menuTitle'), children: _jsxs("div", { className: css.page, children: [_jsxs("header", { children: [_jsx("h1", { children: t('menuTitle') }), _jsx("div", { className: css.actions, children: sessions.length > 1 && _jsx("select", { "aria-label": t('menuWorkspace'), value: session?.id, onChange: event => { const selected = sessions.find(item => item.id === event.target.value); if (selected)
-                                    actions.navigate(page, selected.id); }, children: sessions.map(item => _jsx("option", { value: item.id, children: item.cwd }, item.id)) }) })] }), _jsx(SegmentedControl, { id: "student-workbench", label: t('menuTitle'), value: page, options: [{ value: 'library', label: t('menuBooks') }, { value: 'plan', label: t('prototypePlan') }], onChange: actions.navigate }), _jsx("div", { role: "tabpanel", id: 'student-workbench-' + page + '-panel', "aria-labelledby": 'student-workbench-' + page, children: session ? _jsxs(_Fragment, { children: [_jsx(WorkspaceMenu, { ...props, page: page, sessionId: session.id, workspace: session.cwd, useResource: (useResource) }, session.id), _jsx("div", { hidden: page !== 'library', children: props.renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: session.id }) })] }) : _jsx("p", { children: t('menuNoSession') }) })] }) });
+function catalogStatus(view, t) {
+    return _jsx("p", { role: "status", children: view.data?.interactiveLessons.error || t(!view.value && !view.stale ? 'menuLoading' : 'menuUnavailable') });
 }
-function WorkspaceMenu(props) {
-    const { sessionId, workspace, useResource, t } = props;
-    const view = useStudy(sessionId, true, t('menuUnavailable'), { tab: 'today', subject: 'math', offset: 0, status: 'all' }, useResource);
+/** Display the daily plan in the current learning session’s right pane. */
+export function SidebarPrototype({ sessionId, visible, useResource, useSessions, ...props }) {
+    const { t } = props;
+    const workspace = useSessions(state => state.byId[sessionId]?.cwd);
+    const view = useMenuStudy(sessionId, visible, t, (useResource));
     const { data, learnerId, termId } = view;
-    if (!view.contextReady || !data?.study || !learnerId || !termId || data.interactiveLessons.error) {
-        const loading = !view.value && !view.stale;
-        return _jsx("p", { role: "status", children: data?.interactiveLessons.error || t(loading ? 'menuLoading' : 'menuUnavailable') });
-    }
+    if (!workspace || !view.contextReady || !data?.study || !learnerId || !termId || data.interactiveLessons.error)
+        return catalogStatus(view, t);
     const scope = JSON.stringify([workspace, learnerId, termId, new Date(data.serverNow).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })]);
-    const entries = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library');
+    const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId);
     const goals = view.goalProgress;
     const observed = goals.filter(goal => goal.feedback.length || goal.independentDays.length);
-    const profile = data.study.profile;
+    return _jsxs("section", { className: css.sidebar, "aria-label": t('prototypePlan'), children: [_jsx(LearningMenu, { ...props, scope, sessionId, rows }, JSON.stringify([sessionId, scope])), _jsxs("details", { className: css.resources, children: [_jsx("summary", { children: t('menuLearningProgress') }), observed.length ? _jsx(CapabilityProgressView, { goals: observed, t: t }) : _jsx("p", { children: t('menuNoEvidence') })] })] });
+}
+/** Browse school books and their related resources in the primary knowledge library. */
+export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }) {
+    const sessions = useSessions(state => state.ids.map(id => state.byId[id]).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && item.projectionValues?.agentPreset === 'student'), (a, b) => a.length === b.length && a.every((item, i) => item === b[i]));
+    const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index);
+    const [workspace, setWorkspace] = useState('');
+    const session = workspaces.find(item => item.cwd === workspace) ?? workspaces[0];
+    return _jsx("main", { className: css.root, "data-learner-library": true, "aria-label": t('menuLibrary'), children: _jsxs("div", { className: css.page, children: [_jsxs("header", { children: [_jsx("h1", { children: t('menuLibrary') }), workspaces.length > 1 && _jsx("select", { "aria-label": t('menuWorkspace'), value: session?.cwd, onChange: event => setWorkspace(event.target.value), children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.cwd)) })] }), session ? _jsxs(_Fragment, { children: [_jsx(SchoolResources, { sessionId: session.id, t: t, useResource: (useResource) }, session.id), renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: session.id })] }) : _jsx("p", { children: t('menuNoSession') })] }) });
+}
+function SchoolResources({ sessionId, t, useResource }) {
+    const view = useMenuStudy(sessionId, true, t, useResource);
+    const { data, learnerId, termId } = view;
+    const [search, setSearch] = useState('');
+    if (!view.contextReady || !data?.study || !learnerId || !termId)
+        return catalogStatus(view, t);
+    const { profile, courses, materials } = data.study;
     const grade = profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade));
-    return _jsxs(_Fragment, { children: [_jsx("p", { className: css.profile, children: [profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ') }), props.page === 'library' && _jsxs("section", { className: css.school, children: [_jsx("h2", { children: t('menuSchoolBooks') }), data.study.courses.length ? _jsx("ul", { children: data.study.courses.map(course => {
-                            const book = data.study.materials.find(item => item.id === course.materialId);
+    const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library');
+    const term = search.trim().toLocaleLowerCase();
+    const groups = new Map();
+    for (const item of rows) {
+        const source = item.source || t('menuOtherResources');
+        if (![source, item.title, t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')].some(text => text.toLocaleLowerCase().includes(term)))
+            continue;
+        const group = groups.get(source);
+        if (group)
+            group.push(item);
+        else
+            groups.set(source, [item]);
+    }
+    return _jsxs(_Fragment, { children: [_jsx("p", { className: css.profile, children: [profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ') }), _jsxs("section", { className: css.school, children: [_jsx("h2", { children: t('menuSchoolBooks') }), courses.length ? _jsx("ul", { children: courses.map(course => {
+                            const book = materials.find(item => item.id === course.materialId);
                             return _jsxs("li", { children: [_jsx("strong", { children: t(course.subject) }), " \u00B7 ", [book?.title, book?.edition, course.unit].filter(Boolean).join(' · ')] }, course.subject);
-                        }) }) : _jsx("p", { children: t('menuSchoolEmpty') })] }), _jsx("div", { hidden: props.page !== 'library', children: _jsx(LearningMenu, { ...props, scope: scope, page: "library", rows: entries }, scope) }), _jsxs("div", { hidden: props.page !== 'plan', children: [_jsx(LearningMenu, { ...props, scope: scope, page: "plan", rows: entries.filter(item => !item.referenceOnly) }, scope), _jsxs("details", { className: css.resources, children: [_jsx("summary", { children: t('menuLearningProgress') }), observed.length > 0
-                                ? _jsx(CapabilityProgressView, { goals: observed, t: t })
-                                : _jsx("p", { children: t('menuNoEvidence') })] })] })] });
+                        }) }) : _jsx("p", { children: t('menuSchoolEmpty') })] }), data.interactiveLessons.error ? catalogStatus(view, t) : _jsxs("details", { className: css.resources, children: [_jsxs("summary", { children: [t('menuRelatedResources'), " (", rows.length, ")"] }), rows.length > 0 && _jsxs("label", { className: css.search, children: [t('menuSearch'), _jsx("input", { type: "search", value: search, onChange: event => setSearch(event.target.value) })] }), Array.from(groups, ([source, items]) => _jsxs("section", { children: [_jsx("h3", { children: source }), _jsx("ul", { children: items.map(item => _jsxs("li", { children: [item.title, " \u00B7 ", t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')] }, item.key)) })] }, source)), !groups.size && _jsx("p", { role: "status", children: t(rows.length ? 'menuNoResults' : 'menuEmpty') })] })] });
 }
 /** Open a retained classroom or component without writing academic evidence. */
-export function LearningMenu({ page = 'plan', scope, sessionId, rows, useStore, actions, openLesson, readMini, t }) {
+function LearningMenu({ scope, sessionId, rows, useStore, actions, openLesson, readMini, t }) {
     const plan = useStore(state => state.plans[scope]);
     const order = (plan?.order ?? suggestedMenu(rows)).filter(key => rows.some(item => item.key === key));
     const finished = plan?.finished ?? [];
     const next = order.find(key => !finished.includes(key));
-    const [search, setSearch] = useState('');
     const [adjust, setAdjust] = useState(false);
     const [active, setActive] = useState();
     const [pending, setPending] = useState(false), [error, setError] = useState('');
@@ -75,8 +92,6 @@ export function LearningMenu({ page = 'plan', scope, sessionId, rows, useStore, 
                     throw new Error(t(result.status === 'login-required' ? 'classroomLoginRequired' : result.status === 'identity-mismatch' ? 'classroomIdentityMismatch' : 'classroomUnavailable'));
                 setActive({ key: item.key });
             }
-            if (page === 'library')
-                return;
             if (!order.includes(item.key))
                 actions.order(scope, [...order, item.key]);
             else if (!plan)
@@ -96,26 +111,10 @@ export function LearningMenu({ page = 'plan', scope, sessionId, rows, useStore, 
         actions.order(scope, revised);
     }
     if (entry && active)
-        return _jsxs("section", { className: css.lesson, children: [_jsxs("header", { children: [_jsxs("div", { children: [_jsx("p", { children: kind(entry) }), _jsx("h2", { children: entry.title })] }), _jsx(Button, { onClick: () => setActive(undefined), children: t(page === 'library' ? 'menuClosePreview' : 'menuBack') })] }), active.html !== undefined ? _jsx(MiniLessonPlayer, { html: active.html, title: entry.title }) : _jsx("p", { children: t('menuPlaying') }), page === 'plan' && _jsx(Button, { variant: "primary", onClick: () => { actions.finish(scope, entry.key); setActive(undefined); }, children: t('menuFinish') })] });
+        return _jsxs("section", { className: css.lesson, children: [_jsxs("header", { children: [_jsxs("div", { children: [_jsx("p", { children: kind(entry) }), _jsx("h2", { children: entry.title })] }), _jsx(Button, { onClick: () => setActive(undefined), children: t('menuBack') })] }), active.html !== undefined ? _jsx(MiniLessonPlayer, { html: active.html, title: entry.title }) : _jsx("p", { children: t('menuPlaying') }), _jsx(Button, { variant: "primary", onClick: () => { actions.finish(scope, entry.key); setActive(undefined); }, children: t('menuFinish') })] });
     function resourceCard(item) {
-        const preview = page === 'library';
-        const openLabel = t(preview ? 'menuPreviewResource' : 'menuEnter');
-        return _jsxs("article", { children: [_jsx("p", { children: kind(item) }), _jsx("h3", { children: item.title }), !preview && item.source && _jsx("p", { children: item.source }), _jsxs("div", { className: css.actions, children: [_jsx(Button, { variant: "outline", disabled: pending, "aria-label": openLabel + ' · ' + item.title, onClick: () => void start(item), children: openLabel }), !item.referenceOnly && !order.includes(item.key) && _jsx(Button, { disabled: pending, onClick: () => actions.order(scope, [...order, item.key]), children: t('menuAdd') })] })] }, item.key);
-    }
-    if (page === 'library') {
-        const term = search.trim().toLocaleLowerCase();
-        const groups = new Map();
-        for (const item of rows) {
-            const source = item.source || t('menuOtherResources');
-            if (![source, item.title, kind(item)].some(text => text.toLocaleLowerCase().includes(term)))
-                continue;
-            const group = groups.get(source);
-            if (group)
-                group.push(item);
-            else
-                groups.set(source, [item]);
-        }
-        return _jsxs("div", { className: css.resources, children: [_jsxs("details", { children: [_jsxs("summary", { children: [t('menuAvailable'), " (", rows.length, ")"] }), rows.length > 0 && _jsxs("label", { className: css.search, children: [t('menuSearch'), _jsx("input", { type: "search", value: search, onChange: event => setSearch(event.target.value) })] }), Array.from(groups, ([source, items]) => _jsxs("section", { children: [_jsx("h3", { children: source }), _jsx("div", { className: css.catalog, children: items.map(resourceCard) })] }, source)), !groups.size && _jsx("p", { role: "status", children: t(rows.length ? 'menuNoResults' : 'menuEmpty') })] }), error && _jsx("p", { role: "alert", children: error })] });
+        const openLabel = t('menuEnter');
+        return _jsxs("article", { children: [_jsx("p", { children: kind(item) }), _jsx("h3", { children: item.title }), item.source && _jsx("p", { children: item.source }), _jsxs("div", { className: css.actions, children: [_jsx(Button, { variant: "outline", disabled: pending, "aria-label": openLabel + ' · ' + item.title, onClick: () => void start(item), children: openLabel }), !order.includes(item.key) && _jsx(Button, { disabled: pending, onClick: () => actions.order(scope, [...order, item.key]), children: t('menuAdd') })] })] }, item.key);
     }
     return _jsxs("div", { className: css.menu, children: [_jsxs("section", { className: css.plan, children: [_jsxs("header", { children: [_jsx("div", { children: _jsx("h2", { children: t('prototypePlan') }) }), !!rows.length && _jsx(Button, { disabled: pending, "aria-expanded": adjust, onClick: () => setAdjust(!adjust), children: t(adjust ? 'menuDone' : 'menuAdjust') })] }), order.length > 0 && _jsx("p", { children: t('menuCount').replace('{done}', String(order.filter(key => finished.includes(key)).length)).replace('{total}', String(order.length)) }), sharedSource && _jsx("p", { children: sharedSource }), order.length > 0 && _jsx("ol", { "aria-label": t('prototypePlan'), children: order.map((key, index) => {
                             const item = rows.find(row => row.key === key);

@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { LearningMenu } from '../src/client/sidebar-prototype.tsx'
-import { createLearningPrototypeStore, learningMenu, suggestedMenu, type MenuEntry } from '../src/client/learning-prototype-store.ts'
+import { KnowledgePrototype, SidebarPrototype } from '../src/client/sidebar-prototype.tsx'
+import { createLearningPrototypeStore, learningMenu, suggestedMenu } from '../src/client/learning-prototype-store.ts'
 import { interactiveLessonsView } from '../src/openmaic.ts'
 import { en } from '../src/client/locales.ts'
 
@@ -50,20 +50,29 @@ it('separates an unplayable or unreviewed classroom from independently usable co
   expect(learningMenu({ ...catalog, error: 'Unavailable' }, school, 'child', 'term')).toEqual([])
 })
 
-function show(rows: MenuEntry[] = entries, page: 'plan' | 'library' = 'plan') {
+const workspace = '/books'
+const serverNow = Date.parse('2026-12-01T17:00:00Z')
+const planScope = JSON.stringify([workspace, owner.learnerId, owner.termId, '2026-12-02'])
+function resources(content = catalog, now = serverNow) {
+  return (address: string) => ({ status: 'live', value: { status: 'valid', versions: [], data:
+    JSON.parse(new URL(address).searchParams.get('query')!).kind === 'dashboard'
+      ? { serverNow: now, revision: 1, study: { ...school, profile: school.materials[0]!.scope }, interactiveLessons: content }
+      : owner } })
+}
+function show(content = catalog) {
   const instance = createLearningPrototypeStore().create()
   const openLesson = vi.fn(async () => ({ status: 'opened' as const, browser: 'dedicated-chrome' as const, classroomUrl: '' }))
   const readMini = vi.fn(async (session: typeof sessionId, id: string) => ({ id, html: '<p>Build arrays</p>' }))
-  function View() {
+  function View({ now = serverNow }) {
     const useStore = <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot))
-    return <LearningMenu {...{ page, rows, sessionId, t, openLesson, readMini, useStore, actions: instance.actions }} scope="today" />
+    return <SidebarPrototype sessionId={sessionId} visible t={t} useSessions={() => workspace} useResource={resources(content, now)} {...{ openLesson, readMini, useStore, actions: instance.actions }} />
   }
-  render(<View />)
-  return { instance, openLesson, readMini }
+  const { rerender } = render(<View />)
+  return { instance, openLesson, readMini, changeDay: (now: number) => rerender(<View now={now} />) }
 }
 
 it('starts the proposed classroom, then the actual component, and marks only menu completion', async () => {
-  const { instance, openLesson, readMini } = show()
+  const { instance, openLesson, readMini, changeDay } = show()
   click(en.startToday)
   await screen.findByText(en.menuPlaying)
   expect(openLesson).toHaveBeenCalledWith(sessionId, lesson.id)
@@ -74,7 +83,11 @@ it('starts the proposed classroom, then the actual component, and marks only men
   expect(frame.getAttribute('srcdoc')).toContain('<p>Build arrays</p>')
   click(en.menuFinish)
   expect(screen.getByRole('status').textContent).toBe(en.menuAllDone)
-  expect(instance.getSnapshot().plans.today?.finished).toEqual(entries.map(row => row.key))
+  expect(instance.getSnapshot().plans[planScope]?.finished).toEqual(entries.map(row => row.key))
+  changeDay(serverNow + 86_400_000)
+  expect(screen.getByRole('button', { name: en.startToday })).toBeTruthy()
+  changeDay(serverNow)
+  expect(screen.getByRole('status').textContent).toBe(en.menuAllDone)
 })
 
 it('lets the learner rearrange, skip and add without regenerating skipped items', () => {
@@ -92,29 +105,27 @@ it('shows a playback failure without finishing or advancing', async () => {
   openLesson.mockRejectedValueOnce(new Error('Connection unavailable'))
   click(en.startToday)
   expect((await screen.findByRole('alert')).textContent).toBe('Connection unavailable')
-  expect(instance.getSnapshot().plans.today).toBeUndefined()
+  expect(instance.getSnapshot().plans[planScope]).toBeUndefined()
   click(en.startToday); await screen.findByText(en.menuPlaying)
 })
 
 it('leaves an empty catalog empty', () => {
-  show([])
+  show({ ...catalog, lessons: [], miniLessons: [] })
   expect(screen.getByRole('status').textContent).toBe(en.menuEmpty)
   expect(screen.queryByRole('button', { name: en.startToday })).toBeNull()
 })
 
-it('searches by textbook or activity and can preview a component without changing the day plan', async () => {
-  const { instance } = show(entries, 'library')
-  fireEvent.click(screen.getByText(en.menuAvailable + ' (2)'))
+it('lists related resources in the primary library without playback or plan controls', () => {
+  render(<KnowledgePrototype t={t} useSessions={() => [{ id: sessionId, cwd: workspace }]} useResource={resources()} renderSlot={() => null} />)
+  fireEvent.click(screen.getByText(en.menuRelatedResources + ' (2)'))
   const search = screen.getByRole('searchbox', { name: en.menuSearch })
   fireEvent.change(search, { target: { value: 'School edition' } })
-  expect(screen.getAllByRole('article')).toHaveLength(2)
+  expect(screen.getByText(lesson.title, { exact: false })).toBeTruthy()
   fireEvent.change(search, { target: { value: 'Build arrays' } })
-  expect(screen.getAllByRole('article')).toHaveLength(1)
-  click(en.menuPreviewResource + ' · ' + mini.scope.description)
-  await screen.findByTitle(mini.scope.description)
-  expect(screen.queryByRole('button', { name: en.menuFinish })).toBeNull()
-  click(en.menuClosePreview)
-  expect(instance.getSnapshot().plans.today).toBeUndefined()
+  expect(screen.getByText(mini.scope.description, { exact: false })).toBeTruthy()
+  expect(screen.queryByText(lesson.title, { exact: false })).toBeNull()
+  expect(screen.queryByRole('button', { hidden: true })).toBeNull()
+  expect(screen.queryByText(en.prototypePlan)).toBeNull()
 })
 
 it('shows the source used for the arrangement and the count after an actual finish', async () => {

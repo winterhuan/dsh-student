@@ -7,9 +7,7 @@ import type { KnowledgeResource } from '../src/client/resource.ts'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import { KnowledgeContent, readingText } from '../src/client/knowledge/library.tsx'
 import { en } from '../src/client/knowledge/copy.ts'
-import { useSyncExternalStore } from 'react'
 import { KnowledgePrototype } from '../src/client/sidebar-prototype.tsx'
-import { createLearningPrototypeStore } from '../src/client/learning-prototype-store.ts'
 import { en as deskEn } from '../src/client/locales.ts'
 
 afterEach(() => { cleanup(); window.history.replaceState(null, '', '/') })
@@ -55,33 +53,30 @@ it('reads whole lessons, switches precise sources, and follows map links back to
   expect(screen.getByText('Text from book0 page3')).toBeTruthy()
 })
 
-it('keeps the textbook shelf and current reading when switching prototype library sections', () => {
+it('opens the primary library directly on the school books and keeps study actions out of the reader', () => {
   const { props, unmount } = fixture()
   unmount()
   const t = (key: keyof typeof deskEn) => deskEn[key]
-  const instance = createLearningPrototypeStore().create()
   function Library({ region = '上海市', schoolSystem = 'five-four', grade = 2, term = 'first' }) {
     const resource = (address: string) => ({ status: 'live', failure: undefined, value: { status: 'valid', versions: [],
       data: JSON.parse(new URL(address).searchParams.get('query')!).kind === 'dashboard'
         ? { serverNow: 1, revision: 1, study: { profile: { region, schoolSystem, grade, term }, courses: [], materials: [] }, interactiveLessons: { lessons: [] } }
         : { learnerId: 'learner', termId: 'term' } } })
-    const useStore = <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot))
-    return <KnowledgePrototype {...{ t, useStore }} actions={instance.actions} useSessions={() => [{ id: props.sessionId, cwd: '/books' }]} useResource={resource} openLesson={vi.fn()} readMini={vi.fn()} renderSlot={() => <KnowledgeContent {...props} embedded />} />
+    return <KnowledgePrototype t={t} useSessions={() => [{ id: props.sessionId, cwd: '/books' }]} useResource={resource} renderSlot={() => <KnowledgeContent {...props} embedded />} />
   }
   const view = render(<Library />)
   expect(screen.getByText('上海市 · ' + deskEn['five-four'] + ' · Grade 2 · First term')).toBeTruthy()
   view.rerender(<Library region="杭州市" schoolSystem="six-three" grade={3} term="second" />)
   expect(screen.getByText('杭州市 · ' + deskEn['six-three'] + ' · Grade 3 · Second term')).toBeTruthy()
-  fireEvent.click(screen.getByRole('tab', { name: deskEn.menuBooks }))
   expect(screen.queryByRole('heading', { name: en.title })).toBeNull()
   expect(screen.queryByRole('tab', { name: en.books })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
   expect(screen.getByText('Text from book0 page2')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: en.original }))
   fireEvent.change(screen.getByRole('combobox', { name: en.sourcePages }), { target: { value: 'page2' } })
-  fireEvent.click(screen.getByRole('tab', { name: deskEn.prototypePlan }))
-  expect(screen.queryByRole('tab', { name: en.original })).toBeNull()
-  fireEvent.click(screen.getByRole('tab', { name: deskEn.menuBooks }))
+  expect(screen.getByRole('heading', { name: deskEn.menuLibrary })).toBeTruthy()
+  expect(screen.queryByText(deskEn.prototypePlan)).toBeNull()
+  expect(screen.queryByText(en.startLesson)).toBeNull()
   expect(screen.getByRole('tab', { name: en.original }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.sourcePages }).value).toBe('page2')
   expect(screen.getByRole('img', { name: 'Source pages · 2' })).toBeTruthy()

@@ -1,13 +1,13 @@
 /** Development preview of a daily menu built from the workspace’s OpenMAIC resources. */
 import { useRef, useState } from 'react'
-import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type { CapabilityProgress } from '../learning/mastery.ts'
 import type { StudentSessionId } from '../types.ts'
 import type { OpenmaicPlaybackResult } from '../openmaic/playback.ts'
 import type { Translate } from './locales.ts'
 import { useStudy, type UseStudentResource } from './workspace.ts'
-import { createLearningPrototypeStore, learningMenu, suggestedMenu, type MenuEntry, type WorkbenchPage } from './learning-prototype-store.ts'
+import { createLearningPrototypeStore, learningMenu, suggestedMenu, type MenuEntry } from './learning-prototype-store.ts'
 import { CapabilityProgressView } from './capability-progress.tsx'
 import { MiniLessonPlayer } from './lessons-view.tsx'
 import css from './sidebar-prototype.module.css'
@@ -16,74 +16,87 @@ type Store = PropsStore<ReturnType<typeof createLearningPrototypeStore>>
 type Playback = { openLesson: (sessionId: StudentSessionId, id: string) => Promise<OpenmaicPlaybackResult>; readMini: (sessionId: StudentSessionId, id: string) => Promise<{ id: string; html: string }> }
 type Base = Store & { t: Translate }
 
-/** Open the same workspace menu from the session sidebar. */
-export function SidebarPrototype({ t, sessionId, actions, openKnowledge }: Base & { sessionId: StudentSessionId; openKnowledge: () => void }) {
-  function open(page: WorkbenchPage) { actions.navigate(page, sessionId); openKnowledge() }
-  return <section className={css.launch}><h2>{t('menuTitle')}</h2><div className={css.actions}>
-    <Button variant="primary" onClick={() => open('plan')}>{t('prototypePlan')}</Button>
-    <Button variant="outline" onClick={() => open('library')}>{t('menuBooks')}</Button>
-  </div></section>
+function useMenuStudy(sessionId: StudentSessionId, visible: boolean, t: Translate, useResource: UseStudentResource) {
+  return useStudy(sessionId, visible, t('menuUnavailable'), { tab: 'today', subject: 'math', offset: 0, status: 'all' }, useResource)
 }
 
-/** Use the native session’s catalog and protected playback callbacks for both entry kinds. */
-export function KnowledgePrototype(props: Base & Playback & PropsRuntime<'main'> & PropsRenderSlots<'student.knowledge.textbooks'>) {
-  const { useSessions, useStore, useResource, t, actions } = props
+function catalogStatus(view: ReturnType<typeof useMenuStudy>, t: Translate) {
+  return <p role="status">{view.data?.interactiveLessons.error || t(!view.value && !view.stale ? 'menuLoading' : 'menuUnavailable')}</p>
+}
+
+/** Display the daily plan in the current learning session’s right pane. */
+export function SidebarPrototype({ sessionId, visible, useResource, useSessions, ...props }: Base & Playback & PropsRuntime<'student.desk'>) {
+  const { t } = props
+  const workspace = useSessions(state => state.byId[sessionId]?.cwd)
+  const view = useMenuStudy(sessionId, visible, t, useResource<'student'>)
+  const { data, learnerId, termId } = view
+  if (!workspace || !view.contextReady || !data?.study || !learnerId || !termId || data.interactiveLessons.error) return catalogStatus(view, t)
+  const scope = JSON.stringify([workspace, learnerId, termId, new Date(data.serverNow).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })])
+  const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId)
+  const goals: CapabilityProgress[] = view.goalProgress
+  const observed = goals.filter(goal => goal.feedback.length || goal.independentDays.length)
+  return <section className={css.sidebar} aria-label={t('prototypePlan')}>
+    <LearningMenu key={JSON.stringify([sessionId, scope])} {...props} {...{ scope, sessionId, rows }} />
+    <details className={css.resources}><summary>{t('menuLearningProgress')}</summary>
+      {observed.length ? <CapabilityProgressView goals={observed} t={t} /> : <p>{t('menuNoEvidence')}</p>}
+    </details>
+  </section>
+}
+
+/** Browse school books and their related resources in the primary knowledge library. */
+export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }: { t: Translate } & PropsRuntime<'main'> & PropsRenderSlots<'student.knowledge.textbooks'>) {
   const sessions = useSessions(state => state.ids.map(id => state.byId[id]!).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && item.projectionValues?.agentPreset === 'student'), (a, b) => a.length === b.length && a.every((item, i) => item === b[i]))
-  const preferred = useStore(value => value.sessionId)
-  const session = sessions.find(item => item.id === preferred) ?? sessions[0]
-  const page = useStore(value => value.page)
-  return <main className={css.root} data-learner-library aria-label={t('menuTitle')}><div className={css.page}>
-    <header><h1>{t('menuTitle')}</h1><div className={css.actions}>{sessions.length > 1 && <select aria-label={t('menuWorkspace')} value={session?.id} onChange={event => { const selected = sessions.find(item => item.id === event.target.value); if (selected) actions.navigate(page, selected.id) }}>{sessions.map(item => <option key={item.id} value={item.id}>{item.cwd}</option>)}</select>}
-    </div></header>
-    <SegmentedControl id="student-workbench" label={t('menuTitle')} value={page}
-      options={[{ value: 'library', label: t('menuBooks') }, { value: 'plan', label: t('prototypePlan') }]} onChange={actions.navigate} />
-    <div role="tabpanel" id={'student-workbench-' + page + '-panel'} aria-labelledby={'student-workbench-' + page}>
+  const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index)
+  const [workspace, setWorkspace] = useState('')
+  const session = workspaces.find(item => item.cwd === workspace) ?? workspaces[0]
+  return <main className={css.root} data-learner-library aria-label={t('menuLibrary')}><div className={css.page}>
+    <header><h1>{t('menuLibrary')}</h1>{workspaces.length > 1 && <select aria-label={t('menuWorkspace')} value={session?.cwd} onChange={event => setWorkspace(event.target.value)}>{workspaces.map(item => <option key={item.cwd} value={item.cwd}>{item.cwd}</option>)}</select>}</header>
     {session ? <>
-      <WorkspaceMenu key={session.id} {...props} page={page} sessionId={session.id} workspace={session.cwd!} useResource={useResource<'student'>} />
-      <div hidden={page !== 'library'}>{props.renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: session.id })}</div>
+      <SchoolResources key={session.id} sessionId={session.id} t={t} useResource={useResource<'student'>} />
+      {renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: session.id })}
     </> : <p>{t('menuNoSession')}</p>}
-    </div>
   </div></main>
 }
 
-function WorkspaceMenu(props: Base & Playback & { page: WorkbenchPage; sessionId: StudentSessionId; workspace: string; useResource: UseStudentResource }) {
-  const { sessionId, workspace, useResource, t } = props
-  const view = useStudy(sessionId, true, t('menuUnavailable'), { tab: 'today', subject: 'math', offset: 0, status: 'all' }, useResource)
+function SchoolResources({ sessionId, t, useResource }: { sessionId: StudentSessionId; t: Translate; useResource: UseStudentResource }) {
+  const view = useMenuStudy(sessionId, true, t, useResource)
   const { data, learnerId, termId } = view
-  if (!view.contextReady || !data?.study || !learnerId || !termId || data.interactiveLessons.error) {
-    const loading = !view.value && !view.stale
-    return <p role="status">{data?.interactiveLessons.error || t(loading ? 'menuLoading' : 'menuUnavailable')}</p>
-  }
-  const scope = JSON.stringify([workspace, learnerId, termId, new Date(data.serverNow).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })])
-  const entries = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library')
-  const goals: CapabilityProgress[] = view.goalProgress
-  const observed = goals.filter(goal => goal.feedback.length || goal.independentDays.length)
-  const profile = data.study.profile
+  const [search, setSearch] = useState('')
+  if (!view.contextReady || !data?.study || !learnerId || !termId) return catalogStatus(view, t)
+  const { profile, courses, materials } = data.study
   const grade = profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade))
+  const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library')
+  const term = search.trim().toLocaleLowerCase()
+  const groups = new Map<string, MenuEntry[]>()
+  for (const item of rows) {
+    const source = item.source || t('menuOtherResources')
+    if (![source, item.title, t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')].some(text => text.toLocaleLowerCase().includes(term))) continue
+    const group = groups.get(source)
+    if (group) group.push(item)
+    else groups.set(source, [item])
+  }
   return <><p className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</p>
-    {props.page === 'library' && <section className={css.school}><h2>{t('menuSchoolBooks')}</h2>
-      {data.study.courses.length ? <ul>{data.study.courses.map(course => {
-        const book = data.study!.materials.find(item => item.id === course.materialId)
+    <section className={css.school}><h2>{t('menuSchoolBooks')}</h2>
+      {courses.length ? <ul>{courses.map(course => {
+        const book = materials.find(item => item.id === course.materialId)
         return <li key={course.subject}><strong>{t(course.subject)}</strong> · {[book?.title, book?.edition, course.unit].filter(Boolean).join(' · ')}</li>
       })}</ul> : <p>{t('menuSchoolEmpty')}</p>}
-    </section>}
-    <div hidden={props.page !== 'library'}><LearningMenu key={scope} {...props} scope={scope} page="library" rows={entries} /></div>
-    <div hidden={props.page !== 'plan'}><LearningMenu key={scope} {...props} scope={scope} page="plan" rows={entries.filter(item => !item.referenceOnly)} />
-      <details className={css.resources}><summary>{t('menuLearningProgress')}</summary>
-        {observed.length > 0
-          ? <CapabilityProgressView goals={observed} t={t} />
-          : <p>{t('menuNoEvidence')}</p>}
-      </details>
-    </div></>
+    </section>
+    {data.interactiveLessons.error ? catalogStatus(view, t) : <details className={css.resources}>
+      <summary>{t('menuRelatedResources')} ({rows.length})</summary>
+      {rows.length > 0 && <label className={css.search}>{t('menuSearch')}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>}
+      {Array.from(groups, ([source, items]) => <section key={source}><h3>{source}</h3><ul>{items.map(item => <li key={item.key}>{item.title} · {t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')}</li>)}</ul></section>)}
+      {!groups.size && <p role="status">{t(rows.length ? 'menuNoResults' : 'menuEmpty')}</p>}
+    </details>}
+  </>
 }
 
 /** Open a retained classroom or component without writing academic evidence. */
-export function LearningMenu({ page = 'plan', scope, sessionId, rows, useStore, actions, openLesson, readMini, t }: Base & Playback & { scope: string; sessionId: StudentSessionId; rows: MenuEntry[]; page?: WorkbenchPage }) {
+function LearningMenu({ scope, sessionId, rows, useStore, actions, openLesson, readMini, t }: Base & Playback & { scope: string; sessionId: StudentSessionId; rows: MenuEntry[] }) {
   const plan = useStore(state => state.plans[scope])
   const order = (plan?.order ?? suggestedMenu(rows)).filter(key => rows.some(item => item.key === key))
   const finished = plan?.finished ?? []
   const next = order.find(key => !finished.includes(key))
-  const [search, setSearch] = useState('')
   const [adjust, setAdjust] = useState(false)
   const [active, setActive] = useState<{ key: string; html?: string }>()
   const [pending, setPending] = useState(false), [error, setError] = useState('')
@@ -104,7 +117,6 @@ export function LearningMenu({ page = 'plan', scope, sessionId, rows, useStore, 
         if (result.status !== 'opened') throw new Error(t(result.status === 'login-required' ? 'classroomLoginRequired' : result.status === 'identity-mismatch' ? 'classroomIdentityMismatch' : 'classroomUnavailable'))
         setActive({ key: item.key })
       }
-      if (page === 'library') return
       if (!order.includes(item.key)) actions.order(scope, [...order, item.key])
       else if (!plan) actions.order(scope, order)
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('menuUnavailable')) }
@@ -115,37 +127,19 @@ export function LearningMenu({ page = 'plan', scope, sessionId, rows, useStore, 
     revised.splice(index - 1, 0, revised.splice(index, 1)[0]!)
     actions.order(scope, revised)
   }
-  if (entry && active) return <section className={css.lesson}><header><div><p>{kind(entry)}</p><h2>{entry.title}</h2></div><Button onClick={() => setActive(undefined)}>{t(page === 'library' ? 'menuClosePreview' : 'menuBack')}</Button></header>
+  if (entry && active) return <section className={css.lesson}><header><div><p>{kind(entry)}</p><h2>{entry.title}</h2></div><Button onClick={() => setActive(undefined)}>{t('menuBack')}</Button></header>
     {active.html !== undefined ? <MiniLessonPlayer html={active.html} title={entry.title} /> : <p>{t('menuPlaying')}</p>}
-    {page === 'plan' && <Button variant="primary" onClick={() => { actions.finish(scope, entry.key); setActive(undefined) }}>{t('menuFinish')}</Button>}
+    <Button variant="primary" onClick={() => { actions.finish(scope, entry.key); setActive(undefined) }}>{t('menuFinish')}</Button>
   </section>
   function resourceCard(item: MenuEntry) {
-    const preview = page === 'library'
-    const openLabel = t(preview ? 'menuPreviewResource' : 'menuEnter')
+    const openLabel = t('menuEnter')
     return <article key={item.key}>
-      <p>{kind(item)}</p><h3>{item.title}</h3>{!preview && item.source && <p>{item.source}</p>}
+      <p>{kind(item)}</p><h3>{item.title}</h3>{item.source && <p>{item.source}</p>}
       <div className={css.actions}>
         <Button variant="outline" disabled={pending} aria-label={openLabel + ' · ' + item.title} onClick={() => void start(item)}>{openLabel}</Button>
-        {!item.referenceOnly && !order.includes(item.key) && <Button disabled={pending} onClick={() => actions.order(scope, [...order, item.key])}>{t('menuAdd')}</Button>}
+        {!order.includes(item.key) && <Button disabled={pending} onClick={() => actions.order(scope, [...order, item.key])}>{t('menuAdd')}</Button>}
       </div>
     </article>
-  }
-  if (page === 'library') {
-    const term = search.trim().toLocaleLowerCase()
-    const groups = new Map<string, MenuEntry[]>()
-    for (const item of rows) {
-      const source = item.source || t('menuOtherResources')
-      if (![source, item.title, kind(item)].some(text => text.toLocaleLowerCase().includes(term))) continue
-      const group = groups.get(source)
-      if (group) group.push(item)
-      else groups.set(source, [item])
-    }
-    return <div className={css.resources}><details>
-      <summary>{t('menuAvailable')} ({rows.length})</summary>
-      {rows.length > 0 && <label className={css.search}>{t('menuSearch')}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>}
-      {Array.from(groups, ([source, items]) => <section key={source}><h3>{source}</h3><div className={css.catalog}>{items.map(resourceCard)}</div></section>)}
-      {!groups.size && <p role="status">{t(rows.length ? 'menuNoResults' : 'menuEmpty')}</p>}
-    </details>{error && <p role="alert">{error}</p>}</div>
   }
   return <div className={css.menu}><section className={css.plan}><header><div><h2>{t('prototypePlan')}</h2></div>
     {!!rows.length && <Button disabled={pending} aria-expanded={adjust} onClick={() => setAdjust(!adjust)}>{t(adjust ? 'menuDone' : 'menuAdjust')}</Button>}</header>

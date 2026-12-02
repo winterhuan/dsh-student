@@ -2,7 +2,7 @@ export declare const NS = "studentDesk";
 export declare const zh: {
     menuGrade: string;
     menuVolume: string;
-    menuTitle: string;
+    menuLibrary: string;
     menuSearch: string;
     menuOtherResources: string;
     menuNoResults: string;
@@ -16,9 +16,7 @@ export declare const zh: {
     menuNoEvidence: string;
     menuSchoolBooks: string;
     menuSchoolEmpty: string;
-    menuPreviewResource: string;
-    menuClosePreview: string;
-    menuBooks: string;
+    menuRelatedResources: string;
     menuBack: string;
     menuWorkspace: string;
     menuNoSession: string;

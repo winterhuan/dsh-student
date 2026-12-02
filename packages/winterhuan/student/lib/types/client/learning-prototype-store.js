@@ -60,10 +60,8 @@ export function suggestedMenu(rows) {
 /** Keep menu choices scoped to the workspace, learner, term and day in this preview. */
 export function createLearningPrototypeStore() {
     return defineStore({
-        init: () => ({ page: 'library', sessionId: undefined, plans: {} }),
+        init: () => ({ plans: {} }),
         actions: {
-            navigate: (state, page, sessionId) => { state.page = page; if (sessionId)
-                state.sessionId = sessionId; },
             order: (state, scope, order) => { state.plans[scope] = { order, finished: state.plans[scope]?.finished ?? [] }; },
             finish: (state, scope, key) => { const plan = state.plans[scope]; if (plan && !plan.finished.includes(key))
                 plan.finished.push(key); },

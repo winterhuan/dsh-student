@@ -1,11 +1,8 @@
 /** The preview plans stable references to retained OpenMAIC content. */
 import { defineStore } from '@deepseek-ai/dsh-client-store'
 import type { InteractiveLessons } from '../openmaic.ts'
-import type { StudentSessionId } from '../types.ts'
 import type { Dashboard } from '../dashboard.ts'
 import { sectionReadiness } from '../courses.ts'
-
-export type WorkbenchPage = 'library' | 'plan'
 
 export interface MenuEntry {
   key: string
@@ -21,7 +18,7 @@ export interface MenuEntry {
 type School = Pick<NonNullable<Dashboard['study']>, 'courses' | 'materials'>
 
 /** Match retained learning resources to the learner’s adopted book and confirmed school position. */
-export function learningMenu(catalog: InteractiveLessons, school: School, learnerId: string, termId: string, page: WorkbenchPage = 'plan'): MenuEntry[] {
+export function learningMenu(catalog: InteractiveLessons, school: School, learnerId: string, termId: string, page: 'library' | 'plan' = 'plan'): MenuEntry[] {
   if (catalog.error) return []
   const rows: MenuEntry[] = []
   const sections = (catalog.courses ?? []).filter(course => course.learnerId === learnerId && course.termId === termId).flatMap(course => {
@@ -73,9 +70,8 @@ export function suggestedMenu(rows: MenuEntry[]) {
 /** Keep menu choices scoped to the workspace, learner, term and day in this preview. */
 export function createLearningPrototypeStore() {
   return defineStore({
-    init: () => ({ page: 'library' as WorkbenchPage, sessionId: undefined as StudentSessionId | undefined, plans: {} as Record<string, { order: string[]; finished: string[] }> }),
+    init: () => ({ plans: {} as Record<string, { order: string[]; finished: string[] }> }),
     actions: {
-      navigate: (state, page: WorkbenchPage, sessionId?: StudentSessionId) => { state.page = page; if (sessionId) state.sessionId = sessionId },
       order: (state, scope: string, order: string[]) => { state.plans[scope] = { order, finished: state.plans[scope]?.finished ?? [] } },
       finish: (state, scope: string, key: string) => { const plan = state.plans[scope]; if (plan && !plan.finished.includes(key)) plan.finished.push(key) },
     },

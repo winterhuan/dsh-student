@@ -14,3 +14,13 @@
 .catalog article { display: grid; align-content: start; gap: 10px; }
 .page [hidden] { display: none; } .page iframe { box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); }
 .page .profile { margin-top: 6px; color: var(--dsw-alias-label-secondary); }
+
+.page > header { margin-bottom: 12px; }
+.school { margin-top: 16px; }
+.school h2 { font-size: 16px; }
+.school ul { list-style: none; margin: 4px 0; padding: 0; }
+.resources { margin: 8px 0 16px; }
+.resources summary { cursor: pointer; width: fit-content; }
+.search { display: grid; gap: 4px; margin: 10px 0; }
+.search input { box-sizing: border-box; max-width: 100%; }
+.resources section { margin-block: 14px; }

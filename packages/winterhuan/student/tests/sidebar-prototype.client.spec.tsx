@@ -35,6 +35,10 @@ it('plans a classroom and its component in the adopted edition, within the confi
   const deferred = { ...course, sections: [{ ...course.sections[0]!, id: 'intro', scope: { ...scope, id: 'intro' }, lessonId: undefined }, ...course.sections] }
   expect(learningMenu({ ...catalog, courses: [deferred] }, school, 'child', 'term')).toEqual([])
   expect(learningMenu(catalog, school, 'other-child', 'term')).toEqual([])
+  const reference = learningMenu(catalog, { ...school, materials: [] }, 'child', 'term', 'library')
+  expect(reference.every(row => row.referenceOnly)).toBe(true)
+  expect(reference).toHaveLength(2)
+  expect(suggestedMenu(reference)).toEqual([])
 })
 
 it('separates an unplayable or unreviewed classroom from independently usable components', () => {
@@ -46,13 +50,13 @@ it('separates an unplayable or unreviewed classroom from independently usable co
   expect(learningMenu({ ...catalog, error: 'Unavailable' }, school, 'child', 'term')).toEqual([])
 })
 
-function show(rows: MenuEntry[] = entries) {
+function show(rows: MenuEntry[] = entries, page: 'plan' | 'library' = 'plan') {
   const instance = createLearningPrototypeStore().create()
   const openLesson = vi.fn(async () => ({ status: 'opened' as const, browser: 'dedicated-chrome' as const, classroomUrl: '' }))
   const readMini = vi.fn(async (session: typeof sessionId, id: string) => ({ id, html: '<p>Build arrays</p>' }))
   function View() {
     const useStore = <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot))
-    return <LearningMenu {...{ rows, sessionId, t, openLesson, readMini, useStore, actions: instance.actions }} scope="today" />
+    return <LearningMenu {...{ page, rows, sessionId, t, openLesson, readMini, useStore, actions: instance.actions }} scope="today" />
   }
   render(<View />)
   return { instance, openLesson, readMini }
@@ -76,11 +80,11 @@ it('starts the proposed classroom, then the actual component, and marks only men
 it('lets the learner rearrange, skip and add without regenerating skipped items', () => {
   show()
   click(en.menuAdjust); click(en.menuUp + ' · ' + mini.scope.description)
-  expect(within(screen.getByRole('list')).getAllByRole('listitem')[0]?.textContent).toContain(mini.scope.description)
+  expect(within(screen.getByRole('list', { name: en.prototypePlan })).getAllByRole('listitem')[0]?.textContent).toContain(mini.scope.description)
   click(en.menuRemove + ' · ' + mini.scope.description); click(en.menuRemove + ' · ' + lesson.title)
   expect(screen.getByRole('status').textContent).toBe(en.menuEmptyPlan)
   fireEvent.click(within(screen.getAllByRole('article')[1]!).getByRole('button', { name: en.menuAdd }))
-  expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+  expect(within(screen.getByRole('list', { name: en.prototypePlan })).getAllByRole('listitem')).toHaveLength(1)
 })
 
 it('shows a playback failure without finishing or advancing', async () => {
@@ -96,4 +100,30 @@ it('leaves an empty catalog empty', () => {
   show([])
   expect(screen.getByRole('status').textContent).toBe(en.menuEmpty)
   expect(screen.queryByRole('button', { name: en.startToday })).toBeNull()
+})
+
+it('searches by textbook or activity and can preview a component without changing the day plan', async () => {
+  const { instance } = show(entries, 'library')
+  fireEvent.click(screen.getByText(en.menuAvailable + ' (2)'))
+  const search = screen.getByRole('searchbox', { name: en.menuSearch })
+  fireEvent.change(search, { target: { value: 'School edition' } })
+  expect(screen.getAllByRole('article')).toHaveLength(2)
+  fireEvent.change(search, { target: { value: 'Build arrays' } })
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  click(en.menuPreviewResource + ' · ' + mini.scope.description)
+  await screen.findByTitle(mini.scope.description)
+  expect(screen.queryByRole('button', { name: en.menuFinish })).toBeNull()
+  click(en.menuClosePreview)
+  expect(instance.getSnapshot().plans.today).toBeUndefined()
+})
+
+it('shows the source used for the arrangement and the count after an actual finish', async () => {
+  show()
+  fireEvent.click(screen.getByText(en.menuBasis))
+  expect(screen.getAllByText(en.menuSchoolReason, { exact: false })[0]?.textContent).toContain('School edition')
+  expect(screen.getByText('Completed today: 0 / 2')).toBeTruthy()
+  click(en.startToday)
+  await screen.findByText(en.menuPlaying)
+  click(en.menuFinish)
+  expect(screen.getByText('Completed today: 1 / 2')).toBeTruthy()
 })

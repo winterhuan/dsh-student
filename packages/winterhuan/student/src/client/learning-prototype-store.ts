@@ -5,6 +5,8 @@ import type { StudentSessionId } from '../types.ts'
 import type { Dashboard } from '../dashboard.ts'
 import { sectionReadiness } from '../courses.ts'
 
+export type WorkbenchPage = 'library' | 'plan'
+
 export interface MenuEntry {
   key: string
   id: string
@@ -12,13 +14,14 @@ export interface MenuEntry {
   title: string
   source: string
   suggested: boolean
+  referenceOnly?: boolean
   continuing?: boolean
   sourceLessonId?: string | undefined
 }
 type School = Pick<NonNullable<Dashboard['study']>, 'courses' | 'materials'>
 
 /** Match retained learning resources to the learner’s adopted book and confirmed school position. */
-export function learningMenu(catalog: InteractiveLessons, school: School, learnerId: string, termId: string): MenuEntry[] {
+export function learningMenu(catalog: InteractiveLessons, school: School, learnerId: string, termId: string, page: WorkbenchPage = 'plan'): MenuEntry[] {
   if (catalog.error) return []
   const rows: MenuEntry[] = []
   const sections = (catalog.courses ?? []).filter(course => course.learnerId === learnerId && course.termId === termId).flatMap(course => {
@@ -28,16 +31,16 @@ export function learningMenu(catalog: InteractiveLessons, school: School, learne
       const material = course.materials.find(item => item.revision === section.materialRevision)
       const current = !!material && book?.editionStatus === 'identified' && book.edition === material.edition && adoption?.unit === course.unit
         && material.revision === course.currentMaterialRevision && sectionReadiness(course, section.id) === 'ready'
-      return { course, section, current, source: [material?.edition, course.unit, section.title].filter(Boolean).join(' · ') }
+      return { course, section, current, source: [material?.edition === book?.edition ? book?.title : undefined, material?.edition, course.unit, section.title].filter(Boolean).join(' · ') }
     })
   })
   for (const lesson of catalog.lessons) {
     if (lesson.learnerId !== learnerId || lesson.termId !== termId || !lesson.learnerKey || !lesson.blockId || !lesson.feedback || !lesson.classroomId || lesson.status !== 'ready') continue
     if (lesson.quality?.status === 'rejected' || (lesson.purpose && !lesson.quality?.reviewId)) continue
     const linked = sections.find(({ course, section }) => course.id === lesson.course?.id && section.id === lesson.course.sectionId && section.lessonId === lesson.id)
-    if (lesson.course && (!linked?.current || linked.section.materialRevision !== lesson.course.materialRevision)) continue
+    if (lesson.course && (!linked || linked.section.materialRevision !== lesson.course.materialRevision || (!linked.current && page === 'plan'))) continue
     rows.push({ key: 'lesson:' + lesson.id, id: lesson.id, kind: 'lesson', title: lesson.title, source: linked?.source ?? '',
-      suggested: !!linked && lesson.activity?.state !== 'ended', continuing: lesson.activity?.state === 'paused' || lesson.activity?.state === 'learning' })
+      referenceOnly: !!linked && !linked.current, suggested: !!linked?.current && lesson.activity?.state !== 'ended', continuing: lesson.activity?.state === 'paused' || lesson.activity?.state === 'learning' })
   }
   for (const mini of catalog.miniLessons ?? []) {
     if (mini.learnerId !== learnerId || mini.termId !== termId) continue
@@ -48,10 +51,11 @@ export function learningMenu(catalog: InteractiveLessons, school: School, learne
     const matches = sections.filter(({ course, section }) => course.subject === mini.subject && (mini.sourceLessonId
       ? section.lessonId === mini.sourceLessonId
       : section.scope.id === mini.scope.id && mini.goalIds.every(id => section.goalIds.includes(id))))
-    const linked = matches.find(item => item.current)
-    if (matches.length && !linked) continue
+    const linked = matches.find(item => item.current) ?? matches[0]
+    const referenceOnly = !!playable?.referenceOnly || (!!linked && !linked.current)
+    if (referenceOnly && page === 'plan') continue
     rows.push({ key: 'component:' + mini.id + ':' + mini.contentHash, id: mini.id, kind: 'component', title: mini.scope.description,
-      source: linked?.source ?? playable?.source ?? '', suggested: !!linked || !!playable?.suggested, sourceLessonId: mini.sourceLessonId })
+      source: linked?.source ?? playable?.source ?? '', referenceOnly, suggested: !!linked?.current || !!playable?.suggested, sourceLessonId: mini.sourceLessonId })
   }
   return rows
 }
@@ -69,9 +73,9 @@ export function suggestedMenu(rows: MenuEntry[]) {
 /** Keep menu choices scoped to the workspace, learner, term and day in this preview. */
 export function createLearningPrototypeStore() {
   return defineStore({
-    init: () => ({ sessionId: undefined as StudentSessionId | undefined, plans: {} as Record<string, { order: string[]; finished: string[] }> }),
+    init: () => ({ page: 'library' as WorkbenchPage, sessionId: undefined as StudentSessionId | undefined, plans: {} as Record<string, { order: string[]; finished: string[] }> }),
     actions: {
-      session: (state, id: StudentSessionId) => { state.sessionId = id },
+      navigate: (state, page: WorkbenchPage, sessionId?: StudentSessionId) => { state.page = page; if (sessionId) state.sessionId = sessionId },
       order: (state, scope: string, order: string[]) => { state.plans[scope] = { order, finished: state.plans[scope]?.finished ?? [] } },
       finish: (state, scope: string, key: string) => { const plan = state.plans[scope]; if (plan && !plan.finished.includes(key)) plan.finished.push(key) },
     },

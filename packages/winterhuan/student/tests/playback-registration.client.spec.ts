@@ -7,6 +7,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { apply, inject } from '../src/client/sidebar.tsx'
 import { en } from '../src/client/locales.ts'
 import type { OpenmaicPlaybackResult } from '../src/openmaic/playback.ts'
+import type { KnowledgeGeneration } from '../src/knowledge/schema.ts'
 import type { StudentSessionId } from '../src/types.ts'
 
 it('keeps playback Session-bound while registering the primary knowledge library', async () => {
@@ -32,7 +33,9 @@ it('keeps playback Session-bound while registering the primary knowledge library
   } }, () => null)
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: keyof typeof en) => en[key] })
   ctx.provide('resources', { register: () => () => {} })
-  ctx.provide('sessions', { list: createSnapshotStore({ byId: {} }) })
+  const create = vi.fn().mockResolvedValue('new-learning')
+  ctx.provide('sessions', { list: createSnapshotStore({ byId: {} }), create })
+  ctx.provide('workspaces', { list: createSnapshotStore({ items: [{ workspaceId: 'books', sessionIds: ['playback-session'] }] }) })
   const openSession = vi.fn()
   ctx.provide('uiWorkspace', { openSession })
   ctx.provide('uiSession', { adapter: { current: createSnapshotStore({ key: undefined }) } })
@@ -59,4 +62,14 @@ it('keeps playback Session-bound while registering the primary knowledge library
   await start(sessionId, reading, 'request')
   expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId, request: { requestId: 'request', intent: { version: 2, nativeSessionId: sessionId, reading, request: expect.stringContaining('kind=materials') } } } }, expect.any(AbortSignal))
   expect(openSession).toHaveBeenCalledExactlyOnceWith(sessionId)
+  const { generation } = (library.inject as () => { generation: {
+    create(source: StudentSessionId): Promise<StudentSessionId>
+    submit(target: StudentSessionId, selection: KnowledgeGeneration, id: string): Promise<void>
+  } })()
+  const target = await generation.create(sessionId)
+  expect(create).toHaveBeenCalledExactlyOnceWith({ workspaceId: 'books', agentPreset: 'student' })
+  const selection: KnowledgeGeneration = { bookId: reading.bookId, indexSha256: reading.indexSha256, target: { unit: 'Unit One' }, mode: 'widget' }
+  await generation.submit(target, selection, 'generate')
+  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId: 'new-learning', request: { requestId: 'generate', intent: { version: 2, nativeSessionId: 'new-learning', generation: selection, request: expect.stringContaining('openmaic_widget') } } } }, expect.any(AbortSignal))
+  expect(openSession).toHaveBeenLastCalledWith('new-learning')
 })

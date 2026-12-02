@@ -4,7 +4,7 @@ import { readStudentWorkspace } from "./transport.js";
 import { queryWorkspace } from "./learning/queries.js";
 import { applicationStudyFiles } from "./files/application.js";
 import { TextbookStore } from "./textbooks/store.js";
-import { readKnowledge, selectedKnowledgeLesson } from "./knowledge/read.js";
+import { readKnowledge, selectedGenerationScope, selectedKnowledgeLesson } from "./knowledge/read.js";
 function boundedRead(result, paths) {
     const versions = result.versions.filter(file => paths.includes(file.path));
     return { ...result, versions: versions.slice(0, 20), omittedVersions: result.versions.length - Math.min(versions.length, 20), issues: result.issues?.slice(0, 20).map(issue => ({ path: issue.path.slice(0, 240), field: issue.field.slice(0, 240), rule: issue.rule.slice(0, 80), correction: issue.correction.slice(0, 500) })), omittedIssues: Math.max(0, (result.issues?.length ?? 0) - 20) };
@@ -41,14 +41,34 @@ export function registerStudyTools(context) {
                 const book = args.id && books[0];
                 const pages = book ? (await store.pages(book.id)).filter(page => !page.excluded) : undefined;
                 result.data = { ...(result.data ? z.record(z.string(), z.unknown()).parse(result.data) : {}), importedTextbooks: { total: pages?.length ?? books.length, items: pages ? pages.slice(offset, offset + 20).map(page => ({ id: page.id, position: page.position, printedPage: page.printedPage, status: page.status, original: page.original, markdown: page.content?.path, hasCandidate: !!page.candidate })) : books.slice(offset, offset + 20).map(book => ({ ...book, path: `.study/textbooks/${book.id}/book.json` })), nextOffset: offset + 20 < (pages?.length ?? books.length) ? offset + 20 : null, guide: 'Use materials with id=book ID to list page Markdown paths. Read confirmed pages before tutoring. review/failed content is unverified. Importing a book does not confirm school edition, curriculum alignment or learner mastery.' } };
-                if (args.lessonId) {
+                const generation = source.inputs.at(-1)?.intention?.generation;
+                const selectedGeneration = generation?.bookId === args.id ? generation : undefined;
+                if (args.lessonId || selectedGeneration) {
                     if (!args.id)
                         throw new Error('Use the imported book id with lessonId.');
                     const catalog = await readKnowledge(exec.agent.session.header.cwd, applicationStudyFiles(exec), { kind: 'catalog' }, exec.signal);
                     const book = catalog.kind === 'catalog' ? catalog.books.find(book => book.book.id === args.id) : undefined;
-                    const reading = source.inputs.at(-1)?.intention?.reading;
-                    const selected = selectedKnowledgeLesson(book ? [book] : [], { bookId: args.id, lessonId: args.lessonId, indexSha256: reading?.bookId === args.id && reading.lessonId === args.lessonId ? reading.indexSha256 : book?.index?.review.candidateSha256 ?? '' });
-                    result.data = { ...z.record(z.string(), z.unknown()).parse(result.data), selectedLesson: { ...selected, pages: selected.pages.map(page => ({ ...page, original: pages?.find(item => item.id === page.id)?.original })) } };
+                    if (selectedGeneration) {
+                        const { book: sourceBook, lessons } = selectedGenerationScope(book ? [book] : [], selectedGeneration);
+                        if (!args.lessonId) {
+                            result.data = { book: sourceBook.book, selectedChapters: lessons.slice(offset, offset + 20).map(({ id, unit, title }) => ({ id, unit, title })), nextChapterOffset: offset + 20 < lessons.length ? offset + 20 : null };
+                        }
+                        else {
+                            const lesson = lessons.find(item => item.id === args.lessonId);
+                            if (!lesson)
+                                throw new Error('The requested lesson is outside the selected textbook scope.');
+                            const selectedPages = lesson.pageIds.slice(offset, offset + 20).map(id => {
+                                const page = pages.find(item => item.id === id);
+                                return { id, printedPage: page.printedPage, sha256: page.sha256, original: page.original, markdown: page.status === 'confirmed' ? page.content?.path : undefined };
+                            });
+                            result.data = { book: sourceBook.book, title: lesson.title, selectedPages, nextPageOffset: offset + 20 < lesson.pageIds.length ? offset + 20 : null };
+                        }
+                    }
+                    else if (args.lessonId) {
+                        const reading = source.inputs.at(-1)?.intention?.reading;
+                        const selected = selectedKnowledgeLesson(book ? [book] : [], { bookId: args.id, lessonId: args.lessonId, indexSha256: reading?.bookId === args.id && reading.lessonId === args.lessonId ? reading.indexSha256 : book?.index?.review.candidateSha256 ?? '' });
+                        result.data = { ...z.record(z.string(), z.unknown()).parse(result.data), selectedLesson: { ...selected, pages: selected.pages.map(page => ({ ...page, original: pages?.find(item => item.id === page.id)?.original })) } };
+                    }
                 }
             }
             if (args.kind === 'files') {

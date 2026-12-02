@@ -9,6 +9,21 @@ export declare const knowledgeLessonSelectionSchema: z.ZodObject<{
 }, z.core.$strict>;
 /** A source selection carries no school confirmation or learner evidence. */
 export type KnowledgeLessonSelection = z.infer<typeof knowledgeLessonSelectionSchema>;
+/** A directory lookup is pinned to the reviewed revision the learner saw. */
+export declare const knowledgeGenerationSchema: z.ZodObject<{
+    bookId: z.ZodString;
+    indexSha256: z.ZodString;
+    target: z.ZodUnion<readonly [z.ZodObject<{
+        unit: z.ZodString;
+    }, z.core.$strict>, z.ZodObject<{
+        lessonId: z.ZodString;
+    }, z.core.$strict>]>;
+    mode: z.ZodEnum<{
+        course: "course";
+        widget: "widget";
+    }>;
+}, z.core.$strict>;
+export type KnowledgeGeneration = z.infer<typeof knowledgeGenerationSchema>;
 export declare const knowledgeIndexSchema: z.ZodObject<{
     format: z.ZodLiteral<1>;
     bookId: z.ZodString;

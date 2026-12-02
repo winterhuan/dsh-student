@@ -3,7 +3,7 @@ import { panelIntentSchema, panelDisplay } from './panel-intent.ts'
 import type { StudentPanelRequest, StudentPanelReply } from './types.ts'
 import type { TextbookCommand, TextbookReply } from './textbooks/schema.ts'
 import type { TextbookDevice, TextbookPairing } from './textbooks/service.ts'
-import { readKnowledge, selectedKnowledgeLesson } from './knowledge/read.ts'
+import { readKnowledge, selectedGenerationScope, selectedKnowledgeLesson } from './knowledge/read.ts'
 import type { KnowledgeRequest, KnowledgeReply } from './knowledge/schema.ts'
 import type { StudyFiles } from './files/read.ts'
 import type {} from '@deepseek-ai/dsh-session-persistence'
@@ -174,10 +174,16 @@ export class StudentRemote extends TypertRemoteService {
       return true
     }
     if (admitted()) return { accepted: true }
-    if (intent.reading) {
+    let display = panelDisplay(intent)
+    if (intent.reading || intent.generation) {
       const catalog = await this.knowledge(sessionId, { kind: 'catalog' }, signal)
       if (catalog.kind !== 'catalog') throw new Error('Read the current textbook catalog before starting a lesson.')
-      selectedKnowledgeLesson(catalog.books, intent.reading)
+      if (intent.reading) selectedKnowledgeLesson(catalog.books, intent.reading)
+      if (intent.generation) {
+        const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation)
+        const { target } = intent.generation
+        display = `${'unit' in target ? target.unit : lessons[0]!.title} · ${display} · ${book.book.title}`
+      }
     }
     let requests = this.panelIntents.get(agent)
     if (!requests) { requests = new Map(); this.panelIntents.set(agent, requests) }
@@ -190,7 +196,7 @@ export class StudentRemote extends TypertRemoteService {
         const current = agent.model.current()
         if (current) { const model = await this.ctx.llm.resolveModelInfo(current.provider, current.model); if (model.inputModalities && !model.inputModalities.includes('image')) throw new Error('The current model cannot read images.') }
       }
-      const content = photo ? await this.ctx.attachments.admitPromptContent([{ type: 'text', text: panelDisplay(intent) }, { type: 'image', ...photo }]) : [{ type: 'text' as const, text: panelDisplay(intent) }]
+      const content = photo ? await this.ctx.attachments.admitPromptContent([{ type: 'text', text: display }, { type: 'image', ...photo }]) : [{ type: 'text' as const, text: display }]
       signal.throwIfAborted()
       if (this.ctx.agents.get(sessionId) !== agent) throw new Error('The original session was closed during admission.')
       if (!admitted()) agent.followup(createUserMessage({ source: { kind: 'user', rpcId: request.requestId, studentRequestHash: hash, studentIntent: intent, ...(principal ? { principal } : {}) }, content }))

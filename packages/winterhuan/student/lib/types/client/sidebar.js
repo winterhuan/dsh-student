@@ -14,9 +14,9 @@ import { registerTeachingAids } from "./teaching-aids.js";
 import { mountStudentResource } from "./resource.js";
 import { createStudentDraftStore } from "./drafts.js";
 import { createStudentManualActions } from "./manual-actions.js";
-import { readingLessonPrompt } from "./prompts.js";
+import { knowledgeGenerationPrompt, readingLessonPrompt } from "./prompts.js";
 export const name = 'student';
-export const inject = ['slots', 'sessions', 'uiSession', 'uiWorkspace', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout'];
+export const inject = ['slots', 'sessions', 'workspaces', 'uiSession', 'uiWorkspace', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout'];
 const knowledgePanel = 'student-knowledge';
 function studentCallbacks(scope) {
     const t = scope.locale.bind(NS);
@@ -75,17 +75,32 @@ export async function apply(context) {
     context.inject(['remote.student', 'remote.studentOpenmaicPlayback'], scope => {
         const store = createStudentDraftStore();
         const prototype = process.env.NODE_ENV !== 'production' && (process.env.DSH_CLIENT_SIDEBAR_PROTOTYPE === 'true' || new URLSearchParams(window.location.search).has('variant'));
+        const generation = {
+            async create(source) {
+                const workspace = scope.workspaces.list.getSnapshot().items.find(item => item.sessionIds.includes(source));
+                if (!workspace)
+                    throw new Error(scope.locale.bind(knowledgeNS)('noWorkspace'));
+                return scope.sessions.create({ workspaceId: workspace.workspaceId, agentPreset: 'student' });
+            },
+            async submit(sessionId, selection, requestId) {
+                const result = await scope.remote.student.submitIntent(sessionId, { requestId, intent: { version: 2, nativeSessionId: sessionId, generation: selection, request: knowledgeGenerationPrompt(selection.mode) } }, new AbortController().signal);
+                if (!result.ok)
+                    throw new Error(result.error.message);
+                scope.uiWorkspace.openSession(sessionId);
+            },
+        };
         if (prototype) {
             const demo = createLearningPrototypeStore();
             const { openLesson, readMini, textbookActions } = studentCallbacks(scope);
             scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgePrototype));
-            scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, async pairPhone(id) {
+            scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, generation, async pairPhone(id) {
                         return textbookActions(id).pair();
                     } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, PrototypeShelf));
             scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, SidebarPrototype));
         }
         else {
             scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({
+                    generation,
                     async startLesson(sessionId, reading, requestId) {
                         const result = await scope.remote.student.submitIntent(sessionId, { requestId, intent: { version: 2, nativeSessionId: sessionId, reading, request: readingLessonPrompt } }, new AbortController().signal);
                         if (!result.ok)

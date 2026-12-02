@@ -5,7 +5,7 @@ import type { PropsLocale, PropsRuntime, PropsRenderSlots, PropsStore } from '@d
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import { defineStore } from '@deepseek-ai/dsh-client-store'
 import { Button, MarkdownText, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { KnowledgeBook, KnowledgeConcept, KnowledgeLesson, KnowledgePage, KnowledgeLessonSelection } from '../../knowledge/schema.ts'
+import type { KnowledgeBook, KnowledgeGeneration, KnowledgeConcept, KnowledgeLesson, KnowledgePage, KnowledgeLessonSelection } from '../../knowledge/schema.ts'
 import type { StudentSessionId, TextbookPairing } from '../../types.ts'
 import { knowledgeAddress, type KnowledgeResource } from '../resource.ts'
 import { NS, type Translate } from './copy.ts'
@@ -14,7 +14,11 @@ import css from './library.module.css'
 type View = 'library' | 'catalog' | 'reading' | 'map'
 type Mode = 'read' | 'original'
 type UseKnowledge = (address: string) => ResourceSnapshot<KnowledgeResource>
-interface ReadProps { embedded?: boolean; sessionId: StudentSessionId; useResource: UseKnowledge; t: Translate; refresh: number; retry: () => void; startLesson?: ((sessionId: StudentSessionId, selection: KnowledgeLessonSelection, requestId: string) => Promise<void>) | undefined }
+interface GenerationActions {
+  create(source: StudentSessionId): Promise<StudentSessionId>
+  submit(session: StudentSessionId, selection: KnowledgeGeneration, requestId: string): Promise<void>
+}
+interface ReadProps { generation?: GenerationActions | undefined; embedded?: boolean; sessionId: StudentSessionId; useResource: UseKnowledge; t: Translate; refresh: number; retry: () => void; startLesson?: ((sessionId: StudentSessionId, selection: KnowledgeLessonSelection, requestId: string) => Promise<void>) | undefined }
 interface Selection { bookId: string; lessonId: string; conceptId?: string | undefined; pageId: string; mode: Mode; view: View }
 const reviewed = (book: KnowledgeBook) => book.indexState === 'current' ? book.index : null
 const conceptsFor = (book: KnowledgeBook, lessonId: string) => reviewed(book)?.concepts.filter(concept => concept.sources.some(source => source.lessonId === lessonId)) ?? []
@@ -129,6 +133,37 @@ function Inspector(props: BookProps) {
   </aside>
 }
 
+function GenerateLearning({ book, target, label, sessionId, generation, t }: ReadProps & { book: KnowledgeBook; target: KnowledgeGeneration['target']; label: string }) {
+  const attempts = useRef<Partial<Record<KnowledgeGeneration['mode'], { id: string; session?: StudentSessionId }>>>({})
+  const busy = useRef(false)
+  const [pending, setPending] = useState<KnowledgeGeneration['mode']>()
+  const [error, setError] = useState('')
+  const index = reviewed(book)
+  if (!generation || !index) return null
+  async function start(mode: KnowledgeGeneration['mode']) {
+    if (busy.current || !generation || !index) return
+    busy.current = true
+    setPending(mode)
+    setError('')
+    const attempt = attempts.current[mode] ??= { id: crypto.randomUUID() }
+    try {
+      attempt.session ??= await generation.create(sessionId)
+      await generation.submit(attempt.session, { bookId: book.book.id, indexSha256: index.review.candidateSha256, target, mode }, attempt.id)
+      delete attempts.current[mode]
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('startFailed'))
+    } finally {
+      busy.current = false
+      setPending(undefined)
+    }
+  }
+  return <div className={css.generate} role="group" aria-label={label}>
+    <span>{'unit' in target ? t('thisUnit') : t('thisChapter')}</span>
+    {(['course', 'widget'] as const).map(mode => <Button key={mode} size="sm" variant="outline" disabled={!!pending} onClick={() => void start(mode)}>{t(pending === mode ? 'starting' : mode)}</Button>)}
+    {error && <small role="alert">{error}</small>}
+  </div>
+}
+
 function StartLesson({ book, lesson, sessionId, startLesson, t }: BookProps & { lesson: KnowledgeLesson }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -190,7 +225,7 @@ function BookCatalog(props: BookProps) {
   }
   return <section aria-label={t('catalog')}><h2>{book.book.title}</h2>
     <div className={css.directory}>{[...new Set(chapters.map(item => item.unit))].map(unit => <details key={unit} open={lesson?.unit === unit}>
-      <summary>{unit}</summary>{chapters.filter(item => item.unit === unit).map(lessonRow)}
+      <summary>{unit}</summary><GenerateLearning key={book.index!.review.candidateSha256} {...props} book={book} target={{ unit }} label={unit} />{chapters.filter(item => item.unit === unit).map(lessonRow)}
     </details>)}
     {supplements.length > 0 && <details open={lesson?.supplemental}><summary>{t('supplements')}</summary>{supplements.map(lessonRow)}</details>}</div>
     {index.concepts.length > 0 && <details className={css.foldedConcepts}><summary>{t('bookConcepts')} · {index.concepts.length}</summary>
@@ -252,6 +287,7 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
         {lesson && <div className={css.lessonViews}><SegmentedControl id="knowledge-lesson" label={t('libraryView')} value={selection.view}
           options={[{ value: 'reading', label: t('guidedReading') }, { value: 'map', label: t('knowledgeMap') }]}
           onChange={view => select({ ...selection, view })} /></div>}
+        {lesson && !lesson.supplemental && <GenerateLearning key={JSON.stringify([props.sessionId, book.book.id, book.index?.review.candidateSha256, lesson.id])} {...context} target={{ lessonId: lesson.id }} label={lesson.title} />}
         <div className={css.workbench} {...(lesson ? { role: 'tabpanel', id: 'knowledge-lesson-' + selection.view + '-panel', 'aria-labelledby': 'knowledge-lesson-' + selection.view } : {})}>
           {lesson && <Outline {...context} />}
           {selection.view === 'map' && lesson ? <ConceptMap {...context} /> : <Reader {...context} />}
@@ -304,24 +340,31 @@ function ManageShelf({ books, shelf, t, retry }: { books: KnowledgeBook[]; shelf
   </div>
 }
 
-type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded'> & { subject?: import('../../curriculum.ts').CurriculumSubject | 'all'; shelf?: ShelfOptions; maintenance?: boolean; workspaceSessionId?: StudentSessionId }
-export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId, shelf }: Props) {
+/** Keep the catalog's source session stable while generation adds another session to the workspace. */
+export function useLibraryWorkspace<T extends { id: StudentSessionId; cwd?: string | undefined }>(sessions: T[], source?: StudentSessionId) {
+  const [id, setId] = useState(source ?? sessions[0]?.id)
+  const session = sessions.find(item => item.id === (source ?? id)) ?? (source ? undefined : sessions[0])
+  useEffect(() => { if (session) setId(session.id) }, [session?.id])
+  const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index)
+  return { session, workspaces, selectWorkspace: (cwd: string) => setId(sessions.find(item => item.cwd === cwd)?.id) }
+}
+
+type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded' | 'generation'> & { subject?: import('../../curriculum.ts').CurriculumSubject | 'all'; shelf?: ShelfOptions; maintenance?: boolean; workspaceSessionId?: StudentSessionId }
+export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, generation, embedded, subject, maintenance, workspaceSessionId, shelf }: Props) {
   const sessions = useSessions(state => state.ids.map(id => state.byId[id]!).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && (!item.projectionValues?.agentPreset || item.projectionValues.agentPreset === 'student')), (a, b) => a.length === b.length && a.every((item, index) => item === b[index]))
-  const [workspace, setWorkspace] = useState('')
+  const { session, workspaces, selectWorkspace } = useLibraryWorkspace(sessions, workspaceSessionId)
   const [refresh, setRefresh] = useState(0)
   const [toolsOpen, setToolsOpen] = useState(false)
-  const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index)
-  const session = workspaceSessionId ? sessions.find(item => item.id === workspaceSessionId) : workspaces.find(item => item.cwd === workspace) ?? workspaces[0]
   const catalog = useResource<'student-knowledge'>(session ? knowledgeAddress(session.id, { kind: 'catalog' }, refresh) : '')
   const books = catalog.value?.kind === 'catalog' ? catalog.value.books.filter(item => !subject || subject === 'all' || item.book.subject === subject) : undefined
   const activeBooks = shelf ? books?.filter(item => !shelf.disabled.includes(item.book.id)) : books
   const retry = () => setRefresh(value => value + 1)
   const Container = embedded ? 'section' : 'main'
   return <Container className={embedded ? css.root + ' ' + css.embedded : css.root} aria-label={t('title')}>
-    {(!embedded || !books?.length) && <div className={css.workspace}>{!workspaceSessionId && <label>{t('workspace')}<select value={session?.cwd ?? ''} onChange={event => { setWorkspace(event.target.value); setToolsOpen(false) }}>{workspaces.map(item => <option key={item.id} value={item.cwd}>{item.cwd}</option>)}</select></label>}<Button variant="outline" size="sm" onClick={retry}>{t('refresh')}</Button></div>}
+    {(!embedded || !books?.length) && <div className={css.workspace}>{!workspaceSessionId && <label>{t('workspace')}<select value={session?.cwd ?? ''} onChange={event => { selectWorkspace(event.target.value); setToolsOpen(false) }}>{workspaces.map(item => <option key={item.id} value={item.cwd}>{item.cwd}</option>)}</select></label>}<Button variant="outline" size="sm" onClick={retry}>{t('refresh')}</Button></div>}
     {!session ? <p>{t('noWorkspace')}</p> : <>
       {catalog.status === 'failed' && <Failure t={t} retry={retry} message={catalog.failure?.message} />}
-      {!books || !activeBooks ? catalog.status !== 'failed' && <Loading t={t} /> : <><div hidden={!!shelf && maintenance}>{activeBooks.length ? <KnowledgeContent key={session.cwd} {...(embedded ? { embedded } : {})} books={activeBooks} useResource={useResource<'student-knowledge'>} {...{ sessionId: session.id, t, refresh, retry }} startLesson={session.projectionValues?.agentPreset === 'student' ? startLesson : undefined} /> : <p className={css.notice}>{t(books.length ? 'noneEnabled' : 'empty')}</p>}</div>
+      {!books || !activeBooks ? catalog.status !== 'failed' && <Loading t={t} /> : <><div hidden={!!shelf && maintenance}>{activeBooks.length ? <KnowledgeContent key={session.cwd} {...(embedded ? { embedded } : {})} books={activeBooks} generation={generation} useResource={useResource<'student-knowledge'>} {...{ sessionId: session.id, t, refresh, retry }} startLesson={session.projectionValues?.agentPreset === 'student' ? startLesson : undefined} /> : <p className={css.notice}>{t(books.length ? 'noneEnabled' : 'empty')}</p>}</div>
         {shelf && maintenance && <ManageShelf key={session.cwd} books={books} shelf={shelf} t={t} retry={retry} />}</>}
       {!shelf && (!embedded || maintenance) && <details className={css.tools} open={toolsOpen} onToggle={event => setToolsOpen(event.currentTarget.open)}><summary>{t('manage')} · {t('progress')}</summary><div><p className={css.note}>{t('managementHelp')}</p>{toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })}</div></details>}
     </>}

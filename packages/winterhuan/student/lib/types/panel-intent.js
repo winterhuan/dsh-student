@@ -1,6 +1,6 @@
 /** Compact panel requests keep execution metadata out of visible native messages. */
 import { z } from 'zod';
-import { knowledgeLessonSelectionSchema } from "./knowledge/schema.js";
+import { knowledgeGenerationSchema, knowledgeLessonSelectionSchema } from "./knowledge/schema.js";
 const json = z.json();
 /** Versioned panel envelope, also retained in the original native message source. */
 export const panelIntentSchema = z.object({
@@ -10,7 +10,7 @@ export const panelIntentSchema = z.object({
     selection: json.optional(), dailyContext: json.optional(), dailyAction: json.optional(),
     nextAction: json.optional(), previousActivity: json.optional(),
     continuationAction: z.string().optional(), operation: json.optional(),
-    courseAction: json.optional(), reading: knowledgeLessonSelectionSchema.optional(), request: z.string().min(1).max(8000),
+    courseAction: json.optional(), reading: knowledgeLessonSelectionSchema.optional(), generation: knowledgeGenerationSchema.optional(), request: z.string().min(1).max(8000),
 }).strict();
 /** Prefix used only between the panel and its native bridge, never sent as visible text. */
 export const PANEL_PREFIX = 'Student panel v2\n';
@@ -22,6 +22,8 @@ export function parsePanelIntent(text) {
 }
 /** @param intent - Validated panel metadata. @returns Short visible user intent, with the exact answer retained. */
 export function panelDisplay(intent) {
+    if (intent.generation)
+        return intent.generation.mode === 'course' ? '生成互动课程' : '生成组件问题学习';
     if (intent.reading)
         return '学习这一课';
     const op = z.object({ action: z.string(), response: z.string().optional() }).safeParse(intent.operation);

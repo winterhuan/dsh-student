@@ -26,6 +26,19 @@ export declare const panelIntentSchema: z.ZodObject<{
         lessonId: z.ZodString;
         indexSha256: z.ZodString;
     }, z.core.$strict>>;
+    generation: z.ZodOptional<z.ZodObject<{
+        bookId: z.ZodString;
+        indexSha256: z.ZodString;
+        target: z.ZodUnion<readonly [z.ZodObject<{
+            unit: z.ZodString;
+        }, z.core.$strict>, z.ZodObject<{
+            lessonId: z.ZodString;
+        }, z.core.$strict>]>;
+        mode: z.ZodEnum<{
+            course: "course";
+            widget: "widget";
+        }>;
+    }, z.core.$strict>>;
     request: z.ZodString;
 }, z.core.$strict>;
 /** Execution metadata is user intent, never independently verified learning evidence. */

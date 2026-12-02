@@ -5,6 +5,7 @@ import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
 import { useStudy } from "./workspace.js";
 import { learningMenu, suggestedMenu } from "./learning-prototype-store.js";
 import { CapabilityProgressView } from "./capability-progress.js";
+import { useLibraryWorkspace } from "./knowledge/library.js";
 import { MiniLessonPlayer } from "./lessons-view.js";
 import css from './sidebar-prototype.module.css';
 function useMenuStudy(sessionId, visible, t, useResource) {
@@ -30,10 +31,8 @@ export function SidebarPrototype({ sessionId, visible, useResource, useSessions,
 /** Browse and manage textbooks in the primary knowledge library. */
 export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }) {
     const sessions = useSessions(state => state.ids.map(id => state.byId[id]).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && item.projectionValues?.agentPreset === 'student'), (a, b) => a.length === b.length && a.every((item, i) => item === b[i]));
-    const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index);
-    const [workspace, setWorkspace] = useState('');
-    const session = workspaces.find(item => item.cwd === workspace) ?? workspaces[0];
-    return _jsx("main", { className: css.root, "data-learner-library": true, "aria-label": t('menuLibrary'), children: _jsxs("div", { className: css.page, children: [_jsxs("header", { children: [_jsx("h1", { children: t('menuLibrary') }), workspaces.length > 1 && _jsx("select", { "aria-label": t('menuWorkspace'), value: session?.cwd, onChange: event => setWorkspace(event.target.value), children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.cwd)) })] }), session
+    const { session, workspaces, selectWorkspace } = useLibraryWorkspace(sessions);
+    return _jsx("main", { className: css.root, "data-learner-library": true, "aria-label": t('menuLibrary'), children: _jsxs("div", { className: css.page, children: [_jsxs("header", { children: [_jsx("h1", { children: t('menuLibrary') }), workspaces.length > 1 && _jsx("select", { "aria-label": t('menuWorkspace'), value: session?.cwd, onChange: event => selectWorkspace(event.target.value), children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.cwd)) })] }), session
                     ? _jsx(LibrarySections, { sessionId: session.id, t: t, useResource: (useResource), renderSlot: renderSlot }, session.id)
                     : _jsx("p", { children: t('menuNoSession') })] }) });
 }

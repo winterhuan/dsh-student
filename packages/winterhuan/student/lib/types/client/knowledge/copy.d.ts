@@ -3,6 +3,10 @@ export declare const NS: "studentKnowledge";
 export declare const zh: {
     title: string;
     subtitle: string;
+    thisUnit: string;
+    thisChapter: string;
+    course: string;
+    widget: string;
     startLesson: string;
     starting: string;
     startFailed: string;

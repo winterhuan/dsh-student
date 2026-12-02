@@ -1,11 +1,16 @@
 import type { PropsLocale, PropsRuntime, PropsRenderSlots, PropsStore } from '@deepseek-ai/dsh-client-ui-slots';
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client';
-import type { KnowledgeBook, KnowledgeLessonSelection } from '../../knowledge/schema.ts';
+import type { KnowledgeBook, KnowledgeGeneration, KnowledgeLessonSelection } from '../../knowledge/schema.ts';
 import type { StudentSessionId, TextbookPairing } from '../../types.ts';
 import { type KnowledgeResource } from '../resource.ts';
 import { NS, type Translate } from './copy.ts';
 type UseKnowledge = (address: string) => ResourceSnapshot<KnowledgeResource>;
+interface GenerationActions {
+    create(source: StudentSessionId): Promise<StudentSessionId>;
+    submit(session: StudentSessionId, selection: KnowledgeGeneration, requestId: string): Promise<void>;
+}
 interface ReadProps {
+    generation?: GenerationActions | undefined;
     embedded?: boolean;
     sessionId: StudentSessionId;
     useResource: UseKnowledge;
@@ -36,13 +41,22 @@ export declare function createShelfPrototypeStore(): import("@deepseek-ai/dsh-cl
         hidden: Record<string, string[]>;
     }, workspace: string, id: string): void;
 }>;
-type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded'> & {
+/** Keep the catalog's source session stable while generation adds another session to the workspace. */
+export declare function useLibraryWorkspace<T extends {
+    id: StudentSessionId;
+    cwd?: string | undefined;
+}>(sessions: T[], source?: StudentSessionId): {
+    session: T | undefined;
+    workspaces: T[];
+    selectWorkspace: (cwd: string) => void;
+};
+type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded' | 'generation'> & {
     subject?: import('../../curriculum.ts').CurriculumSubject | 'all';
     shelf?: ShelfOptions;
     maintenance?: boolean;
     workspaceSessionId?: StudentSessionId;
 };
-export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId, shelf }: Props): import("react/jsx-runtime").JSX.Element;
+export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, generation, embedded, subject, maintenance, workspaceSessionId, shelf }: Props): import("react/jsx-runtime").JSX.Element;
 /** Render the prototype shelf inside the knowledge main panel for the selected workspace. */
 export declare function PrototypeShelf(props: Props & PropsStore<ReturnType<typeof createShelfPrototypeStore>> & {
     pairPhone: (id: StudentSessionId) => Promise<TextbookPairing>;

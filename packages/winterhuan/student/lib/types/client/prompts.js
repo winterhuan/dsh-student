@@ -85,6 +85,13 @@ export function nativeIntentPrompt(intent, request) {
 }
 /** Start the exact reviewed lesson selected in the reader. */
 export const readingLessonPrompt = '请加载 study，先读 study_status kind=learning-context，再按最新 native.inputs[].intention.reading 的 bookId、lessonId、indexSha256 用 study_status kind=materials id=bookId lessonId=lessonId 获取本课已核对来源。以用户选定教材和课文为本次范围，读取对应正文与必要原图；复用已生成且来源版本一致的课程，否则按 references/unit-courses.md 开始完整互动课。不要套用另一教材的单元序号或内容禁令，不重复索要已有资料；缺少旧地图对应目标时按能力与题目家族建立有依据的关联，不伪造校内确认。保留原活动和回答，切换学科时同步原计划。';
+/** Start authoring from the current library selection in the new Student session. */
+export function knowledgeGenerationPrompt(mode) {
+    const source = '请加载 study，读取 study_status kind=learning-context 的 native.inputs[].intention.generation。用 study_status kind=materials id=bookId 读取 selectedChapters（按 nextChapterOffset 翻页），逐章用 lessonId 读取 selectedPages（按 nextPageOffset 翻页）。阅读已校对正文，缺少已校对正文时按 original 和 sha256 核对教材原图；看不清时指出具体页码。单元覆盖所选单元各章，章节只覆盖所选一章。';
+    return source + (mode === 'course'
+        ? '本次选择完整互动课程。按 references/unit-courses.md 保存本范围的教学计划和问题计划，校验并调用 openmaic_generate，保存及跟进原 jobId，课程就绪并复核后打开。'
+        : '本次明确选择 OpenMAIC 组件问题学习。加载 openmaic-widget，按所选正文设计一个需要学生动手探究的问题，调用 openmaic_widget 展示可操作组件，再向学生提问，等待真实作答。按 references/unit-courses.md 保存对应 HTML 和 temporary miniLessons 供回看。');
+}
 /** Daily choices are persisted by the native executor after checking observed versions. */
 export const dailyPlanPrompt = '请加载 study，先读 study_status kind=daily-plan，按 references/daily-planning.md 执行 dailyAction。保留选中 suggestion 的任务身份与 nextAction.requirement；核对相关文件实际版本和计划 revision 后写入，再运行只读 CLI 并独立读取。新学按 references/unit-courses.md 先复用用户选定正文、默认课页或已核实 facts，沿明确范围制作完整互动课。只有明确要求校内同步时才核对学校版本和位置；不重复索要已有材料。确实缺少本课内容或范围时只问关键缺项，不自动摸底。继续沿原活动、题目、回答和额度；暂停和结束不制造完成或掌握。';
 /** Adjust an optional family preference while retaining existing profile and school progress. */

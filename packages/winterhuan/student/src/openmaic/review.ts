@@ -142,7 +142,8 @@ export function courseReviewModel(ctx: Context, exec: Pick<ToolExecution, 'agent
   if (!route) throw new Error('Resolve the current model before independent course review.')
   return { model: canonical(route), async generate(system, user, signal) {
     let result = '', stopped = false
-    for await (const chunk of ctx.llm.stream({ ...route, system, messages: [{ role: 'user', content: [{ type: 'text', text: user }] }], maxTokens: 5000, signal })) {
+    // Reasoning models count deliberation and the structured verdict against the same budget.
+    for await (const chunk of ctx.llm.stream({ ...route, system, messages: [{ role: 'user', content: [{ type: 'text', text: user }] }], maxTokens: 16000, signal })) {
       signal.throwIfAborted()
       if (chunk.type === 'text-delta') result += chunk.text
       if (result.length > 32768) throw new Error('Independent review exceeded its output limit.')

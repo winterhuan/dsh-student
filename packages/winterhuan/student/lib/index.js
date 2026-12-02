@@ -1,9 +1,9 @@
 import { n as StudyReadCacheOwner, r as StudyBackupRetention, t as applicationStudyFiles } from "./application--ycCSVu1.js";
 import { Et as readInteractiveLessons, J as canonical, t as readWorkspace, vt as readLessonFile } from "./read-Boj0XEiW.js";
-import { C as textbookCommand, T as uploadSchema, _ as panelIntentSchema, d as readStudentWorkspace, g as panelDisplay, v as knowledgeIndexSchema, w as textbookId, y as TextbookError } from "./generation-B_JmHAd0.js";
+import { C as textbookCommand, T as uploadSchema, _ as panelIntentSchema, d as readStudentWorkspace, g as panelDisplay, v as knowledgeIndexSchema, w as textbookId, y as TextbookError } from "./generation-CTOTI3f6.js";
 import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-MCT9NyK9.js";
-import { n as selectedKnowledgeLesson, r as TextbookStore, t as readKnowledge } from "./read-gXwbvxuy.js";
-import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-CLsjauY-.js";
+import { i as TextbookStore, n as selectedGenerationScope, r as selectedKnowledgeLesson, t as readKnowledge } from "./read-B6NdP0O5.js";
+import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-DE3s3A-l.js";
 import { n as saveManual, t as manualFields } from "./manual-BEbMpLOL.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
@@ -2426,10 +2426,16 @@ let StudentRemote = (() => {
 				return true;
 			};
 			if (admitted()) return { accepted: true };
-			if (intent.reading) {
+			let display = panelDisplay(intent);
+			if (intent.reading || intent.generation) {
 				const catalog = await this.knowledge(sessionId, { kind: "catalog" }, signal);
 				if (catalog.kind !== "catalog") throw new Error("Read the current textbook catalog before starting a lesson.");
-				selectedKnowledgeLesson(catalog.books, intent.reading);
+				if (intent.reading) selectedKnowledgeLesson(catalog.books, intent.reading);
+				if (intent.generation) {
+					const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
+					const { target } = intent.generation;
+					display = `${"unit" in target ? target.unit : lessons[0].title} · ${display} · ${book.book.title}`;
+				}
 			}
 			let requests = this.panelIntents.get(agent);
 			if (!requests) {
@@ -2453,13 +2459,13 @@ let StudentRemote = (() => {
 				}
 				const content = photo ? await this.ctx.attachments.admitPromptContent([{
 					type: "text",
-					text: panelDisplay(intent)
+					text: display
 				}, {
 					type: "image",
 					...photo
 				}]) : [{
 					type: "text",
-					text: panelDisplay(intent)
+					text: display
 				}];
 				signal.throwIfAborted();
 				if (this.ctx.agents.get(sessionId) !== agent) throw new Error("The original session was closed during admission.");

@@ -1,8 +1,8 @@
 import { t as applicationStudyFiles } from "./application--ycCSVu1.js";
 import { G as worksheetSchema, J as canonical, M as assessmentSchema, O as openmaicAcademicQuestion, Ot as sectionReadiness, P as blockSchema, Q as matchChoice, Vt as validateCourseWorkspace, W as termSettingsSchema, t as readWorkspace, vt as readLessonFile } from "./read-Boj0XEiW.js";
-import { a as reviewedCourseRequirement, c as openmaicEntityId, d as readStudentWorkspace, h as nativeMessageHash, i as reviewQuestionsCurrent, n as generationRequestSchema, r as courseReviewInput, u as courseReviewModel } from "./generation-B_JmHAd0.js";
+import { a as reviewedCourseRequirement, c as openmaicEntityId, d as readStudentWorkspace, h as nativeMessageHash, i as reviewQuestionsCurrent, n as generationRequestSchema, r as courseReviewInput, u as courseReviewModel } from "./generation-CTOTI3f6.js";
 import { a as queryWorkspace } from "./queries-MCT9NyK9.js";
-import { n as selectedKnowledgeLesson, r as TextbookStore, t as readKnowledge } from "./read-gXwbvxuy.js";
+import { i as TextbookStore, n as selectedGenerationScope, r as selectedKnowledgeLesson, t as readKnowledge } from "./read-B6NdP0O5.js";
 import "node:module";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -216,26 +216,61 @@ function registerStudyTools(context) {
 						guide: "Use materials with id=book ID to list page Markdown paths. Read confirmed pages before tutoring. review/failed content is unverified. Importing a book does not confirm school edition, curriculum alignment or learner mastery."
 					}
 				};
-				if (args.lessonId) {
+				const generation = source.inputs.at(-1)?.intention?.generation;
+				const selectedGeneration = generation?.bookId === args.id ? generation : void 0;
+				if (args.lessonId || selectedGeneration) {
 					if (!args.id) throw new Error("Use the imported book id with lessonId.");
 					const catalog = await readKnowledge(exec.agent.session.header.cwd, applicationStudyFiles(exec), { kind: "catalog" }, exec.signal);
 					const book = catalog.kind === "catalog" ? catalog.books.find((book) => book.book.id === args.id) : void 0;
-					const reading = source.inputs.at(-1)?.intention?.reading;
-					const selected = selectedKnowledgeLesson(book ? [book] : [], {
-						bookId: args.id,
-						lessonId: args.lessonId,
-						indexSha256: reading?.bookId === args.id && reading.lessonId === args.lessonId ? reading.indexSha256 : book?.index?.review.candidateSha256 ?? ""
-					});
-					result.data = {
-						...z.record(z.string(), z.unknown()).parse(result.data),
-						selectedLesson: {
-							...selected,
-							pages: selected.pages.map((page) => ({
-								...page,
-								original: pages?.find((item) => item.id === page.id)?.original
-							}))
+					if (selectedGeneration) {
+						const { book: sourceBook, lessons } = selectedGenerationScope(book ? [book] : [], selectedGeneration);
+						if (!args.lessonId) result.data = {
+							book: sourceBook.book,
+							selectedChapters: lessons.slice(offset, offset + 20).map(({ id, unit, title }) => ({
+								id,
+								unit,
+								title
+							})),
+							nextChapterOffset: offset + 20 < lessons.length ? offset + 20 : null
+						};
+						else {
+							const lesson = lessons.find((item) => item.id === args.lessonId);
+							if (!lesson) throw new Error("The requested lesson is outside the selected textbook scope.");
+							const selectedPages = lesson.pageIds.slice(offset, offset + 20).map((id) => {
+								const page = pages.find((item) => item.id === id);
+								return {
+									id,
+									printedPage: page.printedPage,
+									sha256: page.sha256,
+									original: page.original,
+									markdown: page.status === "confirmed" ? page.content?.path : void 0
+								};
+							});
+							result.data = {
+								book: sourceBook.book,
+								title: lesson.title,
+								selectedPages,
+								nextPageOffset: offset + 20 < lesson.pageIds.length ? offset + 20 : null
+							};
 						}
-					};
+					} else if (args.lessonId) {
+						const reading = source.inputs.at(-1)?.intention?.reading;
+						const selected = selectedKnowledgeLesson(book ? [book] : [], {
+							bookId: args.id,
+							lessonId: args.lessonId,
+							indexSha256: reading?.bookId === args.id && reading.lessonId === args.lessonId ? reading.indexSha256 : book?.index?.review.candidateSha256 ?? ""
+						});
+						result.data = {
+							...z.record(z.string(), z.unknown()).parse(result.data),
+							selectedLesson: {
+								...selected,
+								pages: selected.pages.map((page) => ({
+									...page,
+									original: pages?.find((item) => item.id === page.id)?.original
+								}))
+							}
+						};
+					}
 				}
 			}
 			if (args.kind === "files") {
@@ -1098,7 +1133,7 @@ function apply$2(ctx) {
 	const systemPrompt = new Proxy(ctx.systemPrompt, { get(target, key, receiver) {
 		if (key === "section") return (section) => target.section(section.name === "tool:dsh-openmaic" ? {
 			...section,
-			text: "Use openmaic_generate for a complete classroom. It returns the official job identity promptly; continue the same job, then let the agent save validated lesson metadata. New learning starts with a full classroom. Use inline OpenMAIC widgets, slides and cards for targeted explanation and later review; review begins with recall or an attempt. Read study references/unit-courses.md and save the teaching and question plans before generation; questions receive independent review. Once ready, use openmaic_feedback action=review and save its returned quality, binding and questions. Load the matching authoring skill first."
+			text: "Use openmaic_generate for a complete classroom. It returns the official job identity promptly; continue the same job, then let the agent save validated lesson metadata. New learning defaults to a full classroom unless the learner explicitly selects component-based problem learning, which uses openmaic_widget. Use inline OpenMAIC widgets, slides and cards for targeted explanation and later review; review begins with recall or an attempt. Read study references/unit-courses.md and save the teaching and question plans before generation; questions receive independent review. Once ready, use openmaic_feedback action=review and save its returned quality, binding and questions. Load the matching authoring skill first."
 		} : section);
 		return Reflect.get(target, key, receiver);
 	} });
@@ -1124,7 +1159,7 @@ function apply(context) {
 	context.systemPrompt.section({
 		name: "student-panel",
 		order: 45,
-		text: "For each Student learning request, load study and read study_status once. The latest consumed native.inputs[].intention contains the compact panel request, selected goal and original answer identity. Honor that selection; it is user intent, not verified file state or assessment. Never interpret a navigation/start/help message as an answer. Save original answers before grading. New learning requires a full openmaic_generate classroom; use references/unit-courses.md for material checks and course ownership."
+		text: "For each Student learning request, load study and read study_status once. The latest consumed native.inputs[].intention contains the compact panel request, selected goal and original answer identity. Honor that selection; it is user intent, not verified file state or assessment. Never interpret a navigation/start/help message as an answer. Save original answers before grading. For intention.generation, follow its explicit mode: widget uses openmaic_widget and waits for a learner response, course uses openmaic_generate. Other new learning defaults to a full classroom; use references/unit-courses.md for material checks and course ownership."
 	});
 	registerNativeCapture(context);
 	registerStudyTools(context);

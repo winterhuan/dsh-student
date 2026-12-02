@@ -9,6 +9,7 @@ import type { Translate } from './locales.ts'
 import { useStudy, type UseStudentResource } from './workspace.ts'
 import { createLearningPrototypeStore, learningMenu, suggestedMenu, type MenuEntry } from './learning-prototype-store.ts'
 import { CapabilityProgressView } from './capability-progress.tsx'
+import { useLibraryWorkspace } from './knowledge/library.tsx'
 import { MiniLessonPlayer } from './lessons-view.tsx'
 import css from './sidebar-prototype.module.css'
 
@@ -46,11 +47,9 @@ export function SidebarPrototype({ sessionId, visible, useResource, useSessions,
 /** Browse and manage textbooks in the primary knowledge library. */
 export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }: { t: Translate } & PropsRuntime<'main'> & PropsRenderSlots<'student.knowledge.textbooks'>) {
   const sessions = useSessions(state => state.ids.map(id => state.byId[id]!).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && item.projectionValues?.agentPreset === 'student'), (a, b) => a.length === b.length && a.every((item, i) => item === b[i]))
-  const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index)
-  const [workspace, setWorkspace] = useState('')
-  const session = workspaces.find(item => item.cwd === workspace) ?? workspaces[0]
+  const { session, workspaces, selectWorkspace } = useLibraryWorkspace(sessions)
   return <main className={css.root} data-learner-library aria-label={t('menuLibrary')}><div className={css.page}>
-    <header><h1>{t('menuLibrary')}</h1>{workspaces.length > 1 && <select aria-label={t('menuWorkspace')} value={session?.cwd} onChange={event => setWorkspace(event.target.value)}>{workspaces.map(item => <option key={item.cwd} value={item.cwd}>{item.cwd}</option>)}</select>}</header>
+    <header><h1>{t('menuLibrary')}</h1>{workspaces.length > 1 && <select aria-label={t('menuWorkspace')} value={session?.cwd} onChange={event => selectWorkspace(event.target.value)}>{workspaces.map(item => <option key={item.cwd} value={item.cwd}>{item.cwd}</option>)}</select>}</header>
     {session
       ? <LibrarySections key={session.id} sessionId={session.id} t={t} useResource={useResource<'student'>} renderSlot={renderSlot} />
       : <p>{t('menuNoSession')}</p>}

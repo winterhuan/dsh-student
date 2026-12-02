@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 import { knowledgeIndexSchema } from '../src/knowledge/schema.ts'
-import { readKnowledge, selectedKnowledgeLesson } from '../src/knowledge/read.ts'
+import { readKnowledge, selectedGenerationScope, selectedKnowledgeLesson } from '../src/knowledge/read.ts'
 import { nodeStudyFiles } from '../src/files/node.ts'
 import { bookSchema, pageSchema } from '../src/textbooks/schema.ts'
 
@@ -93,4 +93,17 @@ it('binds lesson starts to confirmed source pages and the exact reviewed index',
   const stale = await read({ kind: 'catalog' })
   if (stale.kind !== 'catalog') throw new Error('Expected catalog')
   expect(() => selectedKnowledgeLesson(stale.books, selection)).toThrow('目录')
+})
+
+it('resolves every chapter of the reviewed unit, excluding other units and supplements', async () => {
+  const { save, read, index } = await fixture()
+  await save()
+  const catalog = await read({ kind: 'catalog' })
+  if (catalog.kind !== 'catalog') throw new Error('Expected catalog')
+  const first = index.lessons[0]!
+  catalog.books[0]!.index!.lessons.push({ ...first, id: 'second' }, { ...first, id: 'appendix', supplemental: true }, { ...first, unit: 'Other', id: 'other' })
+  const selection = { bookId: index.bookId, indexSha256: index.review.candidateSha256, target: { unit: first.unit } }
+  expect(selectedGenerationScope(catalog.books, selection).lessons.map(item => item.id)).toEqual([first.id, 'second'])
+  expect(() => selectedGenerationScope(catalog.books, { ...selection, indexSha256: 'f'.repeat(64) })).toThrow('目录')
+  expect(() => selectedGenerationScope(catalog.books, { ...selection, target: { lessonId: 'appendix' } })).toThrow('目录')
 })

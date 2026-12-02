@@ -3,9 +3,8 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { isIP } from 'node:net'
-import { cp, mkdir, readFile, writeFile, realpath, symlink, rm, readdir } from 'node:fs/promises'
+import { cp, mkdir, readFile, writeFile, realpath, symlink } from 'node:fs/promises'
 import { tsImport } from 'tsx/esm/api'
-import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -17,11 +16,6 @@ const profileRoot = join(home, 'profiles/preview')
 const env = { ...process.env, DSH_HOME: home, DSH_AGENTS_HOME: join(scratch, 'agents'), DSH_TELEMETRY_DISABLED: '1' }
 execFileSync('pnpm', ['run', 'build:host'], { cwd: repo, stdio: 'inherit' })
 execFileSync('pnpm', ['run', 'build:client'], { cwd: repo, env: { ...env, NODE_ENV: 'development', DSH_CLIENT_SIDEBAR_PROTOTYPE: 'true' }, stdio: 'inherit' })
-// The synthetic records and their validation backups must belong to the same demo run.
-await mkdir(join(project, '.study'), { recursive: true })
-for (const name of await readdir(join(project, '.study'))) {
-  if (name !== 'textbooks') await rm(join(project, '.study', name), { recursive: true, force: true })
-}
 await mkdir(join(project, '.study/components'), { recursive: true })
 // Optional local copies keep textbook browsing available without touching the learner's workspace.
 if (existsSync(join(scratch, 'textbooks'))) await cp(join(scratch, 'textbooks'), join(project, '.study/textbooks'), { recursive: true, force: false })
@@ -42,7 +36,7 @@ await cp(join(plugin, 'knowledge/curriculum/math-grade2-first.json'), join(proje
 const { region, grade, term, schoolYear, schoolSystem } = learner
 const material = { id: 'math-book', title: '数学二年级上册', subject: 'math', publisher: '上海教育出版社', edition, scope: { region, grade, term, schoolYear, schoolSystem }, editionStatus: 'identified', kind: 'official-textbook', locator, evidence: '演示使用与沪教版对齐的二年级上册知识地图' }
 const settings = termSettingsSchema.parse({ format: 2, kind: 'term-settings', ...owner, revision: 1, updatedAt: now, profile: learner, materials: [material], courses: [{ subject: 'math', materialId: material.id, unit, parentConfirmation: '演示用书及单元' }] })
-await writeFile(join(project, '.study/settings.json'), JSON.stringify(settings))
+if (!existsSync(join(project, '.study/settings.json'))) await writeFile(join(project, '.study/settings.json'), JSON.stringify(settings))
 const scope = { id: 'm2a-mulmeaning', description: title, modality: 'performed' }
 const goalIds = ['m.mul-meaning']
 const course = { id: 'multiplication', ...owner, subject: 'math', unit, revision: 1, currentMaterialRevision: 'v1',
@@ -57,22 +51,14 @@ for (const [id, title] of [['array', '摆一摆点阵'], ['groups', '换个方�
   await writeFile(join(project, contentPath), bytes)
   miniLessons.push({ id, ...owner, subject: 'math', revision: 'v1', goalIds, scope: { ...scope, description: title }, purpose: 'explanation', contentPath, contentHash: createHash('sha256').update(bytes).digest('hex'), createdAt: now })
 }
-await writeFile(join(project, '.study/openmaic-lessons.json'), JSON.stringify(lessonFileSchema.parse({ format: 2, lessons: [], courses: [course], miniLessons })))
+if (!existsSync(join(project, '.study/openmaic-lessons.json'))) await writeFile(join(project, '.study/openmaic-lessons.json'), JSON.stringify(lessonFileSchema.parse({ format: 2, lessons: [], courses: [course], miniLessons })))
 
 const bin = await realpath(execFileSync('which', ['dsh'], { encoding: 'utf8' }).trim())
-const runtime = createRequire(bin)
 const fixture = join(scratch, 'fixture.mjs')
-await writeFile(fixture, `import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs';
-import { readFile, writeFile, appendFile } from 'node:fs/promises';
-import { LlmAdapter } from ${JSON.stringify(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-llm')).href)};
-export const inject = ['llm', 'sessionController', 'workspaceRegistry'];
+await writeFile(fixture, `import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+export const inject = ['sessionController', 'workspaceRegistry'];
 export function apply(ctx) {
-  class Demo extends LlmAdapter {
-    async listModels(provider) { return [{ provider, id: 'demo', name: 'Sidebar demo', contextWindow: 100000, maxTokens: 1000 }] }
-    async *stream() { await appendFile(${JSON.stringify(join(scratch, 'unexpected-model-calls.jsonl'))}, JSON.stringify({ at: Date.now() }) + '\\n'); yield { type: 'finish', reason: { kind: 'stop' } } }
-  }
-  ctx.effect(() => ctx.llm.registerAdapter(['sidebar-demo'], new Demo()));
   ctx.effect(async () => {
     if (existsSync(${JSON.stringify(join(scratch, 'session.json'))})) {
       const session = JSON.parse(await readFile(${JSON.stringify(join(scratch, 'session.json'))}, 'utf8'));
@@ -100,7 +86,6 @@ await writeFile(patch, JSON.stringify([
   { id: 'student', config: { textbooks: { host: phoneHost, port: 3095, certFile: cert, keyFile: key } } },
   { id: 'workspace-controller', config: { documentsDirectory: project } },
   { id: 'agent-preset-registry', config: { default: 'student' } },
-  { id: 'agent-default-model', config: { provider: 'sidebar-demo', model: 'demo' } },
   { id: 'session-title-llm', disabled: true }, { id: 'session-telemetry-otel', disabled: true },
   { insert: [{ id: 'sidebar-fixture', name: fixture }] },
 ]))

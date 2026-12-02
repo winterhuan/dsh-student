@@ -8,6 +8,12 @@ const digest = z.string().regex(/^[a-f0-9]{64}$/u)
 export const knowledgeLessonSelectionSchema = z.object({ bookId: textbookId, lessonId: textbookId, indexSha256: digest }).strict()
 /** A source selection carries no school confirmation or learner evidence. */
 export type KnowledgeLessonSelection = z.infer<typeof knowledgeLessonSelectionSchema>
+/** A directory lookup is pinned to the reviewed revision the learner saw. */
+export const knowledgeGenerationSchema = knowledgeLessonSelectionSchema.omit({ lessonId: true }).extend({
+  target: z.union([z.object({ unit: text }).strict(), z.object({ lessonId: textbookId }).strict()]),
+  mode: z.enum(['course', 'widget']),
+}).strict()
+export type KnowledgeGeneration = z.infer<typeof knowledgeGenerationSchema>
 const fingerprint = z.object({ id: textbookId, sha256: digest, contentSha256: digest, contentPath: z.string().max(300), position: z.number().int().positive() }).strict()
 const lesson = z.object({ id: textbookId, unit: text, title: text, pageIds: z.array(textbookId).min(1).max(2000), supplemental: z.boolean() }).strict()
 const source = z.object({ lessonId: textbookId, pageId: textbookId }).strict()

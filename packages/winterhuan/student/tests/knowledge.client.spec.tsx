@@ -159,3 +159,23 @@ it('blocks duplicate in-flight starts and unconfirmed pages', async () => {
   expect(screen.getByRole('button', { name: en.startLesson }).hasAttribute('disabled')).toBe(true)
   expect(screen.getByText(en.proofreadFirst)).toBeTruthy()
 })
+
+it.each(['course', 'widget'] as const)('generates %s for a chapter or unit and retries submission in the same new session', async mode => {
+  const { props, rerender } = fixture()
+  const destination = SessionId('new-session')
+  const generation = { create: vi.fn(async () => destination), submit: vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValue(undefined) }
+  rerender(<KnowledgeContent {...props} embedded generation={generation} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
+  const chapter = within(screen.getByRole('group', { name: 'Chinese first lesson' }))
+  fireEvent.click(chapter.getByRole('button', { name: en[mode] }))
+  expect((await chapter.findByRole('alert')).textContent).toContain('Connection lost')
+  fireEvent.click(chapter.getByRole('button', { name: en[mode] }))
+  await waitFor(() => expect(generation.submit).toHaveBeenCalledTimes(2))
+  expect(generation.create).toHaveBeenCalledTimes(1)
+  expect(generation.submit.mock.calls[0]).toEqual([destination, { mode, target: { lessonId: 'first' }, bookId: 'book0', indexSha256: 'a'.repeat(64) }, expect.any(String)])
+  expect(generation.submit.mock.calls[1]).toEqual(generation.submit.mock.calls[0])
+  fireEvent.click(within(screen.getByRole('navigation', { name: en.currentLocation })).getByRole('button', { name: 'Chinese' }))
+  fireEvent.click(within(screen.getByRole('group', { name: 'Unit One' })).getByRole('button', { name: en[mode] }))
+  await waitFor(() => expect(generation.create).toHaveBeenCalledTimes(2))
+  expect(generation.submit).toHaveBeenLastCalledWith(destination, { mode, target: { unit: 'Unit One' }, bookId: 'book0', indexSha256: 'a'.repeat(64) }, expect.any(String))
+})

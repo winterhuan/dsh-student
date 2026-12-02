@@ -34,7 +34,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { canonical } from "./learning/shared.js";
 import { panelIntentSchema, panelDisplay } from "./panel-intent.js";
-import { readKnowledge, selectedKnowledgeLesson } from "./knowledge/read.js";
+import { readKnowledge, selectedGenerationScope, selectedKnowledgeLesson } from "./knowledge/read.js";
 /** Student Remote methods retain native Session authorization and shared official-file ownership. */
 import { createHash } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
@@ -216,11 +216,18 @@ let StudentRemote = (() => {
             };
             if (admitted())
                 return { accepted: true };
-            if (intent.reading) {
+            let display = panelDisplay(intent);
+            if (intent.reading || intent.generation) {
                 const catalog = await this.knowledge(sessionId, { kind: 'catalog' }, signal);
                 if (catalog.kind !== 'catalog')
                     throw new Error('Read the current textbook catalog before starting a lesson.');
-                selectedKnowledgeLesson(catalog.books, intent.reading);
+                if (intent.reading)
+                    selectedKnowledgeLesson(catalog.books, intent.reading);
+                if (intent.generation) {
+                    const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
+                    const { target } = intent.generation;
+                    display = `${'unit' in target ? target.unit : lessons[0].title} · ${display} · ${book.book.title}`;
+                }
             }
             let requests = this.panelIntents.get(agent);
             if (!requests) {
@@ -245,7 +252,7 @@ let StudentRemote = (() => {
                             throw new Error('The current model cannot read images.');
                     }
                 }
-                const content = photo ? await this.ctx.attachments.admitPromptContent([{ type: 'text', text: panelDisplay(intent) }, { type: 'image', ...photo }]) : [{ type: 'text', text: panelDisplay(intent) }];
+                const content = photo ? await this.ctx.attachments.admitPromptContent([{ type: 'text', text: display }, { type: 'image', ...photo }]) : [{ type: 'text', text: display }];
                 signal.throwIfAborted();
                 if (this.ctx.agents.get(sessionId) !== agent)
                     throw new Error('The original session was closed during admission.');

@@ -1,7 +1,7 @@
 /** Run the throwaway sidebar in a real DSH profile with synthetic learning records. */
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, writeFile, realpath, symlink, rm } from 'node:fs/promises'
+import { cp, mkdir, writeFile, realpath, symlink, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -18,6 +18,8 @@ execFileSync('pnpm', ['run', 'build:client'], { cwd: repo, env: { ...env, NODE_E
 await rm(join(project, '.study'), { recursive: true, force: true })
 await mkdir(join(project, '.study/blocks'), { recursive: true })
 await mkdir(join(project, '.study/plans'), { recursive: true })
+// Optional local copies keep textbook browsing available without touching the learner's workspace.
+if (existsSync(join(scratch, 'textbooks'))) await cp(join(scratch, 'textbooks'), join(project, '.study/textbooks'), { recursive: true })
 await mkdir(join(profileRoot, 'node_modules/@winterhuan'), { recursive: true })
 const plugin = join(repo, 'packages/winterhuan/student')
 const linked = join(profileRoot, 'node_modules/@winterhuan/dsh-student')

@@ -21,6 +21,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
                 sessionId: StudentSessionId;
             };
         };
+        'student.knowledge.textbooks': {
+            kind: 'single';
+            scope: 'root';
+        };
     }
 }
 /** Register the learning desk inside DSH's existing session sidebar. */

@@ -51,6 +51,7 @@ export declare const zh: {
     prototypePlanEntry: string;
     prototypeSampleProfile: string;
     prototypeDemoNotice: string;
+    prototypeTextbooks: string;
     prototypeKnowledge: string;
     prototypeMothers: string;
     prototypeMistakes: string;

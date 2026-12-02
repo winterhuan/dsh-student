@@ -72,7 +72,7 @@ export interface PrototypeState {
     artifacts: Artifact[];
     currentId: string;
     desk: 'learn' | 'plan';
-    library: 'knowledge' | 'mother' | 'mistake' | 'artifacts';
+    library: 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts';
     subject: 'all' | CurriculumSubject;
     selected: Selection;
     artifactId: string;

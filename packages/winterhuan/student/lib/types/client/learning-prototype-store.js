@@ -54,7 +54,7 @@ export function createLearningPrototypeStore(t) {
                 { id: 'characters', nodeId: 'chinese', title: t('prototypeChineseMother'), prompt: t('prototypeChinesePrompt'), method: t('prototypeChineseExplanation'), constraints: t('prototypeChineseConstraints'), criteria: t('prototypeChineseCriteria'), source: t('prototypeChineseSource'), reviewed: true },
             ],
             mistakes: [{ id: 'addition-error', motherId: 'make-ten', prompt: t('prototypeMistakePrompt'), answer: '14', feedback: t('prototypeMistakeFeedback'), date: t('prototypeSampleDate') }],
-            tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'knowledge', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
+            tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'textbooks', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
         }),
         actions: {
             navigate: (state, desk) => { state.desk = desk; },

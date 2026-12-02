@@ -13,7 +13,7 @@ export interface PlanTask { id: string; selection: Selection; title: string; sub
 export interface Artifact extends LearningContent { id: string; method: Method; date: string; step: number; answer: string; submitted: boolean }
 export interface PrototypeState {
   knowledge: Knowledge[]; mothers: Mother[]; mistakes: Mistake[]; tasks: PlanTask[]; artifacts: Artifact[]; currentId: string
-  desk: 'learn' | 'plan'; library: 'knowledge' | 'mother' | 'mistake' | 'artifacts'; subject: 'all' | CurriculumSubject
+  desk: 'learn' | 'plan'; library: 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts'; subject: 'all' | CurriculumSubject
   selected: Selection; artifactId: string; preparing: Selection | null; method: Method
 }
 
@@ -69,7 +69,7 @@ export function createLearningPrototypeStore(t: Translate) {
         { id: 'characters', nodeId: 'chinese', title: t('prototypeChineseMother'), prompt: t('prototypeChinesePrompt'), method: t('prototypeChineseExplanation'), constraints: t('prototypeChineseConstraints'), criteria: t('prototypeChineseCriteria'), source: t('prototypeChineseSource'), reviewed: true },
       ],
       mistakes: [{ id: 'addition-error', motherId: 'make-ten', prompt: t('prototypeMistakePrompt'), answer: '14', feedback: t('prototypeMistakeFeedback'), date: t('prototypeSampleDate') }],
-      tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'knowledge', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
+      tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'textbooks', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
     }),
     actions: {
       navigate: (state, desk: PrototypeState['desk']) => { state.desk = desk },

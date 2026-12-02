@@ -53,6 +53,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
     'student.desk': { kind: 'single'; scope: 'root'; owner: { sessionId: StudentSessionId; visible: boolean; running: boolean; pending: boolean } }
     'student.knowledge.tools': { kind: 'single'; scope: 'root'; owner: { sessionId: StudentSessionId } }
+    'student.knowledge.textbooks': { kind: 'single'; scope: 'root' }
   }
 }
 
@@ -93,7 +94,8 @@ export async function apply(context: Context): Promise<void> {
     if (prototype) {
       const demo = createLearningPrototypeStore(t)
       const inject = () => ({ openKnowledge: () => scope.layout.selectPanel(knowledgePanel), openWorkbench: () => scope.layout.selectPanel(null) })
-      scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, store: demo, inject }, KnowledgePrototype))
+      scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, store: demo, inject, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgePrototype))
+      scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeLibrary))
       scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject }, SidebarPrototype))
     } else {
       scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({

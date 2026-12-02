@@ -16,7 +16,7 @@ function renderPrototype(visible = true) {
     const [library, setLibrary] = useState(false)
     // Tests emulate the framework's two registrations sharing one root store.
     const props = { actions: instance.actions, useStore: <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot)), t, openKnowledge: () => setLibrary(true), openWorkbench: () => setLibrary(false) }
-    return library ? <KnowledgePrototype {...props} /> : <SidebarPrototype {...props} visible={visible} />
+    return library ? <KnowledgePrototype {...props} renderSlot={() => null} /> : <SidebarPrototype {...props} visible={visible} />
   }
   render(<Shell />)
   return instance

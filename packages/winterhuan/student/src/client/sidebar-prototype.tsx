@@ -1,7 +1,7 @@
 /** Three learning-entry layouts plus the existing top-level knowledge-library prototype. */
 import { useEffect, useState } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsStore, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { Translate } from './locales.ts'
 import { learningContent, recommendation, type createLearningPrototypeStore, type PrototypeState, type Selection, type Mother, type Method, type Artifact } from './learning-prototype-store.ts'
 import css from './sidebar-prototype.module.css'
@@ -14,7 +14,7 @@ const names = { A: 'prototypeA', B: 'prototypeB', C: 'prototypeC' } as const
 const subjects = ['chinese', 'math', 'english'] as const
 const methods = { lesson: 'prototypeLessonMethod', questions: 'prototypeQuestionMethod' } as const
 const stages = { ready: 'prototypeReady', learning: 'learningNow', paused: 'prototypePaused', finished: 'prototypeFinished', skipped: 'prototypeSkipped' } as const
-const kinds = { knowledge: 'prototypeKnowledge', mother: 'prototypeMothers', mistake: 'prototypeMistakes', artifacts: 'prototypeArtifacts' } as const
+const kinds = { textbooks: 'prototypeTextbooks', knowledge: 'prototypeKnowledge', mother: 'prototypeMothers', mistake: 'prototypeMistakes', artifacts: 'prototypeArtifacts' } as const
 const levels = { mastered: 'prototypeMastered', weak: 'prototypeWeak', new: 'prototypeNew' } as const
 const motherFields = [['title', 'prototypeTaskTitle'], ['prompt', 'prototypeMotherPrompt'], ['method', 'prototypeCoreMethod'], ['constraints', 'prototypeConstraints'], ['criteria', 'prototypeCriteria'], ['source', 'prototypeMaterialSource']] as const
 const date = () => new Date().toLocaleString()
@@ -131,7 +131,7 @@ function CurrentTask(props: ViewProps) {
 }
 
 /** Extend the existing top-level knowledge entry with linked mothers, mistakes and generated content. */
-export function KnowledgePrototype(props: Props) {
+export function KnowledgePrototype(props: Props & PropsRenderSlots<'student.knowledge.textbooks'>) {
   const state = props.useStore(value => value), shared = { ...props, state }, { t, actions } = props
   const [query, setQuery] = useState('')
   const matches = (title: string, subject: string) => (state.subject === 'all' || state.subject === subject) && title.toLocaleLowerCase().includes(query.toLocaleLowerCase())
@@ -139,11 +139,14 @@ export function KnowledgePrototype(props: Props) {
   const items = selections.filter(selection => { const item = learningContent(state, selection); return matches(item.title, item.subject) })
   const selected = items.find(item => item.id === state.selected.id && item.kind === state.selected.kind) ?? items[0]
   return <main className={`${css.prototype} ${css.libraryRoot}`} aria-label={t('prototypeLibraryTitle')}>
-    <header className={css.identity}><div><h1>{t('prototypeLibraryTitle')}</h1><p className={css.muted}>{t('prototypeLibraryHelp')}</p></div><Button variant="outline" onClick={props.openWorkbench}>{t('prototypeBackLearning')}</Button></header>
-    <nav className={css.libraryTabs} aria-label={t('prototypeLibraryNavigation')}>{(['knowledge', 'mother', 'mistake', 'artifacts'] as const).map(tab => <Button key={tab} aria-current={state.library === tab ? 'page' : undefined} onClick={() => { actions.browse(tab); setQuery('') }}>{t(kinds[tab])}</Button>)}</nav>
+    <header className={css.identity}><div>{state.library !== 'textbooks' && <h1>{t('prototypeLibraryTitle')}</h1>}<p className={css.muted}>{t('prototypeLibraryHelp')}</p></div><Button variant="outline" onClick={props.openWorkbench}>{t('prototypeBackLearning')}</Button></header>
+    <nav className={css.libraryTabs} aria-label={t('prototypeLibraryNavigation')}>{(['textbooks', 'knowledge', 'mother', 'mistake', 'artifacts'] as const).map(tab => <Button key={tab} aria-current={state.library === tab ? 'page' : undefined} onClick={() => { actions.browse(tab); setQuery('') }}>{t(kinds[tab])}</Button>)}</nav>
+    <div className={css.textbooks} hidden={state.library !== 'textbooks'}>{props.renderSlot('student.knowledge.textbooks', {})}</div>
+    {state.library !== 'textbooks' && <>
     <div className={css.libraryTools}><nav className={css.subjectFilters} aria-label={t('subject')}>{(['all', ...subjects] as const).map(subject => <Button key={subject} size="sm" aria-pressed={state.subject === subject} onClick={() => actions.filter(subject)}>{t(subject === 'all' ? 'prototypeAllSubjects' : subject)}</Button>)}</nav><label>{t('prototypeSearch')}<Input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label></div>
     {state.library === 'artifacts' ? <Artifacts {...shared} query={query} /> : <div className={css.libraryBody}><nav className={css.catalog} aria-label={t(kinds[state.library])}>{items.map(selection => { const content = learningContent(state, selection), node = state.knowledge.find(item => item.id === content.nodeId)!; return <Button key={selection.id} aria-label={`${t(content.subject)} · ${content.title}`} aria-pressed={selected?.id === selection.id} onClick={() => actions.browse(selection.kind, selection)}><span>{t(content.subject)} · {content.title}</span><small>{selection.kind === 'knowledge' ? t(levels[node.level]) : selection.kind === 'mistake' ? t('prototypeDue') : t(content.reviewed ? 'prototypeReviewed' : 'prototypePendingReview')}</small></Button> })}{!items.length && <p className={css.empty}>{t('prototypeNoLibraryItems')}</p>}</nav><div className={css.content}>{selected ? <KnowledgeDetail key={`${selected.kind}:${selected.id}`} {...shared} selection={selected} /> : <Button onClick={() => { actions.browse('knowledge'); setQuery('') }}>{t('prototypeChooseKnowledge')}</Button>}</div></div>}
     <p className={css.footnote}>{t('prototypeDemoNotice')}</p>
+    </>}
   </main>
 }
 function KnowledgeDetail(props: ViewProps & { selection: Selection }) {

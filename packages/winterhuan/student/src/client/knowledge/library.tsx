@@ -12,7 +12,7 @@ import css from './library.module.css'
 type View = 'library' | 'reading' | 'map'
 type Mode = 'read' | 'original'
 type UseKnowledge = (address: string) => ResourceSnapshot<KnowledgeResource>
-interface ReadProps { sessionId: StudentSessionId; useResource: UseKnowledge; t: Translate; refresh: number; retry: () => void; startLesson?: ((sessionId: StudentSessionId, selection: KnowledgeLessonSelection, requestId: string) => Promise<void>) | undefined }
+interface ReadProps { embedded?: boolean; sessionId: StudentSessionId; useResource: UseKnowledge; t: Translate; refresh: number; retry: () => void; startLesson?: ((sessionId: StudentSessionId, selection: KnowledgeLessonSelection, requestId: string) => Promise<void>) | undefined }
 interface Selection { bookId: string; lessonId: string; conceptId?: string | undefined; pageId: string; mode: Mode; view: View }
 const viewLabels = { library: 'overview', reading: 'guidedReading', map: 'knowledgeMap' } as const
 const reviewed = (book: KnowledgeBook) => book.indexState === 'current' ? book.index : null
@@ -154,12 +154,13 @@ function ConceptMap(props: BookProps) {
 
 function Shelf(props: BookProps) {
   const { books, book, t } = props
+  const Concepts = props.embedded ? 'details' : 'section'
   const own = reviewed(book)?.lessons.filter(item => !item.supplemental) ?? []
   return <div><header className={css.libraryToolbar}><div><h2>{t('books')}</h2><p className={css.note}>{t('shelfHelp')}</p></div></header>
     <div className={css.shelf}>{books.map(item => { const chapters = reviewed(item)?.lessons.filter(lesson => !lesson.supplemental) ?? []; return <button key={item.book.id} className={css.bookCard} aria-pressed={book.book.id === item.book.id} onClick={() => props.select(initialSelection(item))}>
       {item.pages[0] && <SourceImage {...props} bookId={item.book.id} page={item.pages[0]} cover />}<div><p className={css.eyebrow}>{item.book.subject === 'other' ? '' : t(item.book.subject)}</p><h2>{item.book.title}</h2><p className={css.note}>{new Set(chapters.map(item => item.unit)).size} {t('unitCount')} · {chapters.length} {t('lessons')}</p><span>{t('selectBook')} ↓</span></div>
     </button> })}</div>
-    <section className={css.libraryConcepts} aria-label={t('bookConcepts')}><div><h3>{t('bookConcepts')}</h3><p className={css.note}>{t('conceptEntryHelp')}</p></div><div className={css.topicStrip}>{reviewed(book)?.concepts.map(item => <Button key={item.id} variant="outline" onClick={() => chooseConcept(props, item, 'map')}>{item.name} ↗</Button>)}</div></section>
+    <Concepts className={props.embedded ? css.foldedConcepts : css.libraryConcepts} aria-label={t('bookConcepts')}>{props.embedded ? <summary>{t('bookConcepts')} · {reviewed(book)?.concepts.length ?? 0}</summary> : <div><h3>{t('bookConcepts')}</h3><p className={css.note}>{t('conceptEntryHelp')}</p></div>}<div className={css.topicStrip}>{reviewed(book)?.concepts.map(item => <Button key={item.id} variant="outline" onClick={() => chooseConcept(props, item, 'map')}>{item.name} ↗</Button>)}</div></Concepts>
     <div className={css.libraryToolbar}><h2>{book.book.title}</h2><span className={css.note}>{t('catalog')}</span></div>
     <div className={css.unitShelves}>{[...new Set(own.map(item => item.unit))].map((unit, index) => <section className={css.unitShelf} key={unit}><header><span className={css.unitNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{unit}</h3></header><div>{own.filter(item => item.unit === unit).map(item => <button key={item.id} className={css.lessonRow} onClick={() => chooseLesson(props, item, 'reading')}><span>{item.title}</span><span className={css.note}>{conceptsFor(book, item.id).map(item => item.name).join(' · ')}</span><span aria-hidden="true">→</span></button>)}</div></section>)}</div>
     {reviewed(book)?.lessons.some(item => item.supplemental) && <details className={css.supplements}><summary>{t('supplements')}</summary>{reviewed(book)?.lessons.filter(item => item.supplemental).map(item => <button key={item.id} className={css.relation} onClick={() => chooseLesson(props, item, 'reading')}>{item.title} →</button>)}</details>}
@@ -195,19 +196,19 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
     ]
   }) : []
   return <div ref={top}>
-    <header className={css.header}><div className={css.heading}><h1>{t('title')}</h1><p>{t('subtitle')}</p></div><label className={css.search}>{t('search')}<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label></header>
+    <header className={css.header}>{!props.embedded && <div className={css.heading}><h1>{t('title')}</h1><p>{t('subtitle')}</p></div>}<label className={css.search}>{t('search')}<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label></header>
     {text && <section className={css.searchResults} aria-label={t('searchResults')}><Button variant="outline" size="sm" onClick={() => setQuery('')}>{t('clear')}</Button>{results.length ? results.map(result => <button key={result.id} className={css.relation} onClick={() => { result.open(); setQuery('') }}>{result.label} →</button>) : <p>{t('searchEmpty')}</p>}</section>}
-    <div className={css.combinedNav}><SegmentedControl id="knowledge-library" label={t('libraryView')} value={selection.view} options={Object.entries(viewLabels).map(([value, label]) => ({ value: value as View, label: t(label) }))} onChange={view => select({ ...selection, view })} /></div>
+    {(!props.embedded || selection.view !== 'library') && <div className={css.combinedNav}><SegmentedControl id="knowledge-library" label={t('libraryView')} value={selection.view} options={Object.entries(viewLabels).map(([value, label]) => ({ value: value as View, label: t(label) }))} onChange={view => select({ ...selection, view })} /></div>}
     {book.indexState !== 'current' && <p className={css.notice} role="status">{t(book.indexState)}</p>}
     {selection.view !== 'library' && <nav className={css.breadcrumb} aria-label={t('currentLocation')}><button onClick={() => select({ ...selection, view: 'library' })}>{t('books')}</button><span>/</span><span>{book.book.title}</span><span>/</span><span>{lesson?.unit}</span><span>/</span><strong>{lesson?.title}</strong></nav>}
-    <div role="tabpanel" id={`knowledge-library-${selection.view}-panel`} aria-labelledby={`knowledge-library-${selection.view}`}>
+    <div role={props.embedded && selection.view === 'library' ? undefined : 'tabpanel'} id={`knowledge-library-${selection.view}-panel`} aria-labelledby={props.embedded && selection.view === 'library' ? undefined : `knowledge-library-${selection.view}`}>
       {selection.view === 'library' ? <Shelf {...context} /> : <div className={css.workbench}><Outline {...context} />{selection.view === 'reading' ? <Reader {...context} /> : <ConceptMap {...context} />}<Inspector {...context} /></div>}
     </div>
   </div>
 }
 
-type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson'>
-export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson }: Props) {
+type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded'>
+export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded }: Props) {
   const sessions = useSessions(state => state.ids.map(id => state.byId[id]!).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && (!item.projectionValues?.agentPreset || item.projectionValues.agentPreset === 'student')), (a, b) => a.length === b.length && a.every((item, index) => item === b[index]))
   const [workspace, setWorkspace] = useState('')
   const [refresh, setRefresh] = useState(0)
@@ -221,7 +222,7 @@ export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, star
     <div className={css.workspace}><label>{t('workspace')}<select value={session?.cwd ?? ''} onChange={event => { setWorkspace(event.target.value); setToolsOpen(false) }}>{workspaces.map(item => <option key={item.id} value={item.cwd}>{item.cwd}</option>)}</select></label><Button variant="outline" size="sm" onClick={retry}>{t('refresh')}</Button></div>
     {!session ? <p>{t('noWorkspace')}</p> : <>
       {catalog.status === 'failed' && <Failure t={t} retry={retry} message={catalog.failure?.message} />}
-      {!books ? catalog.status !== 'failed' && <Loading t={t} /> : books.length ? <KnowledgeContent key={session.cwd} books={books} useResource={useResource<'student-knowledge'>} {...{ sessionId: session.id, t, refresh, retry }} startLesson={session.projectionValues?.agentPreset === 'student' ? startLesson : undefined} /> : <p className={css.notice}>{t('empty')}</p>}
+      {!books ? catalog.status !== 'failed' && <Loading t={t} /> : books.length ? <KnowledgeContent key={session.cwd} {...(embedded ? { embedded } : {})} books={books} useResource={useResource<'student-knowledge'>} {...{ sessionId: session.id, t, refresh, retry }} startLesson={session.projectionValues?.agentPreset === 'student' ? startLesson : undefined} /> : <p className={css.notice}>{t('empty')}</p>}
       <details className={css.tools} open={toolsOpen} onToggle={event => setToolsOpen(event.currentTarget.open)}><summary>{t('manage')} · {t('progress')}</summary><div><p className={css.note}>{t('managementHelp')}</p>{toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })}</div></details>
     </>}
   </main>

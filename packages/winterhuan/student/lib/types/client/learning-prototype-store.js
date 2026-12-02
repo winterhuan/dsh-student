@@ -43,24 +43,28 @@ function start(state, task, id, date) {
 export function createLearningPrototypeStore(t) {
     return defineStore({
         // shortcut: synthetic evidence and generated content; replace with validated resources after the design is chosen.
-        init: () => ({
-            region: '', libraryScope: 'current',
-            textbooks: ['chinese', 'math', 'english'].map(subject => ({ id: subject, subject, title: t('prototypeSampleTextbook').replace('{subject}', t(subject)), publisher: t('prototypeSamplePublisher'), edition: t('prototypeSampleEdition'), grade: t('prototypeSampleGrade'), volume: t('prototypeSampleVolume') })),
-            activeTextbooks: { chinese: 'chinese', math: 'math', english: 'english' },
-            knowledge: [
-                { id: 'math-base', textbookId: 'math', subject: 'math', title: t('prototypeTenTitle'), source: t('prototypeMathSource'), notes: t('prototypeTenNotes'), prompt: t('prototypeTenPrompt'), evidence: t('prototypeTenEvidence'), level: 'mastered', reviewed: true },
-                { id: 'math', textbookId: 'math', subject: 'math', title: t('prototypeMathTopic'), source: t('prototypeMathSource'), notes: t('prototypeMathExplanation'), prompt: t('prototypeMathPrompt'), evidence: t('prototypeMathEvidence'), level: 'weak', prerequisite: 'math-base', reviewed: true },
-                { id: 'chinese', textbookId: 'chinese', subject: 'chinese', title: t('prototypeChineseTopic'), source: t('prototypeChineseSource'), notes: t('prototypeChineseExplanation'), prompt: t('prototypeChinesePrompt'), evidence: t('prototypeChineseEvidence'), level: 'weak', reviewed: true },
-                { id: 'english', textbookId: 'english', subject: 'english', title: t('prototypeEnglishTopic'), source: t('prototypeEnglishSource'), notes: t('prototypeEnglishExplanation'), prompt: t('prototypeEnglishPrompt'), evidence: t('prototypeEnglishEvidence'), level: 'new', reviewed: true },
-            ],
-            mothers: [
-                { id: 'make-ten', nodeId: 'math', title: t('prototypeMathMother'), prompt: t('prototypeMathPrompt'), method: t('prototypeMathExplanation'), constraints: t('prototypeMathConstraints'), criteria: t('prototypeMathCriteria'), source: t('prototypeMathSource'), reviewed: true },
-                { id: 'characters', nodeId: 'chinese', title: t('prototypeChineseMother'), prompt: t('prototypeChinesePrompt'), method: t('prototypeChineseExplanation'), constraints: t('prototypeChineseConstraints'), criteria: t('prototypeChineseCriteria'), source: t('prototypeChineseSource'), reviewed: true },
-            ],
-            mistakes: [{ id: 'addition-error', motherId: 'make-ten', prompt: t('prototypeMistakePrompt'), answer: '14', feedback: t('prototypeMistakeFeedback'), date: t('prototypeSampleDate') }],
-            tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'textbooks', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
-        }),
+        init: () => {
+            const param = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('variant');
+            const variant = param === 'B' || param === 'C' ? param : 'A';
+            return { variant,
+                region: '', libraryScope: 'current',
+                textbooks: ['chinese', 'math', 'english'].map(subject => ({ id: subject, subject, title: t('prototypeSampleTextbook').replace('{subject}', t(subject)), publisher: t('prototypeSamplePublisher'), edition: t('prototypeSampleEdition'), grade: t('prototypeSampleGrade'), volume: t('prototypeSampleVolume') })),
+                activeTextbooks: { chinese: 'chinese', math: 'math', english: 'english' },
+                knowledge: [
+                    { id: 'math-base', textbookId: 'math', subject: 'math', title: t('prototypeTenTitle'), source: t('prototypeMathSource'), notes: t('prototypeTenNotes'), prompt: t('prototypeTenPrompt'), evidence: t('prototypeTenEvidence'), level: 'mastered', reviewed: true },
+                    { id: 'math', textbookId: 'math', subject: 'math', title: t('prototypeMathTopic'), source: t('prototypeMathSource'), notes: t('prototypeMathExplanation'), prompt: t('prototypeMathPrompt'), evidence: t('prototypeMathEvidence'), level: 'weak', prerequisite: 'math-base', reviewed: true },
+                    { id: 'chinese', textbookId: 'chinese', subject: 'chinese', title: t('prototypeChineseTopic'), source: t('prototypeChineseSource'), notes: t('prototypeChineseExplanation'), prompt: t('prototypeChinesePrompt'), evidence: t('prototypeChineseEvidence'), level: 'weak', reviewed: true },
+                    { id: 'english', textbookId: 'english', subject: 'english', title: t('prototypeEnglishTopic'), source: t('prototypeEnglishSource'), notes: t('prototypeEnglishExplanation'), prompt: t('prototypeEnglishPrompt'), evidence: t('prototypeEnglishEvidence'), level: 'new', reviewed: true },
+                ],
+                mothers: [
+                    { id: 'make-ten', nodeId: 'math', title: t('prototypeMathMother'), prompt: t('prototypeMathPrompt'), method: t('prototypeMathExplanation'), constraints: t('prototypeMathConstraints'), criteria: t('prototypeMathCriteria'), source: t('prototypeMathSource'), reviewed: true },
+                    { id: 'characters', nodeId: 'chinese', title: t('prototypeChineseMother'), prompt: t('prototypeChinesePrompt'), method: t('prototypeChineseExplanation'), constraints: t('prototypeChineseConstraints'), criteria: t('prototypeChineseCriteria'), source: t('prototypeChineseSource'), reviewed: true },
+                ],
+                mistakes: [{ id: 'addition-error', motherId: 'make-ten', prompt: t('prototypeMistakePrompt'), answer: '14', feedback: t('prototypeMistakeFeedback'), date: t('prototypeSampleDate') }],
+                tasks: [], artifacts: [], currentId: '', desk: 'learn', library: variant === 'A' ? 'textbooks' : variant === 'B' ? 'knowledge' : 'home', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson', };
+        },
         actions: {
+            changeVariant: (state, variant) => { state.variant = variant; state.library = variant === 'A' ? 'textbooks' : variant === 'B' ? 'knowledge' : 'home'; },
             setRegion: (state, region) => { state.region = region; },
             chooseTextbook: (state, subject, id) => { state.activeTextbooks[subject] = id; state.preparing = null; },
             addTextbook: (state, book) => { state.textbooks.push(book); state.activeTextbooks[book.subject] = book.id; state.preparing = null; },

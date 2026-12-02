@@ -1,16 +1,20 @@
-/** Three learning-entry layouts plus the existing top-level knowledge-library prototype. */
+/** Three library hierarchies and learning workbenches, compared on existing DSH routes via ?variant=. */
 import { useEffect, useState } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsStore, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type { Translate } from './locales.ts'
-import { learningContent, recommendation, type createLearningPrototypeStore, type PrototypeState, type Selection, type Mother, type Method, type Artifact, type PrototypeTextbook } from './learning-prototype-store.ts'
+import { learningContent, recommendation, type createLearningPrototypeStore, type PrototypeState, type Selection, type Mother, type Method, type Artifact, type PrototypeTextbook, type PrototypeVariant } from './learning-prototype-store.ts'
 import css from './sidebar-prototype.module.css'
 
 type Props = PropsStore<ReturnType<typeof createLearningPrototypeStore>> & { t: Translate; openKnowledge: () => void; openWorkbench: () => void }
 type ViewProps = Omit<Props, 'useStore'> & { state: PrototypeState }
-type Variant = 'A' | 'B' | 'C'
+type Variant = PrototypeVariant
 const variants: Variant[] = ['A', 'B', 'C']
 const names = { A: 'prototypeA', B: 'prototypeB', C: 'prototypeC' } as const
+const libraryNames = { A: 'prototypeLibraryA', B: 'prototypeLibraryB', C: 'prototypeLibraryC' } as const
+const libraryHelp = { A: 'prototypeLibraryAHelp', B: 'prototypeLibraryBHelp', C: 'prototypeLibraryCHelp' } as const
+const sections = ['textbooks', 'knowledge', 'mother', 'mistake', 'artifacts'] as const
+const sectionHelp = { textbooks: 'prototypeBooksHelp', knowledge: 'prototypeConceptsHelp', mother: 'prototypeMothersHelp', mistake: 'prototypeMistakesHelp', artifacts: 'prototypeRecordsHelp' } as const
 const subjects = ['chinese', 'math', 'english'] as const
 const methods = { lesson: 'prototypeLessonMethod', questions: 'prototypeQuestionMethod' } as const
 const stages = { ready: 'prototypeReady', learning: 'learningNow', paused: 'prototypePaused', finished: 'prototypeFinished', skipped: 'prototypeSkipped' } as const
@@ -21,16 +25,13 @@ const date = () => new Date().toLocaleString()
 function browse(props: ViewProps, library: PrototypeState['library'], selection?: Selection) { props.actions.browse(library, selection); props.openKnowledge() }
 function prepare(props: ViewProps, selection: Selection) { props.actions.prepare(selection); props.openWorkbench() }
 
-/** Render the session learning entry; plan and library data live in the shared, nonpersistent demo store. */
-export function SidebarPrototype(props: Props & { visible: boolean }) {
-  const state = props.useStore(value => value)
-  const [variant, setVariant] = useState<Variant>(() => { const v = new URLSearchParams(location.search).get('variant'); return v === 'B' || v === 'C' ? v : 'A' })
+function PrototypeSwitcher({ state, actions, t, library = false }: ViewProps & { library?: boolean }) {
+  const variant = state.variant
   function cycle(direction: number) {
     const next = variants[(variants.indexOf(variant) + direction + 3) % 3]!, url = new URL(location.href)
-    url.searchParams.set('variant', next); history.replaceState(history.state, '', url); setVariant(next)
+    url.searchParams.set('variant', next); history.replaceState(history.state, '', url); actions.changeVariant(next)
   }
   useEffect(() => {
-    if (!props.visible) return
     const keydown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="slider"], [role="menu"]')) return
@@ -38,28 +39,33 @@ export function SidebarPrototype(props: Props & { visible: boolean }) {
       event.preventDefault(); cycle(event.key === 'ArrowLeft' ? -1 : 1)
     }
     window.addEventListener('keydown', keydown); return () => window.removeEventListener('keydown', keydown)
-  }, [variant, props.visible])
+  }, [variant])
+  return <aside className={css.switcher} aria-label={t('prototypeSwitch')}><Button size="sm" onClick={() => cycle(-1)} aria-label={t('prototypePrevious')}>←</Button><div><strong>{variant} · {t((library ? libraryNames : names)[variant])}</strong><small>{t('prototypeOnly')} · {t('prototypePlanEntry')} {state.tasks.filter(task => task.planned).length} · {t('prototypeArtifacts')} {state.artifacts.length}</small></div><Button size="sm" onClick={() => cycle(1)} aria-label={t('prototypeNext')}>→</Button></aside>
+}
+
+/** Render the session learning entry using the shared, nonpersistent demo store. */
+export function SidebarPrototype(props: Props & { visible: boolean }) {
+  const state = props.useStore(value => value), variant = state.variant
   const shared = { ...props, state }, { t, actions } = props
   const tasks = state.tasks.filter(task => task.planned)
   const unmapped = subjects.filter(subject => !state.knowledge.some(node => node.textbookId === state.activeTextbooks[subject]))
   return <>
     <main className={css.prototype} data-prototype-variant={variant} aria-label={t('prototypeTitle')}>
       <div className={css.deskLayout}>
-        <header className={css.identity}><h2>{t('prototypeLearner')}</h2><span className={css.muted}>{t('prototypeSampleProfile')}</span></header>
-        <Button className={css.textbookEntry} variant="outline" onClick={() => browse(shared, 'textbooks')}>{t('prototypeMyTextbooks')} · {state.region || t('prototypeRegionUnset')}</Button>
+        <header className={css.identity}><h2>{t('prototypeLearner')}</h2><Button size="sm" variant="outline" aria-current={state.desk === 'settings' ? 'page' : undefined} onClick={() => actions.navigate('settings')}>{t('prototypeLearningSettings')}</Button></header>
         <nav className={css.navigation} aria-label={t('prototypeNavigation')}>
           <Button aria-current={state.desk === 'learn' ? 'page' : undefined} onClick={() => actions.navigate('learn')}>{t('prototypeLearn')}</Button>
           <Button aria-current={state.desk === 'plan' ? 'page' : undefined} onClick={() => actions.navigate('plan')}>{t('prototypePlanEntry')} · {tasks.length}</Button>
         </nav>
-        {!!unmapped.length && <p role="status">{t('prototypeUnmappedSubjects').replace('{subjects}', unmapped.map(subject => t(subject)).join(' / '))}</p>}
-        {state.desk === 'plan' ? <LearningPlan {...shared} /> : state.preparing ? <Preparation {...shared} /> : <>
+        {!!unmapped.length && state.desk !== 'settings' && <p role="status">{t('prototypeUnmappedSubjects').replace('{subjects}', unmapped.map(subject => t(subject)).join(' / '))}</p>}
+        {state.desk === 'settings' ? <TextbookSetup {...shared} /> : state.desk === 'plan' ? <LearningPlan {...shared} /> : state.preparing ? <Preparation {...shared} /> : <>
           {state.currentId && <CurrentTask {...shared} />}
           {state.tasks.some(task => task.id === state.currentId && ['learning', 'paused'].includes(task.stage)) ? <><Choices {...shared} /><PlanSummary {...shared} /></> : variant === 'A' ? <VariantA {...shared} /> : variant === 'B' ? <VariantB {...shared} /> : <VariantC {...shared} />}
         </>}
         <p className={css.footnote}>{t('prototypeDemoNotice')}</p>
       </div>
     </main>
-    {props.visible && <aside className={css.switcher} aria-label={t('prototypeSwitch')}><Button size="sm" onClick={() => cycle(-1)} aria-label={t('prototypePrevious')}>←</Button><div><strong>{variant} · {t(names[variant])}</strong><small>{t(state.desk === 'plan' ? 'prototypePlanEntry' : 'prototypeLearn')} · {tasks.length} · {t('prototypeOnly')}</small></div><Button size="sm" onClick={() => cycle(1)} aria-label={t('prototypeNext')}>→</Button></aside>}
+    {props.visible && <PrototypeSwitcher {...shared} />}
   </>
 }
 
@@ -157,25 +163,51 @@ function TextbookSetup({ state, actions, t }: ViewProps) {
   </section>
 }
 
-/** Extend the existing top-level knowledge entry with linked mothers, mistakes and generated content. */
+function LibraryOverview(props: ViewProps) {
+  const { state, actions, t } = props
+  const groups = [
+    ['prototypeReferenceMaterials', ['textbooks', 'knowledge']],
+    ['prototypePracticeMaterials', ['mother', 'mistake']],
+    ['prototypeLearningOutputs', ['artifacts']],
+  ] as const
+  return <div className={css.overview}>
+    {groups.map(([title, tabs]) => <section key={title} className={css.overviewGroup}><h2>{t(title)}</h2><div className={css.overviewCards}>{tabs.map(tab => <Button key={tab} className={css.overviewCard} aria-label={t(kinds[tab])} onClick={() => actions.browse(tab)}><strong>{t(kinds[tab])} →</strong><span>{t(sectionHelp[tab])}</span></Button>)}</div></section>)}
+    <section className={css.detailSection}><h3>{t('prototypeRecentRecords')}</h3>{state.artifacts.length ? state.artifacts.slice(0, 3).map(item => <Button key={item.id} onClick={() => actions.inspectArtifact(item.id)}>{item.title} · {t(methods[item.method])}</Button>) : <p className={css.muted}>{t('prototypeNoArtifacts')}</p>}</section>
+  </div>
+}
+
+/** Compare textbook shelves, a concept explorer and a grouped resource overview on the existing library route. */
 export function KnowledgePrototype(props: Props & PropsRenderSlots<'student.knowledge.textbooks'>) {
   const state = props.useStore(value => value), shared = { ...props, state }, { t, actions } = props
   const [query, setQuery] = useState('')
+  useEffect(() => { setQuery('') }, [state.variant, state.library])
   const matches = (title: string, subject: string) => (state.subject === 'all' || state.subject === subject) && title.toLocaleLowerCase().includes(query.toLocaleLowerCase())
   const selections: Selection[] = state.library === 'knowledge' ? state.knowledge.map(item => ({ kind: 'knowledge', id: item.id })) : state.library === 'mother' ? state.mothers.map(item => ({ kind: 'mother', id: item.id })) : state.mistakes.map(item => ({ kind: 'mistake', id: item.id }))
   const items = selections.filter(selection => { const item = learningContent(state, selection); return matches(item.title, item.subject) && (state.libraryScope === 'all' || item.textbookId === state.activeTextbooks[item.subject]) })
   const selected = items.find(item => item.id === state.selected.id && item.kind === state.selected.kind) ?? items[0]
-  return <main className={`${css.prototype} ${css.libraryRoot}`} aria-label={t('prototypeLibraryTitle')}>
-    <header className={css.identity}><div>{state.library !== 'textbooks' && <h1>{t('prototypeLibraryTitle')}</h1>}<p className={css.muted}>{t('prototypeLibraryHelp')}</p></div><Button variant="outline" onClick={props.openWorkbench}>{t('prototypeBackLearning')}</Button></header>
-    <nav className={css.libraryTabs} aria-label={t('prototypeLibraryNavigation')}>{(['textbooks', 'knowledge', 'mother', 'mistake', 'artifacts'] as const).map(tab => <Button key={tab} aria-current={state.library === tab ? 'page' : undefined} onClick={() => { actions.browse(tab); setQuery('') }}>{t(kinds[tab])}</Button>)}</nav>
-    {state.library === 'textbooks' && <TextbookSetup {...shared} />}
-    <div className={css.textbooks} hidden={state.library !== 'textbooks'}>{props.renderSlot('student.knowledge.textbooks', {})}</div>
-    {state.library !== 'textbooks' && <>
-    <div className={css.libraryTools}>{state.library !== 'artifacts' && <label>{t('prototypeTextbookScope')}<select value={state.libraryScope} onChange={event => actions.filterTextbooks(event.target.value === 'all' ? 'all' : 'current')}><option value="current">{t('prototypeCurrentTextbooks')}</option><option value="all">{t('prototypeAllTextbooks')}</option></select></label>}<nav className={css.subjectFilters} aria-label={t('subject')}>{(['all', ...subjects] as const).map(subject => <Button key={subject} size="sm" aria-pressed={state.subject === subject} onClick={() => actions.filter(subject)}>{t(subject === 'all' ? 'prototypeAllSubjects' : subject)}</Button>)}</nav><label>{t('prototypeSearch')}<Input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label></div>
-    {state.library === 'artifacts' ? <Artifacts {...shared} query={query} /> : <div className={css.libraryBody}><nav className={css.catalog} aria-label={t(kinds[state.library])}>{items.map(selection => { const content = learningContent(state, selection), node = state.knowledge.find(item => item.id === content.nodeId)!; return <Button key={selection.id} aria-label={`${t(content.subject)} · ${content.title}`} aria-pressed={selected?.id === selection.id} onClick={() => actions.browse(selection.kind, selection)}><span>{t(content.subject)} · {content.title}</span><small>{selection.kind === 'knowledge' ? t(levels[node.level]) : selection.kind === 'mistake' ? t('prototypeDue') : t(content.reviewed ? 'prototypeReviewed' : 'prototypePendingReview')}</small></Button> })}{!items.length && <p className={css.empty}>{t('prototypeNoLibraryItems')}</p>}</nav><div className={css.content}>{selected ? <KnowledgeDetail key={`${selected.kind}:${selected.id}`} {...shared} selection={selected} /> : <Button onClick={() => { actions.browse('knowledge'); setQuery('') }}>{t('prototypeChooseKnowledge')}</Button>}</div></div>}
-    <p className={css.footnote}>{t('prototypeDemoNotice')}</p>
-    </>}
+  const orderedSections = state.variant === 'B' ? ['knowledge', 'mother', 'mistake', 'textbooks', 'artifacts'] as const : sections
+  return <>
+  <main className={`${css.prototype} ${css.libraryRoot}`} data-library-variant={state.variant} aria-label={t('prototypeLibraryTitle')}>
+    <header className={css.identity}><div><h1>{t('prototypeLibraryTitle')}</h1><p className={css.muted}>{t(libraryHelp[state.variant])}</p></div><div className={css.rowActions}><Button onClick={() => { actions.navigate('settings'); props.openWorkbench() }}>{t('prototypeLearningSettings')}</Button><Button variant="outline" onClick={props.openWorkbench}>{t('prototypeBackLearning')}</Button></div></header>
+    <div className={css.libraryFrame}>
+      {state.variant !== 'C' && <nav className={css.libraryNav} aria-label={t('prototypeLibraryNavigation')}>{orderedSections.map(tab => <Button key={tab} aria-current={state.library === tab ? 'page' : undefined} onClick={() => actions.browse(tab)}>{t(kinds[tab])}</Button>)}</nav>}
+      <div className={css.libraryContent}>
+        {state.variant === 'C' && state.library !== 'home' && <nav className={css.libraryCrumb} aria-label={t('prototypeLibraryNavigation')}><Button onClick={() => actions.browse('home')}>← {t('prototypeLibraryOverview')}</Button><span>/</span><h2>{t(kinds[state.library])}</h2></nav>}
+        <div className={css.textbooks} hidden={state.library !== 'textbooks'}>{props.renderSlot('student.knowledge.textbooks', {})}</div>
+        {state.library === 'home' && <LibraryOverview {...shared} />}
+        {state.library !== 'textbooks' && state.library !== 'home' && <>
+          <div className={css.libraryTools}>{state.library !== 'artifacts' && <label>{t('prototypeTextbookScope')}<select value={state.libraryScope} onChange={event => actions.filterTextbooks(event.target.value === 'all' ? 'all' : 'current')}><option value="current">{t('prototypeCurrentTextbooks')}</option><option value="all">{t('prototypeAllTextbooks')}</option></select></label>}<label>{t('prototypeSearch')}<Input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label><nav className={css.subjectFilters} aria-label={t('subject')}>{(['all', ...subjects] as const).map(subject => <Button key={subject} size="sm" aria-pressed={state.subject === subject} onClick={() => actions.filter(subject)}>{t(subject === 'all' ? 'prototypeAllSubjects' : subject)}</Button>)}</nav></div>
+          {state.library === 'artifacts' ? <Artifacts {...shared} query={query} /> : <div className={css.libraryBody}><nav className={css.catalog} aria-label={t(kinds[state.library])}>
+            {subjects.map(subject => { const group = items.filter(selection => learningContent(state, selection).subject === subject); return !!group.length && <section className={css.catalogGroup} key={subject}>{state.variant === 'B' && <h2>{t(subject)}</h2>}{group.map(selection => { const content = learningContent(state, selection), node = state.knowledge.find(item => item.id === content.nodeId)!; return <Button key={selection.id} aria-label={`${t(content.subject)} · ${content.title}`} aria-pressed={selected?.id === selection.id && selected.kind === selection.kind} onClick={() => actions.browse(selection.kind, selection)}><span>{state.variant !== 'B' && `${t(content.subject)} · `}{content.title}</span><small>{selection.kind === 'knowledge' ? t(levels[node.level]) : selection.kind === 'mistake' ? t('prototypeDue') : t(content.reviewed ? 'prototypeReviewed' : 'prototypePendingReview')}</small></Button> })}</section> })}
+            {!items.length && <p className={css.empty}>{t('prototypeNoLibraryItems')}</p>}
+          </nav><div className={css.content}>{selected ? <KnowledgeDetail key={`${selected.kind}:${selected.id}`} {...shared} selection={selected} /> : <Button onClick={() => { actions.browse('knowledge'); setQuery('') }}>{t('prototypeChooseKnowledge')}</Button>}</div></div>}
+          <p className={css.footnote}>{t('prototypeDemoNotice')}</p>
+        </>}
+      </div>
+    </div>
   </main>
+  <PrototypeSwitcher {...shared} library />
+  </>
 }
 function KnowledgeDetail(props: ViewProps & { selection: Selection }) {
   const { state, selection, actions, t } = props, content = learningContent(state, selection), node = state.knowledge.find(item => item.id === content.nodeId)!

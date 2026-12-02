@@ -12,7 +12,7 @@ import { KnowledgePrototype } from '../src/client/sidebar-prototype.tsx'
 import { createLearningPrototypeStore } from '../src/client/learning-prototype-store.ts'
 import { en as deskEn } from '../src/client/locales.ts'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/') })
 const books: KnowledgeBook[] = ['Chinese', 'Math'].map((title, n) => ({
   book: { format: 1, id: `book${n}`, title, subject: n ? 'math' : 'chinese', expectedPages: 3, revision: 1 },
   pages: [1, 2, 3].map(position => ({ id: `page${position}`, printedPage: String(position), position, revision: 1, status: 'confirmed', hasContent: true })),
@@ -62,16 +62,22 @@ it('keeps the textbook shelf and current reading when switching prototype librar
   const instance = createLearningPrototypeStore(t).create()
   function Library() {
     const useStore = <T,>(selector: (state: ReturnType<typeof instance.getSnapshot>) => T) => selector(useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot))
-    return <KnowledgePrototype {...{ t, useStore }} actions={instance.actions} openKnowledge={() => {}} openWorkbench={() => {}} renderSlot={() => <KnowledgeContent {...props} />} />
+    return <KnowledgePrototype {...{ t, useStore }} actions={instance.actions} openKnowledge={() => {}} openWorkbench={() => {}} renderSlot={() => <KnowledgeContent {...props} embedded />} />
   }
   render(<Library />)
   expect(screen.getByRole('button', { name: deskEn.prototypeTextbooks }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('heading', { name: en.title })).toBeNull()
+  expect(screen.queryByRole('tab', { name: en.books })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
   expect(screen.getByText('Text from book0 page2')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: en.original }))
   fireEvent.change(screen.getByRole('combobox', { name: en.sourcePages }), { target: { value: 'page2' } })
+  fireEvent.click(screen.getByRole('button', { name: deskEn.prototypeNext }))
+  expect(screen.getByRole('main', { name: deskEn.prototypeLibraryTitle }).getAttribute('data-library-variant')).toBe('B')
+  fireEvent.click(screen.getByRole('button', { name: deskEn.prototypeNext }))
   fireEvent.click(screen.getByRole('button', { name: deskEn.prototypeArtifacts }))
   expect(screen.queryByRole('tab', { name: en.original })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: `← ${deskEn.prototypeLibraryOverview}` }))
   fireEvent.click(screen.getByRole('button', { name: deskEn.prototypeTextbooks }))
   expect(screen.getByRole('tab', { name: en.original }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.sourcePages }).value).toBe('page2')

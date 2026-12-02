@@ -117,3 +117,7 @@
 .graphBranches { min-width: 0; }
 .graphBranches button { min-width: 0; }
 .markdown { overflow-x: auto; }
+
+.foldedConcepts { padding: 12px 0; margin-bottom: 24px; border-block: 1px solid var(--dsw-alias-border-l2); }
+.foldedConcepts summary { cursor: pointer; }
+.foldedConcepts .topicStrip { margin: 16px 0 0; }

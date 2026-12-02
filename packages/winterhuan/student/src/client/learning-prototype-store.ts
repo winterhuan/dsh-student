@@ -13,10 +13,12 @@ export interface Mistake { id: string; motherId: string; prompt: string; answer:
 export interface LearningContent { textbookId: string; textbook: string; nodeId: string; motherId?: string; title: string; subject: CurriculumSubject; prompt: string; explanation: string; source: string; reviewed: boolean }
 export interface PlanTask { id: string; textbookId: string; textbook: string; selection: Selection; title: string; subject: CurriculumSubject; method: Method; planned: boolean; stage: 'ready' | 'learning' | 'paused' | 'finished' | 'skipped'; artifacts: Partial<Record<Method, string>> }
 export interface Artifact extends LearningContent { id: string; method: Method; date: string; step: number; answer: string; submitted: boolean }
+export type PrototypeVariant = 'A' | 'B' | 'C'
 export interface PrototypeState {
+  variant: PrototypeVariant
   region: string; textbooks: PrototypeTextbook[]; activeTextbooks: Record<CurriculumSubject, string>; libraryScope: 'current' | 'all'
   knowledge: Knowledge[]; mothers: Mother[]; mistakes: Mistake[]; tasks: PlanTask[]; artifacts: Artifact[]; currentId: string
-  desk: 'learn' | 'plan'; library: 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts'; subject: 'all' | CurriculumSubject
+  desk: 'learn' | 'plan' | 'settings'; library: 'home' | 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts'; subject: 'all' | CurriculumSubject
   selected: Selection; artifactId: string; preparing: Selection | null; method: Method
 }
 
@@ -61,7 +63,10 @@ function start(state: PrototypeState, task: PlanTask, id: string, date: string) 
 export function createLearningPrototypeStore(t: Translate) {
   return defineStore({
     // shortcut: synthetic evidence and generated content; replace with validated resources after the design is chosen.
-    init: (): PrototypeState => ({
+    init: (): PrototypeState => {
+      const param = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('variant')
+      const variant = param === 'B' || param === 'C' ? param : 'A'
+      return { variant,
       region: '', libraryScope: 'current',
       textbooks: (['chinese', 'math', 'english'] as const).map(subject => ({ id: subject, subject, title: t('prototypeSampleTextbook').replace('{subject}', t(subject)), publisher: t('prototypeSamplePublisher'), edition: t('prototypeSampleEdition'), grade: t('prototypeSampleGrade'), volume: t('prototypeSampleVolume') })),
       activeTextbooks: { chinese: 'chinese', math: 'math', english: 'english' },
@@ -76,9 +81,10 @@ export function createLearningPrototypeStore(t: Translate) {
         { id: 'characters', nodeId: 'chinese', title: t('prototypeChineseMother'), prompt: t('prototypeChinesePrompt'), method: t('prototypeChineseExplanation'), constraints: t('prototypeChineseConstraints'), criteria: t('prototypeChineseCriteria'), source: t('prototypeChineseSource'), reviewed: true },
       ],
       mistakes: [{ id: 'addition-error', motherId: 'make-ten', prompt: t('prototypeMistakePrompt'), answer: '14', feedback: t('prototypeMistakeFeedback'), date: t('prototypeSampleDate') }],
-      tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'textbooks', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
-    }),
+      tasks: [], artifacts: [], currentId: '', desk: 'learn', library: variant === 'A' ? 'textbooks' : variant === 'B' ? 'knowledge' : 'home', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
+    } },
     actions: {
+      changeVariant: (state, variant: PrototypeVariant) => { state.variant = variant; state.library = variant === 'A' ? 'textbooks' : variant === 'B' ? 'knowledge' : 'home' },
       setRegion: (state, region: string) => { state.region = region },
       chooseTextbook: (state, subject: CurriculumSubject, id: string) => { state.activeTextbooks[subject] = id; state.preparing = null },
       addTextbook: (state, book: PrototypeTextbook) => { state.textbooks.push(book); state.activeTextbooks[book.subject] = book.id; state.preparing = null },

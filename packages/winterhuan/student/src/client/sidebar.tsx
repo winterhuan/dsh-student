@@ -96,7 +96,7 @@ export async function apply(context: Context): Promise<void> {
       const { openLesson, readMini, textbookActions } = studentCallbacks(scope)
       scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgePrototype))
       scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, async pairPhone(id: StudentSessionId) {
-        return JSON.stringify(await textbookActions(id).pair())
+        return textbookActions(id).pair()
       } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, PrototypeShelf))
       scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, SidebarPrototype))
     } else {

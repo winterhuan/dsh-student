@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** One selection connects the shelf, whole-lesson reader and source-backed concept map. */
-import { useRef, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useRef, useState } from 'react';
 import { defineStore } from '@deepseek-ai/dsh-client-store';
 import { Button, MarkdownText, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives';
 import { knowledgeAddress } from "../resource.js";
@@ -156,13 +157,19 @@ export function createShelfPrototypeStore() {
     });
 }
 function ManageShelf({ books, shelf, t, retry }) {
-    const [pairing, setPairing] = useState('');
+    const [pairing, setPairing] = useState();
+    useEffect(() => {
+        if (!pairing)
+            return;
+        const timer = window.setTimeout(() => setPairing(undefined), Math.max(0, pairing.expiresAt - Date.now()));
+        return () => window.clearTimeout(timer);
+    }, [pairing]);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     async function pair() {
         setBusy(true);
         setError('');
-        setPairing('');
+        setPairing(undefined);
         try {
             setPairing(await shelf.pair());
         }
@@ -173,7 +180,7 @@ function ManageShelf({ books, shelf, t, retry }) {
             setBusy(false);
         }
     }
-    return _jsxs("div", { className: css.management, children: [_jsxs("section", { children: [_jsx("h2", { children: t('enabledBooks') }), _jsx("p", { className: css.note, children: t('enabledHint') }), books.map(({ book, pages }) => _jsxs("label", { children: [_jsx("input", { type: "checkbox", checked: !shelf.disabled.includes(book.id), onChange: () => shelf.toggle(book.id) }), book.title, _jsx("small", { children: t('bookPages').replace('{n}', String(pages.length)) })] }, book.id)), _jsx(Button, { size: "sm", variant: "outline", onClick: retry, children: t('refresh') })] }), _jsxs("section", { children: [_jsx("h2", { children: t('phonePair') }), _jsx("p", { className: css.note, children: t('phoneHint') }), _jsx(Button, { size: "sm", variant: "outline", disabled: busy, onClick: () => void pair(), children: t('phonePair') }), pairing && _jsxs("label", { children: [t('pairInfo'), _jsx("textarea", { rows: 4, readOnly: true, value: pairing, onFocus: event => event.target.select() })] }), error && _jsx("p", { role: "alert", children: error })] })] });
+    return _jsxs("div", { className: css.management, children: [_jsxs("section", { children: [_jsx("h2", { children: t('enabledBooks') }), _jsx("p", { className: css.note, children: t('enabledHint') }), books.map(({ book, pages }) => _jsxs("label", { children: [_jsx("input", { type: "checkbox", checked: !shelf.disabled.includes(book.id), onChange: () => shelf.toggle(book.id) }), book.title, _jsx("small", { children: t('bookPages').replace('{n}', String(pages.length)) })] }, book.id)), _jsx(Button, { size: "sm", variant: "outline", onClick: retry, children: t('refresh') })] }), _jsxs("section", { children: [_jsx("h2", { children: t('phonePair') }), _jsx("p", { className: css.note, children: t('phoneHint') }), _jsx(Button, { size: "sm", variant: "outline", disabled: busy, onClick: () => void pair(), children: t(pairing ? 'renewQr' : 'makeQr') }), pairing && _jsxs(_Fragment, { children: [_jsx(QRCodeSVG, { value: JSON.stringify(pairing), title: t('phonePair'), size: 240, marginSize: 4 }), _jsx("p", { className: css.note, children: t('qrExpiry') }), _jsxs("details", { children: [_jsx("summary", { children: t('manualPair') }), _jsxs("label", { children: [t('pairInfo'), _jsx("textarea", { rows: 4, readOnly: true, value: JSON.stringify(pairing), onFocus: event => event.target.select() })] })] })] }), error && _jsx("p", { role: "alert", children: error })] })] });
 }
 export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId, shelf }) {
     const sessions = useSessions(state => state.ids.map(id => state.byId[id]).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && (!item.projectionValues?.agentPreset || item.projectionValues.agentPreset === 'student')), (a, b) => a.length === b.length && a.every((item, index) => item === b[index]));

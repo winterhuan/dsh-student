@@ -58,52 +58,62 @@ export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }: 
 }
 
 function LibrarySections({ sessionId, t, useResource, renderSlot }: { sessionId: StudentSessionId; t: Translate; useResource: UseStudentResource } & PropsRenderSlots<'student.knowledge.textbooks'>) {
-  const [section, setSection] = useState<'shelf' | 'resources' | 'manage'>('shelf')
+  const [section, setSection] = useState<'shelf' | 'manage'>('shelf')
+  const [variant, setVariant] = useState(() => new URLSearchParams(window.location.search).get('variant') ?? 'A')
+  const compare = section === 'shelf' && variant === 'B'
+  function switchLayout() {
+    const url = new URL(window.location.href)
+    const next = variant === 'B' ? 'A' : 'B'
+    url.searchParams.set('variant', next)
+    window.history.replaceState(window.history.state, '', url)
+    setVariant(next)
+  }
   const view = useMenuStudy(sessionId, true, t, useResource)
   const profile = view.data?.study?.profile
   const grade = profile && (profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade)))
   return <>
     {profile && grade && <p className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</p>}
     <SegmentedControl id="knowledge-sections" className={css.libraryMenu} label={t('menuLibrary')} value={section} onChange={setSection}
-      options={[{ value: 'shelf', label: t('menuShelf') }, { value: 'resources', label: t('menuSchoolResources') }, { value: 'manage', label: t('menuManageBooks') }]} />
-    <div role="tabpanel" id={`knowledge-sections-${section === 'manage' ? 'manage' : 'shelf'}-panel`} aria-labelledby={`knowledge-sections-${section === 'manage' ? 'manage' : 'shelf'}`} hidden={section === 'resources'}>
+      options={[{ value: 'shelf', label: t('menuShelf') }, { value: 'manage', label: t('menuManageBooks') }]} />
+    <div className={compare ? css.compare : undefined} role="tabpanel" id={`knowledge-sections-${section}-panel`} aria-labelledby={`knowledge-sections-${section}`}>
       {renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: section === 'manage', workspaceSessionId: sessionId })}
+      {section === 'shelf' && <SchoolResources key={String(compare)} view={view} t={t} expanded={compare} />}
     </div>
-    <div role="tabpanel" id="knowledge-sections-resources-panel" aria-labelledby="knowledge-sections-resources" hidden={section !== 'resources'}>
-      <SchoolResources view={view} t={t} />
-    </div>
+    {section === 'shelf' && <div className={css.layoutSwitch}>
+      <Button size="sm" onClick={switchLayout}>{t(compare ? 'menuShowShelfFirst' : 'menuCompareSchool')}</Button>
+    </div>}
   </>
 }
 
-function SchoolResources({ view, t }: { view: ReturnType<typeof useMenuStudy>; t: Translate }) {
+function SchoolResources({ view, t, expanded }: { view: ReturnType<typeof useMenuStudy>; t: Translate; expanded: boolean }) {
   const { data, learnerId, termId } = view
   const [search, setSearch] = useState('')
   if (!view.contextReady || !data?.study || !learnerId || !termId) return catalogStatus(view, t)
   const { courses, materials } = data.study
   const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library')
   const term = search.trim().toLocaleLowerCase()
-  const groups = new Map<string, MenuEntry[]>()
-  for (const item of rows) {
-    const source = item.source || t('menuOtherResources')
-    if (![source, item.title, t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')].some(text => text.toLocaleLowerCase().includes(term))) continue
-    const group = groups.get(source)
-    if (group) group.push(item)
-    else groups.set(source, [item])
+  const matches = (item: MenuEntry) => [item.source, item.title, t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')].some(text => text.toLocaleLowerCase().includes(term))
+  const visible = rows.filter(matches)
+  const others = visible.filter(item => !item.schoolMaterialId)
+  function list(items: MenuEntry[]) {
+    return <ul>{items.map(item => <li key={item.key}><span>{item.title}</span><small>{t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')}</small></li>)}</ul>
   }
-  return <>
-    <section className={css.school}><h2>{t('menuSchoolBooks')}</h2>
-      {courses.length ? <ul>{courses.map(course => {
-        const book = materials.find(item => item.id === course.materialId)
-        return <li key={course.subject}><strong>{t(course.subject)}</strong> · {[book?.title, book?.edition, course.unit].filter(Boolean).join(' · ')}</li>
-      })}</ul> : <p>{t('menuSchoolEmpty')}</p>}
-    </section>
-    {data.interactiveLessons.error ? catalogStatus(view, t) : <section className={css.resources}>
-      <h3>{t('menuRelatedResources')} ({rows.length})</h3>
-      {rows.length > 0 && <label className={css.search}>{t('menuSearch')}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>}
-      {Array.from(groups, ([source, items]) => <section key={source}><h3>{source}</h3><ul>{items.map(item => <li key={item.key}>{item.title} · {t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')}</li>)}</ul></section>)}
-      {!groups.size && <p role="status">{t(rows.length ? 'menuNoResults' : 'menuEmpty')}</p>}
-    </section>}
-  </>
+  return <details className={css.school} open={expanded}>
+    <summary>{t('menuSchoolBooks')}{courses.length === 1 && courses[0]!.unit && <span>{t(courses[0]!.subject)} · {courses[0]!.unit}</span>}</summary>
+    {rows.length > 0 && <label className={css.search}><input type="search" aria-label={t('menuSearch')} placeholder={t('menuSearch')} value={search} onChange={event => setSearch(event.target.value)} /></label>}
+    {courses.map(course => {
+      const book = materials.find(item => item.id === course.materialId)
+      const items = visible.filter(item => item.schoolMaterialId && item.schoolMaterialId === course.materialId)
+      if (term && !items.length) return null
+      return <section key={course.subject}><h3>{book?.title || t(course.subject)}</h3>
+        <p>{[book?.edition, course.unit && t('menuCurrentUnit').replace('{unit}', course.unit)].filter(Boolean).join(' · ')}</p>
+        {items.length > 0 && list(items)}
+      </section>
+    })}
+    {!courses.length && !term && <p>{t('menuSchoolEmpty')}</p>}
+    {others.length > 0 && <section><h3>{t('menuOtherResources')}</h3>{list(others)}</section>}
+    {data.interactiveLessons.error ? catalogStatus(view, t) : term && !visible.length && <p role="status">{t('menuNoResults')}</p>}
+  </details>
 }
 
 /** Open a retained classroom or component without writing academic evidence. */

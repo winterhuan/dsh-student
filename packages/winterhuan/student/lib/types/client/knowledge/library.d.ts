@@ -1,7 +1,7 @@
 import type { PropsLocale, PropsRuntime, PropsRenderSlots, PropsStore } from '@deepseek-ai/dsh-client-ui-slots';
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client';
 import type { KnowledgeBook, KnowledgeLessonSelection } from '../../knowledge/schema.ts';
-import type { StudentSessionId } from '../../types.ts';
+import type { StudentSessionId, TextbookPairing } from '../../types.ts';
 import { type KnowledgeResource } from '../resource.ts';
 import { NS, type Translate } from './copy.ts';
 type UseKnowledge = (address: string) => ResourceSnapshot<KnowledgeResource>;
@@ -26,7 +26,7 @@ export declare function KnowledgeContent(props: ReadProps & {
 type ShelfOptions = {
     disabled: readonly string[];
     toggle: (id: string) => void;
-    pair: () => Promise<string>;
+    pair: () => Promise<TextbookPairing>;
 };
 /** Browser-lifetime book choices for the primary-menu prototype. */
 export declare function createShelfPrototypeStore(): import("@deepseek-ai/dsh-client-store").EngineStoreHandle<{
@@ -45,7 +45,7 @@ type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'s
 export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance, workspaceSessionId, shelf }: Props): import("react/jsx-runtime").JSX.Element;
 /** Render the prototype shelf inside the knowledge main panel for the selected workspace. */
 export declare function PrototypeShelf(props: Props & PropsStore<ReturnType<typeof createShelfPrototypeStore>> & {
-    pairPhone: (id: StudentSessionId) => Promise<string>;
+    pairPhone: (id: StudentSessionId) => Promise<TextbookPairing>;
 }): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=library.d.ts.map

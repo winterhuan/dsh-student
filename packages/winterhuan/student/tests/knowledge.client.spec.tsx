@@ -63,7 +63,7 @@ it('opens the primary library directly on the school books and keeps study actio
       data: JSON.parse(new URL(address).searchParams.get('query')!).kind === 'dashboard'
         ? { serverNow: 1, revision: 1, study: { profile: { region, schoolSystem, grade, term }, courses: [], materials: [] }, interactiveLessons: { lessons: [] } }
         : { learnerId: 'learner', termId: 'term' } } })
-    return <KnowledgePrototype t={t} useSessions={() => [{ id: props.sessionId, cwd: '/books' }]} useResource={resource} renderSlot={() => <KnowledgeContent {...props} embedded />} />
+    return <KnowledgePrototype t={t} useSessions={() => [{ id: props.sessionId, cwd: '/books' }]} useResource={resource} renderSlot={(_, { maintenance }) => <div hidden={maintenance}><KnowledgeContent {...props} embedded /></div>} />
   }
   const view = render(<Library />)
   expect(screen.getByText('上海市 · ' + deskEn['five-four'] + ' · Grade 2 · First term')).toBeTruthy()
@@ -77,10 +77,10 @@ it('opens the primary library directly on the school books and keeps study actio
   expect(screen.getByText('Text from book0 page2')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: en.original }))
   fireEvent.change(screen.getByRole('combobox', { name: en.sourcePages }), { target: { value: 'page2' } })
-  fireEvent.click(screen.getByRole('tab', { name: deskEn.menuSchoolResources }))
-  expect(screen.getByRole('tabpanel', { name: deskEn.menuSchoolResources })).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: deskEn.menuManageBooks }))
+  expect(screen.getByRole('tabpanel', { name: deskEn.menuManageBooks })).toBeTruthy()
   expect(screen.queryByRole('combobox', { name: en.sourcePages })).toBeNull()
-  fireEvent.keyDown(screen.getByRole('tab', { name: deskEn.menuSchoolResources }), { key: 'ArrowLeft' })
+  fireEvent.keyDown(screen.getByRole('tab', { name: deskEn.menuManageBooks }), { key: 'ArrowLeft' })
   expect(screen.getByRole('tab', { name: deskEn.menuShelf }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('heading', { name: deskEn.menuLibrary })).toBeTruthy()
   expect(screen.queryByText(deskEn.prototypePlan)).toBeNull()

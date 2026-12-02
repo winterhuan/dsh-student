@@ -68,6 +68,10 @@ export declare const zh: {
     unreviewed: string;
     invalid: string;
     sourceArchive: string;
+    makeQr: string;
+    renewQr: string;
+    qrExpiry: string;
+    manualPair: string;
     enabledBooks: string;
     enabledHint: string;
     noneEnabled: string;

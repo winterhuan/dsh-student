@@ -1,11 +1,12 @@
 /** One selection connects the shelf, whole-lesson reader and source-backed concept map. */
-import { useRef, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import { useEffect, useRef, useState } from 'react'
 import type { PropsLocale, PropsRuntime, PropsRenderSlots, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import { defineStore } from '@deepseek-ai/dsh-client-store'
 import { Button, MarkdownText, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { KnowledgeBook, KnowledgeConcept, KnowledgeLesson, KnowledgePage, KnowledgeLessonSelection } from '../../knowledge/schema.ts'
-import type { StudentSessionId } from '../../types.ts'
+import type { StudentSessionId, TextbookPairing } from '../../types.ts'
 import { knowledgeAddress, type KnowledgeResource } from '../resource.ts'
 import { NS, type Translate } from './copy.ts'
 import css from './library.module.css'
@@ -230,7 +231,7 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
   </div>
 }
 
-type ShelfOptions = { disabled: readonly string[]; toggle: (id: string) => void; pair: () => Promise<string> }
+type ShelfOptions = { disabled: readonly string[]; toggle: (id: string) => void; pair: () => Promise<TextbookPairing> }
 
 /** Browser-lifetime book choices for the primary-menu prototype. */
 export function createShelfPrototypeStore() {
@@ -244,11 +245,16 @@ export function createShelfPrototypeStore() {
 }
 
 function ManageShelf({ books, shelf, t, retry }: { books: KnowledgeBook[]; shelf: ShelfOptions; t: Translate; retry: () => void }) {
-  const [pairing, setPairing] = useState('')
+  const [pairing, setPairing] = useState<TextbookPairing>()
+  useEffect(() => {
+    if (!pairing) return
+    const timer = window.setTimeout(() => setPairing(undefined), Math.max(0, pairing.expiresAt - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [pairing])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function pair() {
-    setBusy(true); setError(''); setPairing('')
+    setBusy(true); setError(''); setPairing(undefined)
     try { setPairing(await shelf.pair()) } catch (reason) { setError(reason instanceof Error ? reason.message : t('failed')) }
     finally { setBusy(false) }
   }
@@ -259,8 +265,9 @@ function ManageShelf({ books, shelf, t, retry }: { books: KnowledgeBook[]; shelf
       <Button size="sm" variant="outline" onClick={retry}>{t('refresh')}</Button>
     </section>
     <section><h2>{t('phonePair')}</h2><p className={css.note}>{t('phoneHint')}</p>
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => void pair()}>{t('phonePair')}</Button>
-      {pairing && <label>{t('pairInfo')}<textarea rows={4} readOnly value={pairing} onFocus={event => event.target.select()} /></label>}
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => void pair()}>{t(pairing ? 'renewQr' : 'makeQr')}</Button>
+      {pairing && <><QRCodeSVG value={JSON.stringify(pairing)} title={t('phonePair')} size={240} marginSize={4} />
+        <p className={css.note}>{t('qrExpiry')}</p><details><summary>{t('manualPair')}</summary><label>{t('pairInfo')}<textarea rows={4} readOnly value={JSON.stringify(pairing)} onFocus={event => event.target.select()} /></label></details></>}
       {error && <p role="alert">{error}</p>}
     </section>
   </div>
@@ -291,7 +298,7 @@ export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, star
 }
 
 /** Render the prototype shelf inside the knowledge main panel for the selected workspace. */
-export function PrototypeShelf(props: Props & PropsStore<ReturnType<typeof createShelfPrototypeStore>> & { pairPhone: (id: StudentSessionId) => Promise<string> }) {
+export function PrototypeShelf(props: Props & PropsStore<ReturnType<typeof createShelfPrototypeStore>> & { pairPhone: (id: StudentSessionId) => Promise<TextbookPairing> }) {
   const id = props.workspaceSessionId
   const workspace = props.useSessions(state => id && state.byId[id]?.cwd)
   const disabled = props.useStore(state => workspace ? state.hidden[workspace] : undefined)

@@ -8,6 +8,7 @@ import { StudyDesk } from "./desk.js";
 import { TextbookLibrary } from "./textbooks-view.js";
 import { createLearningPrototypeStore } from "./learning-prototype-store.js";
 import { SidebarPrototype, KnowledgePrototype } from "./sidebar-prototype.js";
+import { SidebarDesignPrototype } from "./sidebar-design-prototype.js";
 import { KnowledgeLibrary, PrototypeShelf, createShelfPrototypeStore } from "./knowledge/library.js";
 import { NS as knowledgeNS, zh as knowledgeZh, en as knowledgeEn } from "./knowledge/copy.js";
 import { registerTeachingAids } from "./teaching-aids.js";
@@ -96,7 +97,7 @@ export async function apply(context) {
             scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, generation, async pairPhone(id) {
                         return textbookActions(id).pair();
                     } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, PrototypeShelf));
-            scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, SidebarPrototype));
+            scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, new URLSearchParams(window.location.search).has('variant') ? SidebarDesignPrototype : SidebarPrototype));
         }
         else {
             scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({

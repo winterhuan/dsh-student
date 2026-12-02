@@ -19,6 +19,7 @@ import { StudyDesk } from './desk.tsx'
 import { TextbookLibrary, type TextbookActions } from './textbooks-view.tsx'
 import { createLearningPrototypeStore } from './learning-prototype-store.ts'
 import { SidebarPrototype, KnowledgePrototype } from './sidebar-prototype.tsx'
+import { SidebarDesignPrototype } from './sidebar-design-prototype.tsx'
 import { KnowledgeLibrary, PrototypeShelf, createShelfPrototypeStore } from './knowledge/library.tsx'
 import { NS as knowledgeNS, zh as knowledgeZh, en as knowledgeEn } from './knowledge/copy.ts'
 import { registerTeachingAids } from './teaching-aids.tsx'
@@ -112,7 +113,7 @@ export async function apply(context: Context): Promise<void> {
       scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, generation, async pairPhone(id: StudentSessionId) {
         return textbookActions(id).pair()
       } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, PrototypeShelf))
-      scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, SidebarPrototype))
+      scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, new URLSearchParams(window.location.search).has('variant') ? SidebarDesignPrototype : SidebarPrototype))
     } else {
       scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({
         generation,

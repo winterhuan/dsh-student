@@ -79,9 +79,7 @@ export interface Artifact extends LearningContent {
     answer: string;
     submitted: boolean;
 }
-export type PrototypeVariant = 'A' | 'B' | 'C';
 export interface PrototypeState {
-    variant: PrototypeVariant;
     region: string;
     textbooks: PrototypeTextbook[];
     activeTextbooks: Record<CurriculumSubject, string>;
@@ -93,12 +91,13 @@ export interface PrototypeState {
     artifacts: Artifact[];
     currentId: string;
     desk: 'learn' | 'plan' | 'settings';
-    library: 'home' | 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts';
+    library: 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts';
     subject: 'all' | CurriculumSubject;
-    selected: Selection;
+    selected: Selection | null;
     artifactId: string;
     preparing: Selection | null;
     method: Method;
+    maintaining: boolean;
 }
 /** Resolve a knowledge-backed learning choice without changing its source records. */
 export declare function learningContent(state: PrototypeState, selection: Selection): LearningContent;
@@ -106,12 +105,13 @@ export declare function learningContent(state: PrototypeState, selection: Select
 export declare function recommendation(state: PrototypeState): Selection | undefined;
 /** Declare one isolated learner's synthetic data; registration shares it without persistence. */
 export declare function createLearningPrototypeStore(t: Translate): import("@deepseek-ai/dsh-client-store").EngineStoreHandle<PrototypeState, {
-    changeVariant: (state: PrototypeState, variant: PrototypeVariant) => void;
     setRegion: (state: PrototypeState, region: string) => void;
     chooseTextbook: (state: PrototypeState, subject: CurriculumSubject, id: string) => void;
     addTextbook: (state: PrototypeState, book: PrototypeTextbook) => void;
     filterTextbooks: (state: PrototypeState, scope: PrototypeState["libraryScope"]) => void;
+    nextLearning: (state: PrototypeState) => void;
     navigate: (state: PrototypeState, desk: PrototypeState["desk"]) => void;
+    maintainLibrary: (state: PrototypeState) => void;
     browse: (state: PrototypeState, library: PrototypeState["library"], selected?: Selection) => void;
     filter: (state: PrototypeState, subject: PrototypeState["subject"]) => void;
     prepare: (state: PrototypeState, selection: Selection) => void;

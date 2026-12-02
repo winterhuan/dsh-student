@@ -6,11 +6,11 @@ type Props = PropsStore<ReturnType<typeof createLearningPrototypeStore>> & {
     openKnowledge: () => void;
     openWorkbench: () => void;
 };
-/** Render the session learning entry using the shared, nonpersistent demo store. */
+/** Keep the next learner action prominent; plans and setup remain separate pages. */
 export declare function SidebarPrototype(props: Props & {
     visible: boolean;
 }): import("react/jsx-runtime").JSX.Element;
-/** Compare textbook shelves, a concept explorer and a grouped resource overview on the existing library route. */
+/** Find learning content by subject, then reveal practice and records within the selected topic. */
 export declare function KnowledgePrototype(props: Props & PropsRenderSlots<'student.knowledge.textbooks'>): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=sidebar-prototype.d.ts.map

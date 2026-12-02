@@ -53,7 +53,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
     'student.desk': { kind: 'single'; scope: 'root'; owner: { sessionId: StudentSessionId; visible: boolean; running: boolean; pending: boolean } }
     'student.knowledge.tools': { kind: 'single'; scope: 'root'; owner: { sessionId: StudentSessionId } }
-    'student.knowledge.textbooks': { kind: 'single'; scope: 'root' }
+    'student.knowledge.textbooks': { kind: 'single'; scope: 'root'; props: { subject: import('../curriculum.ts').CurriculumSubject | 'all'; maintenance: boolean } }
   }
 }
 

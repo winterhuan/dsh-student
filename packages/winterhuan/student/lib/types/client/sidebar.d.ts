@@ -24,6 +24,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
         'student.knowledge.textbooks': {
             kind: 'single';
             scope: 'root';
+            props: {
+                subject: import('../curriculum.ts').CurriculumSubject | 'all';
+                maintenance: boolean;
+            };
         };
     }
 }

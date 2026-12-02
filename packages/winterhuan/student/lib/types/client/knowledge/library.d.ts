@@ -23,7 +23,10 @@ export declare function readingText(markdown: string, first: boolean): {
 export declare function KnowledgeContent(props: ReadProps & {
     books: KnowledgeBook[];
 }): import("react/jsx-runtime").JSX.Element;
-type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded'>;
-export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded }: Props): import("react/jsx-runtime").JSX.Element;
+type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded'> & {
+    subject?: import('../../curriculum.ts').CurriculumSubject | 'all';
+    maintenance?: boolean;
+};
+export declare function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, startLesson, embedded, subject, maintenance }: Props): import("react/jsx-runtime").JSX.Element;
 export {};
 //# sourceMappingURL=library.d.ts.map

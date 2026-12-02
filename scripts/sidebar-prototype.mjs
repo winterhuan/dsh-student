@@ -57,11 +57,12 @@ export function apply(ctx) {
       const session = JSON.parse(await readFile(${JSON.stringify(join(scratch, 'session.json'))}, 'utf8'));
       const result = await ctx.sessionController.resolveAgent(session.sessionId);
       if ('error' in result) throw new Error(result.error.message);
+      await ctx.sessionController.rename({ sessionId: session.sessionId, title: '我的学习 · 原型' });
       return;
     }
     const workspace = await ctx.workspaceRegistry.create(${JSON.stringify(project)});
     const session = await ctx.sessionController.create({ workspaceId: workspace.id, agentPreset: 'student' });
-    await ctx.sessionController.rename({ sessionId: session.sessionId, title: '右侧学习工作台 · 三版比较' });
+    await ctx.sessionController.rename({ sessionId: session.sessionId, title: '我的学习 · 原型' });
     await writeFile(${JSON.stringify(join(scratch, 'session.json'))}, JSON.stringify(session));
   });
 }
@@ -79,5 +80,5 @@ await writeFile(patch, JSON.stringify([
 const server = spawn(process.execPath, [bin, '--profile', 'preview', '--patch', patch, '--host', '127.0.0.1', '--port', '3094', '--no-open'], { cwd: project, env, stdio: 'inherit' })
 process.on('SIGINT', () => server.kill('SIGINT'))
 process.on('SIGTERM', () => server.kill('SIGTERM'))
-console.log('Sidebar prototype: http://127.0.0.1:3094/?variant=A')
+console.log('Sidebar prototype: http://127.0.0.1:3094/')
 await new Promise(resolve => server.once('exit', code => { process.exitCode = code ?? 1; resolve() }))

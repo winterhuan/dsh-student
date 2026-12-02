@@ -13,13 +13,11 @@ export interface Mistake { id: string; motherId: string; prompt: string; answer:
 export interface LearningContent { textbookId: string; textbook: string; nodeId: string; motherId?: string; title: string; subject: CurriculumSubject; prompt: string; explanation: string; source: string; reviewed: boolean }
 export interface PlanTask { id: string; textbookId: string; textbook: string; selection: Selection; title: string; subject: CurriculumSubject; method: Method; planned: boolean; stage: 'ready' | 'learning' | 'paused' | 'finished' | 'skipped'; artifacts: Partial<Record<Method, string>> }
 export interface Artifact extends LearningContent { id: string; method: Method; date: string; step: number; answer: string; submitted: boolean }
-export type PrototypeVariant = 'A' | 'B' | 'C'
 export interface PrototypeState {
-  variant: PrototypeVariant
   region: string; textbooks: PrototypeTextbook[]; activeTextbooks: Record<CurriculumSubject, string>; libraryScope: 'current' | 'all'
   knowledge: Knowledge[]; mothers: Mother[]; mistakes: Mistake[]; tasks: PlanTask[]; artifacts: Artifact[]; currentId: string
-  desk: 'learn' | 'plan' | 'settings'; library: 'home' | 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts'; subject: 'all' | CurriculumSubject
-  selected: Selection; artifactId: string; preparing: Selection | null; method: Method
+  desk: 'learn' | 'plan' | 'settings'; library: 'textbooks' | 'knowledge' | 'mother' | 'mistake' | 'artifacts'; subject: 'all' | CurriculumSubject
+  selected: Selection | null; artifactId: string; preparing: Selection | null; method: Method; maintaining: boolean
 }
 
 /** Resolve a knowledge-backed learning choice without changing its source records. */
@@ -43,7 +41,7 @@ export function recommendation(state: PrototypeState): Selection | undefined {
   ]
   return candidates.find(selection => {
     const content = learningContent(state, selection), node = state.knowledge.find(item => item.id === content.nodeId)!
-    return state.activeTextbooks[content.subject] === content.textbookId && content.reviewed && (!node.prerequisite || state.knowledge.find(item => item.id === node.prerequisite)?.level === 'mastered')
+    return (state.subject === 'all' || content.subject === state.subject) && state.activeTextbooks[content.subject] === content.textbookId && content.reviewed && (!node.prerequisite || state.knowledge.find(item => item.id === node.prerequisite)?.level === 'mastered')
       && !state.tasks.some(task => task.selection.kind === selection.kind && task.selection.id === selection.id && ['finished', 'skipped'].includes(task.stage))
   })
 }
@@ -63,10 +61,7 @@ function start(state: PrototypeState, task: PlanTask, id: string, date: string) 
 export function createLearningPrototypeStore(t: Translate) {
   return defineStore({
     // shortcut: synthetic evidence and generated content; replace with validated resources after the design is chosen.
-    init: (): PrototypeState => {
-      const param = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('variant')
-      const variant = param === 'B' || param === 'C' ? param : 'A'
-      return { variant,
+    init: (): PrototypeState => ({
       region: '', libraryScope: 'current',
       textbooks: (['chinese', 'math', 'english'] as const).map(subject => ({ id: subject, subject, title: t('prototypeSampleTextbook').replace('{subject}', t(subject)), publisher: t('prototypeSamplePublisher'), edition: t('prototypeSampleEdition'), grade: t('prototypeSampleGrade'), volume: t('prototypeSampleVolume') })),
       activeTextbooks: { chinese: 'chinese', math: 'math', english: 'english' },
@@ -79,20 +74,23 @@ export function createLearningPrototypeStore(t: Translate) {
       mothers: [
         { id: 'make-ten', nodeId: 'math', title: t('prototypeMathMother'), prompt: t('prototypeMathPrompt'), method: t('prototypeMathExplanation'), constraints: t('prototypeMathConstraints'), criteria: t('prototypeMathCriteria'), source: t('prototypeMathSource'), reviewed: true },
         { id: 'characters', nodeId: 'chinese', title: t('prototypeChineseMother'), prompt: t('prototypeChinesePrompt'), method: t('prototypeChineseExplanation'), constraints: t('prototypeChineseConstraints'), criteria: t('prototypeChineseCriteria'), source: t('prototypeChineseSource'), reviewed: true },
+        { id: 'ten-parts', nodeId: 'math-base', title: t('prototypeTenTitle'), prompt: t('prototypeTenPrompt'), method: t('prototypeTenNotes'), constraints: t('prototypeTenConstraints'), criteria: t('prototypeTenCriteria'), source: t('prototypeMathSource'), reviewed: true },
+        { id: 'fruit-names', nodeId: 'english', title: t('prototypeEnglishMother'), prompt: t('prototypeEnglishPrompt'), method: t('prototypeEnglishExplanation'), constraints: t('prototypeEnglishConstraints'), criteria: t('prototypeEnglishCriteria'), source: t('prototypeEnglishSource'), reviewed: true },
       ],
       mistakes: [{ id: 'addition-error', motherId: 'make-ten', prompt: t('prototypeMistakePrompt'), answer: '14', feedback: t('prototypeMistakeFeedback'), date: t('prototypeSampleDate') }],
-      tasks: [], artifacts: [], currentId: '', desk: 'learn', library: variant === 'A' ? 'textbooks' : variant === 'B' ? 'knowledge' : 'home', subject: 'all', selected: { kind: 'knowledge', id: 'math' }, artifactId: '', preparing: null, method: 'lesson',
-    } },
+      tasks: [], artifacts: [], currentId: '', desk: 'learn', library: 'textbooks', subject: 'all', selected: null, artifactId: '', preparing: null, method: 'lesson', maintaining: false,
+    }),
     actions: {
-      changeVariant: (state, variant: PrototypeVariant) => { state.variant = variant; state.library = variant === 'A' ? 'textbooks' : variant === 'B' ? 'knowledge' : 'home' },
       setRegion: (state, region: string) => { state.region = region },
       chooseTextbook: (state, subject: CurriculumSubject, id: string) => { state.activeTextbooks[subject] = id; state.preparing = null },
       addTextbook: (state, book: PrototypeTextbook) => { state.textbooks.push(book); state.activeTextbooks[book.subject] = book.id; state.preparing = null },
       filterTextbooks: (state, scope: PrototypeState['libraryScope']) => { state.libraryScope = scope },
-      navigate: (state, desk: PrototypeState['desk']) => { state.desk = desk },
-      browse: (state, library: PrototypeState['library'], selected?: Selection) => { state.library = library; if (selected) { state.selected = selected; const content = learningContent(state, selected); state.subject = content.subject; if (content.textbookId !== state.activeTextbooks[content.subject]) state.libraryScope = 'all' } },
-      filter: (state, subject: PrototypeState['subject']) => { state.subject = subject },
-      prepare: (state, selection: Selection) => { state.preparing = selection; state.method = selection.kind === 'knowledge' ? 'lesson' : 'questions'; state.desk = 'learn' },
+      nextLearning: state => { state.currentId = ''; state.desk = 'learn'; state.subject = 'all' },
+      navigate: (state, desk: PrototypeState['desk']) => { state.desk = desk; state.maintaining = false },
+      maintainLibrary: state => { state.maintaining = true; state.library = 'knowledge'; state.subject = 'all'; state.selected = null; state.artifactId = '' },
+      browse: (state, library: PrototypeState['library'], selected?: Selection) => { state.library = library; state.selected = selected ?? null; state.artifactId = ''; if (selected) { state.selected = selected; const content = learningContent(state, selected); state.subject = content.subject; if (content.textbookId !== state.activeTextbooks[content.subject]) state.libraryScope = 'all' } },
+      filter: (state, subject: PrototypeState['subject']) => { state.subject = subject; state.selected = null; state.artifactId = '' },
+      prepare: (state, selection: Selection) => { state.preparing = selection; state.subject = learningContent(state, selection).subject; state.method = selection.kind === 'knowledge' ? 'lesson' : 'questions'; state.desk = 'learn'; state.maintaining = false },
       setMethod: (state, method: Method) => { state.method = method },
       cancelPrepare: state => { state.preparing = null },
       arrange: (state, planned: boolean, begin: boolean, id: string, date: string) => {

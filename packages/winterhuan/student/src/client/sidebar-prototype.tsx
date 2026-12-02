@@ -75,20 +75,20 @@ function SchoolResources({ sessionId, t, useResource }: { sessionId: StudentSess
     if (group) group.push(item)
     else groups.set(source, [item])
   }
-  return <><p className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</p>
+  return <details className={css.schoolContext}><summary><span className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</span><span>{t('menuSchoolResources')}</span></summary>
     <section className={css.school}><h2>{t('menuSchoolBooks')}</h2>
       {courses.length ? <ul>{courses.map(course => {
         const book = materials.find(item => item.id === course.materialId)
         return <li key={course.subject}><strong>{t(course.subject)}</strong> · {[book?.title, book?.edition, course.unit].filter(Boolean).join(' · ')}</li>
       })}</ul> : <p>{t('menuSchoolEmpty')}</p>}
     </section>
-    {data.interactiveLessons.error ? catalogStatus(view, t) : <details className={css.resources}>
-      <summary>{t('menuRelatedResources')} ({rows.length})</summary>
+    {data.interactiveLessons.error ? catalogStatus(view, t) : <section className={css.resources}>
+      <h3>{t('menuRelatedResources')} ({rows.length})</h3>
       {rows.length > 0 && <label className={css.search}>{t('menuSearch')}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>}
       {Array.from(groups, ([source, items]) => <section key={source}><h3>{source}</h3><ul>{items.map(item => <li key={item.key}>{item.title} · {t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')}</li>)}</ul></section>)}
       {!groups.size && <p role="status">{t(rows.length ? 'menuNoResults' : 'menuEmpty')}</p>}
-    </details>}
-  </>
+    </section>}
+  </details>
 }
 
 /** Open a retained classroom or component without writing academic evidence. */

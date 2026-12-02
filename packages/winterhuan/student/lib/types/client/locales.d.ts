@@ -14,6 +14,7 @@ export declare const zh: {
     menuChosenReason: string;
     menuLearningProgress: string;
     menuNoEvidence: string;
+    menuSchoolResources: string;
     menuSchoolBooks: string;
     menuSchoolEmpty: string;
     menuRelatedResources: string;

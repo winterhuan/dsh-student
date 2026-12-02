@@ -117,7 +117,8 @@ it('leaves an empty catalog empty', () => {
 
 it('lists related resources in the primary library without playback or plan controls', () => {
   render(<KnowledgePrototype t={t} useSessions={() => [{ id: sessionId, cwd: workspace }]} useResource={resources()} renderSlot={() => null} />)
-  fireEvent.click(screen.getByText(en.menuRelatedResources + ' (2)'))
+  fireEvent.click(screen.getByText(en.menuSchoolResources))
+  expect(screen.getByText(en.menuRelatedResources + ' (2)')).toBeTruthy()
   const search = screen.getByRole('searchbox', { name: en.menuSearch })
   fireEvent.change(search, { target: { value: 'School edition' } })
   expect(screen.getByText(lesson.title, { exact: false })).toBeTruthy()

@@ -34,11 +34,12 @@ function fixture(startLesson?: (sessionId: import('../src/types.ts').StudentSess
 
 it('reads whole lessons, switches precise sources, and follows map links back to the same lesson', () => {
   fixture()
+  fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
   fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
   expect(screen.getByText('Text from book0 page1')).toBeTruthy()
   expect(screen.getByText('Text from book0 page2')).toBeTruthy()
   expect(screen.getAllByText(/View pronunciation tables/)).toHaveLength(2)
-  fireEvent.click(screen.getByRole('button', { name: 'Explore this lesson’s map →' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Chinese concept' }))
   expect(screen.getByRole('tab', { name: en.knowledgeMap }).getAttribute('aria-selected')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: 'Source pages · 2' }))
   expect((screen.getByRole('combobox', { name: en.sourcePages }) as HTMLSelectElement).value).toBe('page2')
@@ -69,7 +70,9 @@ it('opens the primary library directly on the school books and keeps study actio
   view.rerender(<Library region="杭州市" schoolSystem="six-three" grade={3} term="second" />)
   expect(screen.getByText('杭州市 · ' + deskEn['six-three'] + ' · Grade 3 · Second term')).toBeTruthy()
   expect(screen.queryByRole('heading', { name: en.title })).toBeNull()
-  expect(screen.queryByRole('tab', { name: en.books })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Math' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Chinese first lesson/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
   fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
   expect(screen.getByText('Text from book0 page2')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: en.original }))
@@ -80,6 +83,10 @@ it('opens the primary library directly on the school books and keeps study actio
   expect(screen.getByRole('tab', { name: en.original }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.sourcePages }).value).toBe('page2')
   expect(screen.getByRole('img', { name: 'Source pages · 2' })).toBeTruthy()
+  fireEvent.click(within(screen.getByRole('navigation', { name: en.currentLocation })).getByRole('button', { name: 'Chinese' }))
+  expect(screen.getByRole('region', { name: en.catalog })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.books }))
+  expect(screen.queryByRole('region', { name: en.catalog })).toBeNull()
 })
 
 it('searches across books and keeps input arrow keys and empty results ordinary', () => {
@@ -100,6 +107,7 @@ it('searches across books and keeps input arrow keys and empty results ordinary'
 it('suspends stale relationships while keeping original pages accessible', () => {
   const { rerender, props } = fixture()
   rerender(<KnowledgeContent {...props} books={[{ ...books[0]!, indexState: 'stale' }]} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
   expect(screen.getByText(en.stale)).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Chinese first lesson/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: en.sourceArchive }))
@@ -130,6 +138,7 @@ it('blocks duplicate in-flight starts and unconfirmed pages', async () => {
   let finish!: () => void
   const start = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
   const { rerender, props } = fixture(start)
+  fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
   fireEvent.click(screen.getByRole('button', { name: /Chinese first lesson/ }))
   fireEvent.click(screen.getByRole('button', { name: en.startLesson }))
   fireEvent.click(screen.getByRole('button', { name: en.starting }))

@@ -67,33 +67,64 @@ function sourceSelection(props: BookProps, source: KnowledgeConcept['sources'][n
   props.select({ ...props.selection, lessonId: source.lessonId, pageId: source.pageId, mode, view: 'reading' })
 }
 
+function Outline(props: BookProps) {
+  const { book, lesson, t } = props
+  const lessons = reviewed(book)?.lessons ?? []
+  return <aside className={css.outline}>
+    <nav className={css.tree} aria-label={t('catalog')}>
+      <p className={css.eyebrow}>{t('catalog')}</p>
+      {[...new Set(lessons.filter(item => !item.supplemental).map(item => item.unit))].map(unit => <details key={unit} className={css.unit} open={unit === lesson?.unit}>
+        <summary>{unit}</summary>{lessons.filter(item => item.unit === unit && !item.supplemental).map(item => <button key={item.id} className={css.treeItem} aria-current={lesson?.id === item.id ? 'true' : undefined} onClick={() => chooseLesson(props, item)}>{item.title}</button>)}
+      </details>)}
+      {lessons.some(item => item.supplemental) && <details className={css.unit} open={lesson?.supplemental}><summary>{t('supplements')}</summary>{lessons.filter(item => item.supplemental).map(item => <button key={item.id} className={css.treeItem} aria-current={lesson?.id === item.id ? 'true' : undefined} onClick={() => chooseLesson(props, item)}>{item.title}</button>)}</details>}
+    </nav>
+  </aside>
+}
+
 function Reader(props: BookProps) {
   const { book, lesson, selection, select, t } = props
   const pages = lesson ? lesson.pageIds.flatMap(id => book.pages.filter(page => page.id === id)) : book.pages
   const source = pages.find(page => page.id === selection.pageId) ?? pages[0]
   const lessons = reviewed(book)?.lessons.filter(item => item.supplemental === lesson?.supplemental) ?? []
   const index = lessons.findIndex(item => item.id === lesson?.id)
-  const mode = lesson ? selection.mode : 'original'
-  return <article className={css.reader} aria-label={lesson?.title ?? t('sourceArchive')}>
+  const canRead = !!lesson || !!source?.hasContent
+  const mode = canRead ? selection.mode : 'original'
+  const readingPages = lesson ? pages : source ? [source] : []
+  return <article className={css.reader} aria-label={lesson?.title ?? book.book.title}>
+    <header className={css.readerHead}><div>{lesson && <p className={css.eyebrow}>{lesson.unit}</p>}<h2>{lesson?.title ?? book.book.title}</h2></div>
+      {canRead && <SegmentedControl id="knowledge-reader" label={t('mode')} value={mode} options={[{ value: 'read', label: t(lesson ? 'read' : 'pageText') }, { value: 'original', label: t('original') }]} onChange={mode => select({ ...selection, mode })} />}
+    </header>
     {lesson && <div className={css.lessonNav}><Button variant="outline" size="sm" disabled={index <= 0} onClick={() => chooseLesson(props, lessons[index - 1]!)}>{t('previousLesson')}</Button><span className={css.note}>{index + 1} / {lessons.length} {t('lessons')}</span><Button variant="outline" size="sm" disabled={index >= lessons.length - 1} onClick={() => chooseLesson(props, lessons[index + 1]!)}>{t('nextLesson')}</Button></div>}
-    <div className={css.pageBody}>
-      {mode === 'original' ? source && <><label className={css.sourceSelect}>{t('sourcePages')}<select value={source.id} onChange={event => select({ ...selection, pageId: event.target.value })}>{pages.map(page => <option key={page.id} value={page.id}>{t('page')} {pageLabel(page)}</option>)}</select></label><SourceImage key={`${book.book.id}:${source.id}:${source.revision}`} {...props} bookId={book.book.id} page={source} /></> : <>
-        <div className={css.markdown}>{pages.map((page, index) => <ReadingPage key={`${book.book.id}:${page.id}:${page.revision}`} {...props} bookId={book.book.id} page={page} first={index === 0} />)}</div>
-        <div className={css.sourceFooter}><span>{t('sourcePages')}</span>{pages.map(page => <button key={page.id} onClick={() => select({ ...selection, pageId: page.id, mode: 'original' })}>{pageLabel(page)}</button>)}</div>
+    <div className={css.pageBody} {...(canRead ? { role: 'tabpanel', id: `knowledge-reader-${mode}-panel`, 'aria-labelledby': `knowledge-reader-${mode}` } : {})}>
+      {source && (!lesson || mode === 'original') && <label className={css.sourceSelect}>{t('sourcePages')}
+        <select value={source.id} onChange={event => select({ ...selection, pageId: event.target.value })}>
+          {pages.map(page => <option key={page.id} value={page.id}>{t('page')} {pageLabel(page)}</option>)}
+        </select>
+      </label>}
+      {!source && <p className={css.note}>{t('noPages')}</p>}
+      {source && mode === 'original' && <SourceImage key={`${book.book.id}:${source.id}:${source.revision}`} {...props} bookId={book.book.id} page={source} />}
+      {mode === 'read' && <>
+        <div className={css.markdown}>{readingPages.map((page, index) => <ReadingPage key={`${book.book.id}:${page.id}:${page.revision}`} {...props} bookId={book.book.id} page={page} first={!!lesson && index === 0} />)}</div>
+        {lesson && <div className={css.sourceFooter}><span>{t('sourcePages')}</span>{pages.map(page => <button key={page.id} onClick={() => select({ ...selection, pageId: page.id, mode: 'original' })}>{pageLabel(page)}</button>)}</div>}
       </>}
     </div>
   </article>
 }
 
 function Inspector(props: BookProps) {
-  const { book, lesson, concept, t, selection } = props
+  const { book, lesson, concept, t, selection, select } = props
+  const concepts = reviewed(book)?.concepts ?? []
   return <aside className={css.inspector}>
     {!props.embedded && lesson && !lesson.supplemental && <StartLesson key={`${props.sessionId}:${book.book.id}:${lesson.id}:${book.index?.review.candidateSha256}`} {...props} lesson={lesson} />}
-    <div className={css.pageConcepts}><h3>{t('associated')}</h3>{conceptsFor(book, lesson?.id ?? '').map(item => <Button key={item.id} size="sm" variant={selection.view === 'map' && concept?.id === item.id ? 'primary' : 'outline'} onClick={() => chooseConcept(props, item, 'map')}>{item.name}</Button>)}</div>
-    {!concept && selection.view !== 'map' && <p className={css.note}>{t('noAssociation')}</p>}
-    {concept && selection.view === 'map' && <div className={css.knowledgeDetail}>
+    <div className={css.pageConcepts}><p className={css.eyebrow}>{t('associated')}</p>{conceptsFor(book, lesson?.id ?? '').map(item => <Button key={item.id} size="sm" variant={concept?.id === item.id ? 'primary' : 'outline'} onClick={() => chooseConcept(props, item)}>{item.name}</Button>)}</div>
+    {concept && selection.view === 'reading' && <Button variant="outline" className={css.mapAction} onClick={() => select({ ...selection, view: 'map' })}>{t('exploreMap')} →</Button>}
+    {!concept ? <p className={css.note}>{t('noAssociation')}</p> : <div className={css.knowledgeDetail}>
+      <p className={css.eyebrow}>{t('selected')}</p><h2>{concept.name}</h2>
+      <div className={css.detailGroup}><h3>{t('definition')}</h3><p>{concept.definition}</p></div>
       <div className={css.example}><h3>{t('example')}</h3><p>{concept.example}</p></div>
+      <div className={css.detailGroup}><h3>{t('relations')}</h3><p className={css.note}>{t('basis')} · {concept.foundation}</p>{concept.related.map(id => concepts.find(item => item.id === id)!).map(item => <button key={item.id} className={css.relation} onClick={() => chooseConcept(props, item)}>{item.name}<span aria-hidden="true">↗</span></button>)}</div>
       {concept.sources.map(source => <div className={css.sourceCard} key={`${source.lessonId}:${source.pageId}`}><strong>{reviewed(book)?.lessons.find(item => item.id === source.lessonId)?.title}</strong><Button variant="outline" size="sm" onClick={() => sourceSelection(props, source, 'read')}>{t('viewSource')}</Button><button className={css.relation} onClick={() => sourceSelection(props, source, 'original')}>{t('original')} · {pageLabel(book.pages.find(item => item.id === source.pageId)!)}</button></div>)}
+      <p className={css.note}>{t('associationNote')}</p>
     </div>}
   </aside>
 }
@@ -119,8 +150,8 @@ function StartLesson({ book, lesson, sessionId, startLesson, t }: BookProps & { 
 }
 
 function ConceptMap(props: BookProps) {
-  const { book, concept, t } = props
-  return <section className={css.lessonMap} aria-label={t('knowledgeMap')}>
+  const { book, lesson, concept, t } = props
+  return <section className={css.lessonMap} aria-label={t('knowledgeMap')}><header><p className={css.eyebrow}>{lesson?.unit}</p><h2>{lesson?.title}</h2><p className={css.note}>{t('lessonMapHelp')}</p></header>
     {!concept ? <div className={css.emptyMap}><p>{t('noAssociation')}</p><Button variant="outline" onClick={() => props.select({ ...props.selection, view: 'reading' })}>{t('viewLesson')}</Button></div> : <div className={css.graphArea}><div className={css.graph}>
       <div className={css.graphFoundation}><span>{t('basis')}</span><h3>{concept.foundation}</h3></div><div className={css.connector} aria-hidden="true" />
       <div className={css.graphCenter}><p>{t('knowledge')}</p><h2>{concept.name}</h2><p>{concept.definition}</p></div>
@@ -136,7 +167,7 @@ function Shelf(props: BookProps) {
       const { book, pages } = item
       const chapters = reviewed(item)?.lessons.filter(chapter => !chapter.supplemental)
       return <button key={book.id} className={css.bookCard} aria-label={book.title}
-        onClick={() => props.select(initialSelection(item, 'catalog'))}>
+        onClick={() => props.select(initialSelection(item, 'reading'))}>
         {pages[0] && <SourceImage {...props} bookId={book.id} page={pages[0]} cover />}
         <div>{book.subject !== 'other' && <p className={css.eyebrow}>{props.t(book.subject)}</p>}
           <h3>{book.title}</h3><p className={css.note}>{chapters ? new Set(chapters.map(item => item.unit)).size + ' ' + props.t('unitCount') + ' · ' + chapters.length + ' ' + props.t('lessons') : props.t('sourceArchive')}</p>
@@ -196,13 +227,12 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
   const results = text ? books.flatMap(item => {
     const base = { ...context, book: item }
     return [
-      ...(matches(item.book.title) ? [{ id: `book:${item.book.id}`, label: item.book.title, open: () => select(initialSelection(item, 'catalog')) }] : []),
+      ...(matches(item.book.title) ? [{ id: `book:${item.book.id}`, label: item.book.title, open: () => select(initialSelection(item, 'reading')) }] : []),
       ...(reviewed(item)?.lessons.filter(lesson => matches(`${lesson.title} ${lesson.unit}`)).map(lesson => ({ id: `${item.book.id}:${lesson.id}`, label: `${item.book.title} · ${lesson.unit} · ${lesson.title}`, open: () => chooseLesson(base, lesson, 'reading') })) ?? []),
       ...(reviewed(item)?.concepts.filter(concept => matches(`${concept.name} ${concept.definition}`)).map(concept => ({ id: `${item.book.id}:concept:${concept.id}`, label: `${item.book.title} · ${concept.name}`, open: () => chooseConcept(base, concept, 'map') })) ?? []),
     ]
   }) : []
   const inLesson = selection.view === 'reading' || selection.view === 'map'
-  const tab = selection.view === 'map' ? 'map' : selection.mode
   return <div ref={top} tabIndex={-1}>
     {!props.embedded && <header className={css.heading}><h1>{t('title')}</h1></header>}
     <div className={css.toolbar}><label className={css.search}><input type="search" aria-label={t('search')} placeholder={t('search')} value={query} onChange={event => setQuery(event.target.value)} /></label>
@@ -211,22 +241,23 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
     {text ? <section className={css.searchResults} aria-label={t('searchResults')}><Button variant="outline" size="sm" onClick={() => setQuery('')}>{t('clear')}</Button>{results.length ? results.map(result => <button key={result.id} className={css.relation} onClick={() => { result.open(); setQuery('') }}>{result.label} →</button>) : <p>{t('searchEmpty')}</p>}</section> : <>
       {selection.view !== 'library' && <nav className={css.breadcrumb} aria-label={t('currentLocation')}>
         <button onClick={() => select({ ...selection, view: 'library' })}>{t('books')}</button>
-        <span aria-hidden="true">/</span>{inLesson
-          ? <><button onClick={() => select({ ...selection, view: 'catalog' })}>{book.book.title}</button><span aria-hidden="true">/</span><span aria-current="page">{lesson?.unit ?? t('sourceArchive')}</span></>
-          : <span aria-current="page">{t('catalog')}</span>}
+        <span aria-hidden="true">/</span>{inLesson && lesson
+          ? <><button onClick={() => select({ ...selection, view: 'catalog' })}>{book.book.title}</button><span aria-hidden="true">/</span><span aria-current="page">{lesson.title}</span></>
+          : <span aria-current="page">{inLesson ? book.book.title : t('catalog')}</span>}
       </nav>}
       {selection.view !== 'library' && book.indexState !== 'current' && <p className={css.notice} role="status">{t(book.indexState)}</p>}
       {selection.view === 'library' && <Shelf {...context} />}
       {selection.view === 'catalog' && <BookCatalog key={book.book.id} {...context} />}
-      {inLesson && <><header className={css.lessonTitle}><h2>{lesson?.title ?? t('sourceArchive')}</h2>
-        {lesson && <SegmentedControl id="knowledge-reader" label={t('mode')} value={tab}
-          options={[{ value: 'read', label: t('read') }, { value: 'map', label: t('knowledgeMap') }, { value: 'original', label: t('original') }]}
-          onChange={value => select({ ...selection, mode: value === 'map' ? selection.mode : value, view: value === 'map' ? 'map' : 'reading' })} />}
-      </header>
-      <div className={css.workbench} {...(lesson ? { role: 'tabpanel', id: `knowledge-reader-${tab}-panel`, 'aria-labelledby': `knowledge-reader-${tab}` } : {})}>
-        {selection.view === 'map' && lesson ? <ConceptMap {...context} /> : <Reader {...context} />}
-        {lesson && <Inspector {...context} />}
-      </div></>}
+      {inLesson && <>
+        {lesson && <div className={css.lessonViews}><SegmentedControl id="knowledge-lesson" label={t('libraryView')} value={selection.view}
+          options={[{ value: 'reading', label: t('guidedReading') }, { value: 'map', label: t('knowledgeMap') }]}
+          onChange={view => select({ ...selection, view })} /></div>}
+        <div className={css.workbench} {...(lesson ? { role: 'tabpanel', id: 'knowledge-lesson-' + selection.view + '-panel', 'aria-labelledby': 'knowledge-lesson-' + selection.view } : {})}>
+          {lesson && <Outline {...context} />}
+          {selection.view === 'map' && lesson ? <ConceptMap {...context} /> : <Reader {...context} />}
+          {lesson && <Inspector {...context} />}
+        </div>
+      </>}
     </>}
   </div>
 }

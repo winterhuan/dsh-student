@@ -62,6 +62,8 @@ export declare const zh: {
     refresh: string;
     failed: string;
     empty: string;
+    pageText: string;
+    noPages: string;
     noText: string;
     missing: string;
     stale: string;

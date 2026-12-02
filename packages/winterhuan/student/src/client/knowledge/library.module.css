@@ -121,6 +121,7 @@
 .generate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
 .generate > span, .generate > small { font-size: 13px; color: var(--dsw-alias-label-secondary); }
 .generate > small { flex-basis: 100%; }
+.inspector .generate > span { flex-basis: 100%; }
 .directory { margin-block: 16px; }
 .directory > details { border-top: 1px solid var(--dsw-alias-border-l2); }
 .directory summary { padding: 12px 0; cursor: pointer; font-weight: 500; }

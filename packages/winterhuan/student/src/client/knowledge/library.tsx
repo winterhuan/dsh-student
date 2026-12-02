@@ -120,7 +120,10 @@ function Inspector(props: BookProps) {
   const concepts = reviewed(book)?.concepts ?? []
   return <aside className={css.inspector}>
     {!props.embedded && lesson && !lesson.supplemental && <StartLesson key={`${props.sessionId}:${book.book.id}:${lesson.id}:${book.index?.review.candidateSha256}`} {...props} lesson={lesson} />}
-    <div className={css.pageConcepts}><p className={css.eyebrow}>{t('associated')}</p>{conceptsFor(book, lesson?.id ?? '').map(item => <Button key={item.id} size="sm" variant={concept?.id === item.id ? 'primary' : 'outline'} onClick={() => chooseConcept(props, item)}>{item.name}</Button>)}</div>
+    <section aria-label={t('associated')}>
+      <div className={css.pageConcepts}><p className={css.eyebrow}>{t('associated')}</p>{conceptsFor(book, lesson?.id ?? '').map(item => <Button key={item.id} size="sm" variant={concept?.id === item.id ? 'primary' : 'outline'} onClick={() => chooseConcept(props, item)}>{item.name}</Button>)}</div>
+      {lesson && !lesson.supplemental && <GenerateLearning key={JSON.stringify([props.sessionId, book.book.id, book.index?.review.candidateSha256, lesson.id])} {...props} target={{ lessonId: lesson.id }} label={lesson.title} />}
+    </section>
     {concept && selection.view === 'reading' && <Button variant="outline" className={css.mapAction} onClick={() => select({ ...selection, view: 'map' })}>{t('exploreMap')} →</Button>}
     {!concept ? <p className={css.note}>{t('noAssociation')}</p> : <div className={css.knowledgeDetail}>
       <p className={css.eyebrow}>{t('selected')}</p><h2>{concept.name}</h2>
@@ -287,7 +290,6 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
         {lesson && <div className={css.lessonViews}><SegmentedControl id="knowledge-lesson" label={t('libraryView')} value={selection.view}
           options={[{ value: 'reading', label: t('guidedReading') }, { value: 'map', label: t('knowledgeMap') }]}
           onChange={view => select({ ...selection, view })} /></div>}
-        {lesson && !lesson.supplemental && <GenerateLearning key={JSON.stringify([props.sessionId, book.book.id, book.index?.review.candidateSha256, lesson.id])} {...context} target={{ lessonId: lesson.id }} label={lesson.title} />}
         <div className={css.workbench} {...(lesson ? { role: 'tabpanel', id: 'knowledge-lesson-' + selection.view + '-panel', 'aria-labelledby': 'knowledge-lesson-' + selection.view } : {})}>
           {lesson && <Outline {...context} />}
           {selection.view === 'map' && lesson ? <ConceptMap {...context} /> : <Reader {...context} />}

@@ -166,9 +166,11 @@ it.each(['course', 'widget'] as const)('generates %s for a chapter or unit and r
   const generation = { create: vi.fn(async () => destination), submit: vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValue(undefined) }
   rerender(<KnowledgeContent {...props} embedded generation={generation} />)
   fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
-  const chapter = within(screen.getByRole('group', { name: 'Chinese first lesson' }))
+  const concepts = within(screen.getByRole('region', { name: en.associated }))
+  const chapter = within(concepts.getByRole('group', { name: 'Chinese first lesson' }))
   fireEvent.click(chapter.getByRole('button', { name: en[mode] }))
   expect((await chapter.findByRole('alert')).textContent).toContain('Connection lost')
+  fireEvent.click(screen.getByRole('tab', { name: en.knowledgeMap }))
   fireEvent.click(chapter.getByRole('button', { name: en[mode] }))
   await waitFor(() => expect(generation.submit).toHaveBeenCalledTimes(2))
   expect(generation.create).toHaveBeenCalledTimes(1)

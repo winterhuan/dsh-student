@@ -3,6 +3,7 @@ export declare const zh: {
     menuGrade: string;
     menuVolume: string;
     menuLibrary: string;
+    menuShelf: string;
     menuSearch: string;
     menuOtherResources: string;
     menuNoResults: string;

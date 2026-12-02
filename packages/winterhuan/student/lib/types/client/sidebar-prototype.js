@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 /** Development preview of a daily menu built from the workspace’s OpenMAIC resources. */
 import { useRef, useState } from 'react';
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useStudy } from "./workspace.js";
 import { learningMenu, suggestedMenu } from "./learning-prototype-store.js";
 import { CapabilityProgressView } from "./capability-progress.js";
@@ -33,16 +33,23 @@ export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }) 
     const workspaces = sessions.filter((item, index) => sessions.findIndex(other => other.cwd === item.cwd) === index);
     const [workspace, setWorkspace] = useState('');
     const session = workspaces.find(item => item.cwd === workspace) ?? workspaces[0];
-    return _jsx("main", { className: css.root, "data-learner-library": true, "aria-label": t('menuLibrary'), children: _jsxs("div", { className: css.page, children: [_jsxs("header", { children: [_jsx("h1", { children: t('menuLibrary') }), workspaces.length > 1 && _jsx("select", { "aria-label": t('menuWorkspace'), value: session?.cwd, onChange: event => setWorkspace(event.target.value), children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.cwd)) })] }), session ? _jsxs(_Fragment, { children: [_jsx(SchoolResources, { sessionId: session.id, t: t, useResource: (useResource) }, session.id), renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: session.id })] }) : _jsx("p", { children: t('menuNoSession') })] }) });
+    return _jsx("main", { className: css.root, "data-learner-library": true, "aria-label": t('menuLibrary'), children: _jsxs("div", { className: css.page, children: [_jsxs("header", { children: [_jsx("h1", { children: t('menuLibrary') }), workspaces.length > 1 && _jsx("select", { "aria-label": t('menuWorkspace'), value: session?.cwd, onChange: event => setWorkspace(event.target.value), children: workspaces.map(item => _jsx("option", { value: item.cwd, children: item.cwd }, item.cwd)) })] }), session
+                    ? _jsx(LibrarySections, { sessionId: session.id, t: t, useResource: (useResource), renderSlot: renderSlot }, session.id)
+                    : _jsx("p", { children: t('menuNoSession') })] }) });
 }
-function SchoolResources({ sessionId, t, useResource }) {
+function LibrarySections({ sessionId, t, useResource, renderSlot }) {
+    const [section, setSection] = useState('shelf');
     const view = useMenuStudy(sessionId, true, t, useResource);
+    const profile = view.data?.study?.profile;
+    const grade = profile && (profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade)));
+    return _jsxs(_Fragment, { children: [profile && grade && _jsx("p", { className: css.profile, children: [profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ') }), _jsx(SegmentedControl, { id: "knowledge-sections", className: css.libraryMenu, label: t('menuLibrary'), value: section, onChange: setSection, options: [{ value: 'shelf', label: t('menuShelf') }, { value: 'resources', label: t('menuSchoolResources') }] }), _jsx("div", { role: "tabpanel", id: "knowledge-sections-shelf-panel", "aria-labelledby": "knowledge-sections-shelf", hidden: section !== 'shelf', children: renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: sessionId }) }), _jsx("div", { role: "tabpanel", id: "knowledge-sections-resources-panel", "aria-labelledby": "knowledge-sections-resources", hidden: section !== 'resources', children: _jsx(SchoolResources, { view: view, t: t }) })] });
+}
+function SchoolResources({ view, t }) {
     const { data, learnerId, termId } = view;
     const [search, setSearch] = useState('');
     if (!view.contextReady || !data?.study || !learnerId || !termId)
         return catalogStatus(view, t);
-    const { profile, courses, materials } = data.study;
-    const grade = profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade));
+    const { courses, materials } = data.study;
     const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library');
     const term = search.trim().toLocaleLowerCase();
     const groups = new Map();
@@ -56,7 +63,7 @@ function SchoolResources({ sessionId, t, useResource }) {
         else
             groups.set(source, [item]);
     }
-    return _jsxs("details", { className: css.schoolContext, children: [_jsxs("summary", { children: [_jsx("span", { className: css.profile, children: [profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ') }), _jsx("span", { children: t('menuSchoolResources') })] }), _jsxs("section", { className: css.school, children: [_jsx("h2", { children: t('menuSchoolBooks') }), courses.length ? _jsx("ul", { children: courses.map(course => {
+    return _jsxs(_Fragment, { children: [_jsxs("section", { className: css.school, children: [_jsx("h2", { children: t('menuSchoolBooks') }), courses.length ? _jsx("ul", { children: courses.map(course => {
                             const book = materials.find(item => item.id === course.materialId);
                             return _jsxs("li", { children: [_jsx("strong", { children: t(course.subject) }), " \u00B7 ", [book?.title, book?.edition, course.unit].filter(Boolean).join(' · ')] }, course.subject);
                         }) }) : _jsx("p", { children: t('menuSchoolEmpty') })] }), data.interactiveLessons.error ? catalogStatus(view, t) : _jsxs("section", { className: css.resources, children: [_jsxs("h3", { children: [t('menuRelatedResources'), " (", rows.length, ")"] }), rows.length > 0 && _jsxs("label", { className: css.search, children: [t('menuSearch'), _jsx("input", { type: "search", value: search, onChange: event => setSearch(event.target.value) })] }), Array.from(groups, ([source, items]) => _jsxs("section", { children: [_jsx("h3", { children: source }), _jsx("ul", { children: items.map(item => _jsxs("li", { children: [item.title, " \u00B7 ", t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')] }, item.key)) })] }, source)), !groups.size && _jsx("p", { role: "status", children: t(rows.length ? 'menuNoResults' : 'menuEmpty') })] })] });

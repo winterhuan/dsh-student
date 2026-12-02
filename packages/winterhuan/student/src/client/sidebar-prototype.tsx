@@ -1,6 +1,6 @@
 /** Development preview of a daily menu built from the workspace’s OpenMAIC resources. */
 import { useRef, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type { CapabilityProgress } from '../learning/mastery.ts'
 import type { StudentSessionId } from '../types.ts'
@@ -51,20 +51,35 @@ export function KnowledgePrototype({ t, useSessions, useResource, renderSlot }: 
   const session = workspaces.find(item => item.cwd === workspace) ?? workspaces[0]
   return <main className={css.root} data-learner-library aria-label={t('menuLibrary')}><div className={css.page}>
     <header><h1>{t('menuLibrary')}</h1>{workspaces.length > 1 && <select aria-label={t('menuWorkspace')} value={session?.cwd} onChange={event => setWorkspace(event.target.value)}>{workspaces.map(item => <option key={item.cwd} value={item.cwd}>{item.cwd}</option>)}</select>}</header>
-    {session ? <>
-      <SchoolResources key={session.id} sessionId={session.id} t={t} useResource={useResource<'student'>} />
-      {renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: session.id })}
-    </> : <p>{t('menuNoSession')}</p>}
+    {session
+      ? <LibrarySections key={session.id} sessionId={session.id} t={t} useResource={useResource<'student'>} renderSlot={renderSlot} />
+      : <p>{t('menuNoSession')}</p>}
   </div></main>
 }
 
-function SchoolResources({ sessionId, t, useResource }: { sessionId: StudentSessionId; t: Translate; useResource: UseStudentResource }) {
+function LibrarySections({ sessionId, t, useResource, renderSlot }: { sessionId: StudentSessionId; t: Translate; useResource: UseStudentResource } & PropsRenderSlots<'student.knowledge.textbooks'>) {
+  const [section, setSection] = useState<'shelf' | 'resources'>('shelf')
   const view = useMenuStudy(sessionId, true, t, useResource)
+  const profile = view.data?.study?.profile
+  const grade = profile && (profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade)))
+  return <>
+    {profile && grade && <p className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</p>}
+    <SegmentedControl id="knowledge-sections" className={css.libraryMenu} label={t('menuLibrary')} value={section} onChange={setSection}
+      options={[{ value: 'shelf', label: t('menuShelf') }, { value: 'resources', label: t('menuSchoolResources') }]} />
+    <div role="tabpanel" id="knowledge-sections-shelf-panel" aria-labelledby="knowledge-sections-shelf" hidden={section !== 'shelf'}>
+      {renderSlot('student.knowledge.textbooks', { subject: 'all', maintenance: false, workspaceSessionId: sessionId })}
+    </div>
+    <div role="tabpanel" id="knowledge-sections-resources-panel" aria-labelledby="knowledge-sections-resources" hidden={section !== 'resources'}>
+      <SchoolResources view={view} t={t} />
+    </div>
+  </>
+}
+
+function SchoolResources({ view, t }: { view: ReturnType<typeof useMenuStudy>; t: Translate }) {
   const { data, learnerId, termId } = view
   const [search, setSearch] = useState('')
   if (!view.contextReady || !data?.study || !learnerId || !termId) return catalogStatus(view, t)
-  const { profile, courses, materials } = data.study
-  const grade = profile.grade === 2 ? t('gradeTwo') : profile.grade === 1 ? t('gradeOne') : t('menuGrade').replace('{n}', String(profile.grade))
+  const { courses, materials } = data.study
   const rows = learningMenu(data.interactiveLessons, data.study, learnerId, termId, 'library')
   const term = search.trim().toLocaleLowerCase()
   const groups = new Map<string, MenuEntry[]>()
@@ -75,7 +90,7 @@ function SchoolResources({ sessionId, t, useResource }: { sessionId: StudentSess
     if (group) group.push(item)
     else groups.set(source, [item])
   }
-  return <details className={css.schoolContext}><summary><span className={css.profile}>{[profile.region, t(profile.schoolSystem), t('menuVolume').replace('{grade}', grade).replace('{term}', t(profile.term))].join(' · ')}</span><span>{t('menuSchoolResources')}</span></summary>
+  return <>
     <section className={css.school}><h2>{t('menuSchoolBooks')}</h2>
       {courses.length ? <ul>{courses.map(course => {
         const book = materials.find(item => item.id === course.materialId)
@@ -88,7 +103,7 @@ function SchoolResources({ sessionId, t, useResource }: { sessionId: StudentSess
       {Array.from(groups, ([source, items]) => <section key={source}><h3>{source}</h3><ul>{items.map(item => <li key={item.key}>{item.title} · {t(item.kind === 'lesson' ? 'menuLesson' : 'menuComponent')}</li>)}</ul></section>)}
       {!groups.size && <p role="status">{t(rows.length ? 'menuNoResults' : 'menuEmpty')}</p>}
     </section>}
-  </details>
+  </>
 }
 
 /** Open a retained classroom or component without writing academic evidence. */

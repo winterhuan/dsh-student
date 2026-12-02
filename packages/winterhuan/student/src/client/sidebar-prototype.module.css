@@ -14,9 +14,8 @@
 .catalog { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .catalog article { display: grid; align-content: start; gap: 10px; }
 .lesson iframe { box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); }
-.schoolContext { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
-.schoolContext > summary { cursor: pointer; color: var(--dsw-alias-label-secondary); }
-.profile { margin-inline-end: 16px; }
+.profile { color: var(--dsw-alias-label-secondary); }
+.libraryMenu { margin: 12px 0 20px; max-width: 100%; }
 
 .page > header { margin-bottom: 12px; }
 .school { margin-top: 16px; }

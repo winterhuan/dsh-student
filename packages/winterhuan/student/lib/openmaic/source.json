@@ -13,7 +13,7 @@
     "postcss-value-parser",
     "source-map-js"
   ],
-  "lockfileSha256": "4f4d24a15d29a40b79be42b15751139a649030d080e44d333f60f141dd01b05f",
+  "lockfileSha256": "535c05410674f66b59733e55fe1f0c7ee9af38c830dc387760aa0c5937eaf74b",
   "originalHostSha256": "3177e2fdf783ee0c6dcfa5a39e226c51249de7f51c1ab9b3c7b7200d9a5d0bb4",
   "originalClientSha256": "ffb5bcb99f460a75eebab3df5666d54c0d29d33c700146323939082d95fbf549",
   "host": "The official Host and its npm dependency closure are bundled; DSH services remain external.",

@@ -7,7 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-typert-protocol'
 import type { ManualSaveRequest } from '@winterhuan/dsh-student/files'
 import type { LessonGenerationStatus, OpenmaicPlaybackResult } from '@winterhuan/dsh-student/openmaic'
-import type { CourseCommand, KnowledgeReply, KnowledgeRequest, StudentFeedbackSyncReply, StudentFeedbackSyncRequest, StudentJsonValue, StudentManualContext, StudentManualReply, StudentManualSaveRequest, StudentPanelReply, StudentPanelRequest, StudentQueryRequest, StudentQueryResult, StudentSessionId, StudentSubmissionInspection, StudentSubmissionRequest, StudentWatchFrame, TextbookCommand, TextbookDevice, TextbookPairing, TextbookReply } from '@winterhuan/dsh-student/types'
+import type { CourseCommand, KnowledgeReply, KnowledgeRequest, OpenmaicCredentialField, OpenmaicCredentialSettings, StudentFeedbackSyncReply, StudentFeedbackSyncRequest, StudentJsonValue, StudentManualContext, StudentManualReply, StudentManualSaveRequest, StudentPanelReply, StudentPanelRequest, StudentQueryRequest, StudentQueryResult, StudentSessionId, StudentSubmissionInspection, StudentSubmissionRequest, StudentWatchFrame, TextbookCommand, TextbookDevice, TextbookPairing, TextbookReply } from '@winterhuan/dsh-student/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$73747564656e74 {
@@ -32,6 +32,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     progress: (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<LessonGenerationStatus>>
     repeat: (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
   }
+  interface TypertRemoteNamespace$73747564656e744f70656e6d61696353657474696e6773 {
+    describe: (signal?: AbortSignal) => Promise<RemoteResult<OpenmaicCredentialSettings>>
+    set: (field: OpenmaicCredentialField, ref: string, value: string) => Promise<RemoteResult<void>>
+  }
   interface TypertRemoteMap {
     'student/course': (sessionId: StudentSessionId, command: CourseCommand, signal?: AbortSignal) => Promise<RemoteResult<import('./types.ts').StudentJsonValue>>
     'student/inspectSubmission': (sessionId: StudentSessionId, request: StudentSubmissionRequest, signal?: AbortSignal) => Promise<RemoteResult<StudentSubmissionInspection>>
@@ -51,10 +55,13 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'studentOpenmaicPlayback/open': (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
     'studentOpenmaicPlayback/progress': (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<LessonGenerationStatus>>
     'studentOpenmaicPlayback/repeat': (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
+    'studentOpenmaicSettings/describe': (signal?: AbortSignal) => Promise<RemoteResult<OpenmaicCredentialSettings>>
+    'studentOpenmaicSettings/set': (field: OpenmaicCredentialField, ref: string, value: string) => Promise<RemoteResult<void>>
   }
   interface TypertRemoteNamespaceMap {
     'student': TypertRemoteNamespace$73747564656e74
     'studentOpenmaicPlayback': TypertRemoteNamespace$73747564656e744f70656e6d616963506c61796261636b
+    'studentOpenmaicSettings': TypertRemoteNamespace$73747564656e744f70656e6d61696353657474696e6773
   }
 }
 
@@ -77,6 +84,8 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'studentOpenmaicPlayback/open': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'lessonId': string }, OpenmaicPlaybackResult>
   readonly 'studentOpenmaicPlayback/progress': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'lessonId': string }, LessonGenerationStatus>
   readonly 'studentOpenmaicPlayback/repeat': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'lessonId': string }, OpenmaicPlaybackResult>
+  readonly 'studentOpenmaicSettings/describe': TypertRemoteMethod<{  }, OpenmaicCredentialSettings>
+  readonly 'studentOpenmaicSettings/set': TypertRemoteMethod<{ readonly 'field': OpenmaicCredentialField; readonly 'ref': string; readonly 'value': string }, void>
 }>
 export default TYPERT_REMOTE
 //# sourceMappingURL=typert.remote-client.d.ts.map

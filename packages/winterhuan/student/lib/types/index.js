@@ -2,6 +2,7 @@ import Include from '@deepseek-ai/cordis-plugin-include';
 import { StudentRecords } from "./records/service.js";
 import StudentRemote from "./remote-service.js";
 import { StudentOpenmaicPlayback } from "./openmaic/playback.js";
+import { StudentOpenmaicSettings } from "./openmaic/settings.js";
 import { StudentOpenmaic, openmaicConfig } from "./openmaic/service.js";
 import z from '@deepseek-ai/schemastery';
 import { StudyBackupRetention } from "./files/backup-retention.js";
@@ -17,6 +18,7 @@ export const Config = z.object({ refreshIntervalMs: z.number().step(1).min(1).ma
 export async function apply(context, config) {
     context.plugin(Include, { path: new URL('./openmaic/cordis.yml', import.meta.url).href });
     context.plugin(StudentOpenmaic, config.openmaic);
+    context.plugin(StudentOpenmaicSettings, config.openmaic);
     context.plugin(StudentOpenmaicPlayback);
     context.plugin(StudentRecords);
     context.plugin(StudyBackupRetention);

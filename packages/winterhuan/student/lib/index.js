@@ -15,7 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeF
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { Service } from "@deepseek-ai/cordis";
 import sharp from "sharp";
-import { credentialKey } from "@deepseek-ai/dsh-credentials";
+import { credentialKey, credentialRef } from "@deepseek-ai/dsh-credentials";
 import z$1 from "@deepseek-ai/schemastery";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
 import { Remote, RemoteError, TypertRemoteService, principalOf } from "@deepseek-ai/dsh-typert-protocol";
@@ -1492,12 +1492,12 @@ const { version } = createRequire(import.meta.url)("../package.json");
 *
 * @module @deepseek-ai/dsh-llm
 */
-var __runInitializers$1 = function(thisArg, initializers, value) {
+var __runInitializers$2 = function(thisArg, initializers, value) {
 	var useValue = arguments.length > 2;
 	for (var i = 0; i < initializers.length; i++) value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
 	return useValue ? value : void 0;
 };
-var __esDecorate$1 = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+var __esDecorate$2 = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
 	function accept(f) {
 		if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
 		return f;
@@ -1587,7 +1587,7 @@ var LlmError = class LlmError extends HarnessError {
 			_listProviders_decorators = [Remote];
 			_listConfigurableProviders_decorators = [Remote];
 			_remoteDiscoverModels_decorators = [Remote("discoverModels")];
-			__esDecorate$1(this, null, _listProviders_decorators, {
+			__esDecorate$2(this, null, _listProviders_decorators, {
 				kind: "method",
 				name: "listProviders",
 				static: false,
@@ -1598,7 +1598,7 @@ var LlmError = class LlmError extends HarnessError {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate$1(this, null, _listConfigurableProviders_decorators, {
+			__esDecorate$2(this, null, _listConfigurableProviders_decorators, {
 				kind: "method",
 				name: "listConfigurableProviders",
 				static: false,
@@ -1609,7 +1609,7 @@ var LlmError = class LlmError extends HarnessError {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate$1(this, null, _remoteDiscoverModels_decorators, {
+			__esDecorate$2(this, null, _remoteDiscoverModels_decorators, {
 				kind: "method",
 				name: "remoteDiscoverModels",
 				static: false,
@@ -1627,7 +1627,7 @@ var LlmError = class LlmError extends HarnessError {
 				value: _metadata
 			});
 		}
-		adapters = (__runInitializers$1(this, _instanceExtraInitializers), /* @__PURE__ */ new Map());
+		adapters = (__runInitializers$2(this, _instanceExtraInitializers), /* @__PURE__ */ new Map());
 		directory = /* @__PURE__ */ new Map();
 		discoveries = /* @__PURE__ */ new Map();
 		constructor(ctx) {
@@ -2251,12 +2251,12 @@ function detachDirectoryEntry(entry) {
 //#endregion
 //#region lib/types/remote-service.js
 /** Student Remote methods retain native Session authorization and shared official-file ownership. */
-var __runInitializers = function(thisArg, initializers, value) {
+var __runInitializers$1 = function(thisArg, initializers, value) {
 	var useValue = arguments.length > 2;
 	for (var i = 0; i < initializers.length; i++) value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
 	return useValue ? value : void 0;
 };
-var __esDecorate = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+var __esDecorate$1 = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
 	function accept(f) {
 		if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
 		return f;
@@ -2329,7 +2329,7 @@ let StudentRemote = (() => {
 			_inspectSubmission_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_syncFeedback_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_course_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
-			__esDecorate(this, null, _knowledge_decorators, {
+			__esDecorate$1(this, null, _knowledge_decorators, {
 				kind: "method",
 				name: "knowledge",
 				static: false,
@@ -2340,7 +2340,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _textbooks_decorators, {
+			__esDecorate$1(this, null, _textbooks_decorators, {
 				kind: "method",
 				name: "textbooks",
 				static: false,
@@ -2351,7 +2351,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _textbookPair_decorators, {
+			__esDecorate$1(this, null, _textbookPair_decorators, {
 				kind: "method",
 				name: "textbookPair",
 				static: false,
@@ -2362,7 +2362,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _textbookDevices_decorators, {
+			__esDecorate$1(this, null, _textbookDevices_decorators, {
 				kind: "method",
 				name: "textbookDevices",
 				static: false,
@@ -2373,7 +2373,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _textbookUpload_decorators, {
+			__esDecorate$1(this, null, _textbookUpload_decorators, {
 				kind: "method",
 				name: "textbookUpload",
 				static: false,
@@ -2384,7 +2384,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _textbookImage_decorators, {
+			__esDecorate$1(this, null, _textbookImage_decorators, {
 				kind: "method",
 				name: "textbookImage",
 				static: false,
@@ -2395,7 +2395,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _submitIntent_decorators, {
+			__esDecorate$1(this, null, _submitIntent_decorators, {
 				kind: "method",
 				name: "submitIntent",
 				static: false,
@@ -2406,7 +2406,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _query_decorators, {
+			__esDecorate$1(this, null, _query_decorators, {
 				kind: "method",
 				name: "query",
 				static: false,
@@ -2417,7 +2417,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _watch_decorators, {
+			__esDecorate$1(this, null, _watch_decorators, {
 				kind: "method",
 				name: "watch",
 				static: false,
@@ -2428,7 +2428,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _manualContext_decorators, {
+			__esDecorate$1(this, null, _manualContext_decorators, {
 				kind: "method",
 				name: "manualContext",
 				static: false,
@@ -2439,7 +2439,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _saveManual_decorators, {
+			__esDecorate$1(this, null, _saveManual_decorators, {
 				kind: "method",
 				name: "saveManual",
 				static: false,
@@ -2450,7 +2450,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _inspectSubmission_decorators, {
+			__esDecorate$1(this, null, _inspectSubmission_decorators, {
 				kind: "method",
 				name: "inspectSubmission",
 				static: false,
@@ -2461,7 +2461,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _syncFeedback_decorators, {
+			__esDecorate$1(this, null, _syncFeedback_decorators, {
 				kind: "method",
 				name: "syncFeedback",
 				static: false,
@@ -2472,7 +2472,7 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate(this, null, _course_decorators, {
+			__esDecorate$1(this, null, _course_decorators, {
 				kind: "method",
 				name: "course",
 				static: false,
@@ -2490,7 +2490,7 @@ let StudentRemote = (() => {
 				value: _metadata
 			});
 		}
-		config = __runInitializers(this, _instanceExtraInitializers);
+		config = __runInitializers$1(this, _instanceExtraInitializers);
 		panelIntents = /* @__PURE__ */ new WeakMap();
 		feedbackIntents = /* @__PURE__ */ new WeakMap();
 		static inject = [
@@ -3094,6 +3094,159 @@ let StudentRemote = (() => {
 			const agent = this.ctx.agents.get(sessionId);
 			if (!agent || agent.session.id !== sessionId || agent.session.header.parentSession || agent.session.header.origin === "subagent") throw new RemoteError("student/main-session-required", "Open the Student workspace in a registered main Session.", {});
 			return agent;
+		}
+	};
+})();
+//#endregion
+//#region lib/types/openmaic/settings.js
+var __runInitializers = function(thisArg, initializers, value) {
+	var useValue = arguments.length > 2;
+	for (var i = 0; i < initializers.length; i++) value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
+	return useValue ? value : void 0;
+};
+var __esDecorate = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+	function accept(f) {
+		if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
+		return f;
+	}
+	var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+	var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
+	var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
+	var _, done = false;
+	for (var i = decorators.length - 1; i >= 0; i--) {
+		var context = {};
+		for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
+		for (var p in contextIn.access) context.access[p] = contextIn.access[p];
+		context.addInitializer = function(f) {
+			if (done) throw new TypeError("Cannot add initializers after decoration has completed");
+			extraInitializers.push(accept(f || null));
+		};
+		var result = (0, decorators[i])(kind === "accessor" ? {
+			get: descriptor.get,
+			set: descriptor.set
+		} : descriptor[key], context);
+		if (kind === "accessor") {
+			if (result === void 0) continue;
+			if (result === null || typeof result !== "object") throw new TypeError("Object expected");
+			if (_ = accept(result.get)) descriptor.get = _;
+			if (_ = accept(result.set)) descriptor.set = _;
+			if (_ = accept(result.init)) initializers.unshift(_);
+		} else if (_ = accept(result)) {
+			if (kind === "field") initializers.unshift(_);
+			else descriptor[key] = _;
+		}
+	}
+	if (target) Object.defineProperty(target, contextIn.name, descriptor);
+	done = true;
+};
+const fieldSchema = z.enum([
+	"account",
+	"password",
+	"accessCode"
+]);
+const writeSchema = z.object({
+	field: fieldSchema,
+	ref: z.string(),
+	value: z.string().min(1).max(16384)
+}).strict();
+/** Profile-level settings share the same provider and references as course generation. */
+let StudentOpenmaicSettings = (() => {
+	let _classSuper = TypertRemoteService;
+	let _instanceExtraInitializers = [];
+	let _describe_decorators;
+	let _set_decorators;
+	return class StudentOpenmaicSettings extends _classSuper {
+		static {
+			const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
+			_describe_decorators = [Remote];
+			_set_decorators = [Remote];
+			__esDecorate(this, null, _describe_decorators, {
+				kind: "method",
+				name: "describe",
+				static: false,
+				private: false,
+				access: {
+					has: (obj) => "describe" in obj,
+					get: (obj) => obj.describe
+				},
+				metadata: _metadata
+			}, null, _instanceExtraInitializers);
+			__esDecorate(this, null, _set_decorators, {
+				kind: "method",
+				name: "set",
+				static: false,
+				private: false,
+				access: {
+					has: (obj) => "set" in obj,
+					get: (obj) => obj.set
+				},
+				metadata: _metadata
+			}, null, _instanceExtraInitializers);
+			if (_metadata) Object.defineProperty(this, Symbol.metadata, {
+				enumerable: true,
+				configurable: true,
+				writable: true,
+				value: _metadata
+			});
+		}
+		static inject = ["credentials", "typert"];
+		refs = __runInitializers(this, _instanceExtraInitializers);
+		constructor(ctx, config) {
+			super(ctx, "studentOpenmaicSettings");
+			this.refs = {
+				account: config.accountRef,
+				password: config.passwordRef,
+				accessCode: config.accessCodeRef
+			};
+		}
+		/** Read configured state without returning saved values or masked fragments.
+		* @param signal - Cancels the configuration read when its page closes.
+		* @returns Presence and writability for the active Host references.
+		*/
+		async describe(signal) {
+			signal.throwIfAborted();
+			const describe = async (field) => {
+				const ref = this.refs[field];
+				const info = ref ? await this.ctx.credentials.describe(credentialRef(ref)) : void 0;
+				return {
+					ref,
+					configured: info?.configured ?? false,
+					writable: info?.writable ?? false
+				};
+			};
+			try {
+				const [account, password, accessCode] = await Promise.all([
+					describe("account"),
+					describe("password"),
+					describe("accessCode")
+				]);
+				signal.throwIfAborted();
+				return {
+					account,
+					password,
+					accessCode
+				};
+			} catch {
+				signal.throwIfAborted();
+				throw new RemoteError("gateway/internal", "Could not read OpenMAIC credential status.", {});
+			}
+		}
+		/** Store one explicit edit under its original configured reference.
+		* @param field - Credential selected on the plugin page.
+		* @param ref - Reference observed when editing; changes require reloading.
+		* @param value - Literal input, including any password whitespace.
+		*/
+		async set(field, ref, value) {
+			if (!writeSchema.safeParse({
+				field,
+				ref,
+				value
+			}).success || !ref || this.refs[field] !== ref) throw new RemoteError("gateway/bad-request", "Reload OpenMAIC settings before saving.", {});
+			try {
+				await this.ctx.credentials.set(credentialRef(ref), value);
+			} catch {
+				throw new RemoteError("gateway/internal", "Could not save the OpenMAIC credential.", {});
+			}
 		}
 	};
 })();
@@ -4226,6 +4379,7 @@ const Config = z$1.object({
 async function apply(context, config) {
 	context.plugin(Include, { path: new URL("./openmaic/cordis.yml", import.meta.url).href });
 	context.plugin(StudentOpenmaic, config.openmaic);
+	context.plugin(StudentOpenmaicSettings, config.openmaic);
 	context.plugin(StudentOpenmaicPlayback);
 	context.plugin(StudentRecords);
 	context.plugin(StudyBackupRetention);

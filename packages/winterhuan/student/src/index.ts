@@ -4,6 +4,7 @@ import { StudentRecords } from './records/service.ts'
 import StudentRemote from './remote-service.ts'
 import type { StudentTransportConfig } from './types.ts'
 import { StudentOpenmaicPlayback } from './openmaic/playback.ts'
+import { StudentOpenmaicSettings } from './openmaic/settings.ts'
 import { StudentOpenmaic, openmaicConfig } from './openmaic/service.ts'
 import type { StudentOpenmaicConfig } from './openmaic/service.ts'
 import z from '@deepseek-ai/schemastery'
@@ -25,6 +26,7 @@ export const Config: z<StudentHostConfig> = z.object({ refreshIntervalMs: z.numb
 export async function apply(context: Context, config: StudentHostConfig): Promise<void> {
   context.plugin(Include, { path: new URL('./openmaic/cordis.yml', import.meta.url).href })
   context.plugin(StudentOpenmaic, config.openmaic)
+  context.plugin(StudentOpenmaicSettings, config.openmaic)
   context.plugin(StudentOpenmaicPlayback)
   context.plugin(StudentRecords)
   context.plugin(StudyBackupRetention)

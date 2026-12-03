@@ -136,4 +136,5 @@ export interface StudentPanelReply {
     accepted: true;
 }
 export type { KnowledgeRequest, KnowledgeReply, KnowledgeBook, KnowledgePage, KnowledgeIndex, KnowledgeLesson, KnowledgeConcept } from './knowledge/schema.ts';
+export type { OpenmaicCredentialField, OpenmaicCredentialSettings } from './openmaic/settings.ts';
 //# sourceMappingURL=types.d.ts.map

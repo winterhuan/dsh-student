@@ -1,5 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { registerModeTab } from "./mode.js";
+import { registerOpenmaicSettings } from "./openmaic-settings.js";
 import { IconPlayOutlineRegular, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useEffect, useState } from 'react';
 import { NS, zh, en } from "./locales.js";
@@ -80,6 +81,7 @@ function Sidebar({ sessionId, useTabInfo, useSession, useSessions, renderSlot })
 /** Register the learning desk inside DSH's existing session sidebar. */
 export async function apply(context) {
     await mountStudentResource(context);
+    registerOpenmaicSettings(context);
     context.effect(() => context.locale.register(NS, { zh, en }), 'student: dictionaries');
     context.effect(() => context.locale.register(knowledgeNS, { zh: knowledgeZh, en: knowledgeEn }), 'student: knowledge dictionaries');
     registerTeachingAids(context);

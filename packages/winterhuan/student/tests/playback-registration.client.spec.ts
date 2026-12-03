@@ -28,6 +28,7 @@ it('keeps playback Session-bound while registering the primary knowledge library
     main: { kind: 'keyed', scope: 'root' },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
     'shell.overlay': { kind: 'list', scope: 'root' },
+    'plugins.item': { kind: 'list', scope: 'root' },
     'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
     'conversation.chat.turnTail': { kind: 'list', scope: 'session' },
   } }, () => null)
@@ -44,6 +45,8 @@ it('keeps playback Session-bound while registering the primary knowledge library
   ctx.provide('conversation', {})
   ctx.provide('layout', { selectPanel: vi.fn() })
   await ctx.plugin({ inject, apply })
+
+  expect(ctx.slots.entries('plugins.item').some(entry => entry.options.id === 'student')).toBe(true)
 
   expect(ctx.slots.entries('main').some(entry => entry.options.key === 'student')).toBe(false)
   expect(ctx.slots.entries('sidebar.panellist').some(entry => entry.options.id === 'student')).toBe(false)

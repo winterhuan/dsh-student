@@ -1363,6 +1363,32 @@ const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_result$schema = () 
   'status': z.union([z.literal("unavailable"), z.literal("ownership-unresolved")]),
   'reason': z.string(),
 })]))
+let _winterhuan_dsh_student_studentOpenmaicSettings_describe_result$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_describe_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_describe_result$schema$value ??= z.object({
+  'account': z.object({
+  'ref': z.string(),
+  'configured': z.boolean(),
+  'writable': z.boolean(),
+}),
+  'password': z.object({
+  'ref': z.string(),
+  'configured': z.boolean(),
+  'writable': z.boolean(),
+}),
+  'accessCode': z.object({
+  'ref': z.string(),
+  'configured': z.boolean(),
+  'writable': z.boolean(),
+}),
+}))
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0$schema$value ??= z.union([z.literal("account"), z.literal("password"), z.literal("accessCode")]))
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1$schema$value ??= z.string())
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema$value ??= z.string())
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema$value ??= z.void())
 let closed$PanelJsonValueRemoteCodec$schema$value
 const closed$PanelJsonValueRemoteCodec$schema = () => (closed$PanelJsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]))
 let closed$StudentJsonValueRemoteCodec$schema$value
@@ -1933,6 +1959,12 @@ let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$sc
 const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema$value ??= z.string())
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema$value ??= z.union([z.literal("account"), z.literal("password"), z.literal("accessCode")]))
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1_strict$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1_strict$schema$value ??= z.string())
+let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2_strict$schema$value
+const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2_strict$schema$value ??= z.string())
 
 const $remote = createTypertRemoteInfo({
   package: '@winterhuan/dsh-student',
@@ -2906,6 +2938,87 @@ const $remote = createTypertRemoteInfo({
         jsonSchema: {"oneOf":[{"type":"object","properties":{"status":{"type":"string","enum":["opened","login-required","identity-mismatch"]},"browser":{"type":"string","const":"dedicated-chrome"},"classroomUrl":{"type":"string"},"loginUrl":{"type":"string"},"reason":{"type":"string","enum":["credentials-missing","form-unavailable","callback-pending"]}},"required":["status","browser","classroomUrl"],"additionalProperties":true},{"type":"object","properties":{"status":{"type":"string","enum":["unavailable","ownership-unresolved"]},"reason":{"type":"string"}},"required":["status","reason"],"additionalProperties":true}]},
       },
       sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/playback.ts","line":94,"column":9},
+    },
+    'studentOpenmaicSettings/describe': {
+      service: 'studentOpenmaicSettings',
+      description: 'Read configured state without returning saved values or masked fragments.',
+      invocation: { kind: 'direct' },
+      parameters: [
+      ],
+      cancellation: { parameter: 'signal' },
+      result: {
+        mode: 'strict',
+        typeSymbol: '@winterhuan/dsh-student/types#OpenmaicCredentialSettings',
+        create: _winterhuan_dsh_student_studentOpenmaicSettings_describe_result$schema,
+        description: 'Presence and writability for the active Host references.',
+        jsonSchema: {"type":"object","properties":{"account":{"type":"object","properties":{"ref":{"type":"string"},"configured":{"type":"boolean"},"writable":{"type":"boolean"}},"required":["ref","configured","writable"],"additionalProperties":true},"password":{"type":"object","properties":{"ref":{"type":"string"},"configured":{"type":"boolean"},"writable":{"type":"boolean"}},"required":["ref","configured","writable"],"additionalProperties":true},"accessCode":{"type":"object","properties":{"ref":{"type":"string"},"configured":{"type":"boolean"},"writable":{"type":"boolean"}},"required":["ref","configured","writable"],"additionalProperties":true}},"required":["account","password","accessCode"],"additionalProperties":true},
+      },
+      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/settings.ts","line":32,"column":9},
+    },
+    'studentOpenmaicSettings/set': {
+      service: 'studentOpenmaicSettings',
+      description: 'Store one explicit edit under its original configured reference.',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'field',
+          description: 'Credential selected on the plugin page.',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student/types#OpenmaicCredentialField',
+            create: _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0$schema,
+            jsonSchema: {"type":"string","enum":["account","password","accessCode"]},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student/types#OpenmaicCredentialField',
+            create: _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema,
+            jsonSchema: {"type":"string","enum":["account","password","accessCode"]},
+          },
+        },
+        {
+          name: 'ref',
+          description: 'Reference observed when editing; changes require reloading.',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicSettings/set:ref',
+            create: _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1$schema,
+            jsonSchema: {"type":"string"},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicSettings/set:ref',
+            create: _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1_strict$schema,
+            jsonSchema: {"type":"string"},
+          },
+        },
+        {
+          name: 'value',
+          description: 'Literal input, including any password whitespace.',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicSettings/set:value',
+            create: _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema,
+            jsonSchema: {"type":"string"},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicSettings/set:value',
+            create: _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2_strict$schema,
+            jsonSchema: {"type":"string"},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: '@winterhuan/dsh-student#studentOpenmaicSettings/set:result',
+        create: _winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema,
+        jsonSchemaError: 'typert tool schema: unsupported void value',
+      },
+      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/settings.ts","line":55,"column":9},
     },
   },
 }, z)

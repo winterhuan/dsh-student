@@ -1,4 +1,5 @@
 import { registerModeTab } from './mode.ts'
+import { registerOpenmaicSettings } from './openmaic-settings.tsx'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -105,6 +106,7 @@ function Sidebar({ sessionId, useTabInfo, useSession, useSessions, renderSlot }:
 /** Register the learning desk inside DSH's existing session sidebar. */
 export async function apply(context: Context): Promise<void> {
   await mountStudentResource(context)
+  registerOpenmaicSettings(context)
   context.effect(() => context.locale.register(NS, { zh, en }), 'student: dictionaries')
   context.effect(() => context.locale.register(knowledgeNS, { zh: knowledgeZh, en: knowledgeEn }), 'student: knowledge dictionaries')
   registerTeachingAids(context)

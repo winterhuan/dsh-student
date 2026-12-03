@@ -47,3 +47,4 @@ export interface StudentPanelRequest { requestId: string; intent: import('./pane
 /** Admission does not imply the learning operation or answer has been saved. */
 export interface StudentPanelReply { accepted: true }
 export type { KnowledgeRequest, KnowledgeReply, KnowledgeBook, KnowledgePage, KnowledgeIndex, KnowledgeLesson, KnowledgeConcept } from './knowledge/schema.ts'
+export type { OpenmaicCredentialField, OpenmaicCredentialSettings } from './openmaic/settings.ts'

@@ -16,7 +16,7 @@ function boundedRead(result: WorkspaceQueryResult, paths: readonly string[]) {
 export function registerStudyTools(context: Context): void {
   context.tools.register(defineTool({
     name: 'study_status',
-    description: 'Read validated Student files, observed versions, pending work and learning context. Load the study skill to author official files and run the packaged read-only CLI.',
+    description: 'Read Student learning history, sources and capability references. Interactive courses use study_course for saved requests and all formal writes; daily-plan is retained for historical inspection.',
     parameters: {
       kind: { type: 'string', enum: ['status', 'daily-plan', 'capability-progress', 'capabilities', 'families', 'knowledge-sources', 'legacy-references', 'learning-context', 'files', 'settings', 'summary', 'materials', 'mistakes', 'due', 'pending', 'attempts', 'sessions', 'progress', 'concepts', 'objectives', 'relations', 'worksheets', 'paper-results', 'curriculum', 'weak', 'elements', 'exercises', 'diagnose', 'review-sheet'], description: 'daily-plan returns the deterministic preview, saved arrangement, legal continuation and actual summary; capability-progress returns the shared capability/range evidence projection. status (default) returns validated status and learning context; capabilities and families page source-backed goals and canonical mothers (optional subject/id); knowledge-sources returns official curriculum sources and coverage limits; legacy-references pages pending old-ID routes and never grants mastery; learning-context returns current block/question, saved responses, pending assessment, selected scope, target facts/method and at most three seeds; files pages official file identities and paths; settings returns term setup; materials pages registered sources and lists available knowledge maps and default textbook indexes for the current profile; summary returns seven Shanghai calendar days; collections page 20 records with offset. curriculum needs subject (grade and term browse another map); elements needs subject and returns question-writing elements, exercises and the hint ladder; exercises pages shipped and workspace exercises (optional subject, unit or id/objectiveId); diagnose returns check-in plans (grade, term or unit narrow the scope); review-sheet needs subject; weak lists weak points.' },
       offset: { type: 'integer', description: 'Zero-based collection offset; defaults to 0.' },
@@ -34,7 +34,7 @@ export function registerStudyTools(context: Context): void {
       if (offset < 0) throw new Error('offset 不能为负数。')
       const { read, native: source, backupIssues } = await readStudentWorkspace(exec, undefined, undefined, args.kind === 'daily-plan' && args.id && /^\d{4}-\d{2}-\d{2}$/u.test(args.id) ? args.id : undefined)
       const now = Date.now()
-      const active = read.workspace?.blocks.find(block => block.endedAt === undefined)
+      const active = read.workspace?.blocks.find(block => !block.courseSessionId && block.endedAt === undefined)
       const paths = ['.study/settings.json', ...read.files.filter(file => file.file?.kind === 'daily-plan').map(file => file.path), ...(active ? [`.study/blocks/${active.id}.json`] : []), ...read.files.filter(file => file.file && 'id' in file.file && file.file.id === args.id).map(file => file.path)]
       const result = boundedRead(queryWorkspace(read, { ...args, kind: args.kind ?? 'status', offset }, now), paths)
       if (args.kind === 'materials') {

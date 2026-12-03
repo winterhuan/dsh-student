@@ -24,6 +24,7 @@ const MAX_TOTAL_BYTES = 33_554_432;
  * @returns validated facts or an explicit incomplete, invalid or changing result.
  */
 export async function readWorkspace(fs, signal, prior, nativeSources = [], openmaicSources = [], options = {}) {
+    options = { ...options, courseOnly: options.courseOnly ?? fs.courseRecords ?? false };
     const owner = fs.cache ??= new StudyReadCache();
     const backups = prior === undefined ? await readBackups(fs, signal) : undefined;
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -43,7 +44,7 @@ export async function readWorkspace(fs, signal, prior, nativeSources = [], openm
             const path = (relative) => `${prefix}/${relative.slice('.study/'.length)}`;
             archiveSettings.push({ path: path('.study/settings.json'), observation: await fs.stat(path('.study/settings.json'), signal) });
             const archiveFs = { cache: owner, stat: (relative, signal) => fs.stat(path(relative), signal), list: (relative, signal) => relative === '.study/archives' ? Promise.resolve([]) : fs.list(path(relative), signal), read: (relative, signal, limit) => fs.read(path(relative), signal, limit) };
-            const archive = await readWorkspaceFiles(archiveFs, signal, [], nativeSources, openmaicSources, owner, Math.max(0, MAX_TOTAL_BYTES - total));
+            const archive = await readWorkspaceFiles(archiveFs, signal, [], nativeSources, openmaicSources, owner, Math.max(0, MAX_TOTAL_BYTES - total), options);
             const archiveBytes = archive.totalBytes ?? archive.files.reduce((sum, file) => sum + file.bytes.byteLength, 0);
             const lessons = await readLessonFile({ ...archiveFs, read: (path, signal, limit) => archiveFs.read(path, signal, Math.max(0, Math.min(limit, MAX_TOTAL_BYTES - total - archiveBytes))) }, signal);
             if (lessons.bytes && lessons.observation) {
@@ -134,8 +135,9 @@ async function readWorkspaceFiles(fs, signal, prior, nativeSources, openmaicSour
                     paths.push(`${path}/${entry.name}`);
             }
         }
-        const planEntries = await fs.list('.study/plans', signal);
-        membership.push({ path: '.study/plans', names: planEntries.map(entry => `${entry.type}:${entry.name}`).sort() });
+        const planEntries = options.courseOnly ? [] : await fs.list('.study/plans', signal);
+        if (!options.courseOnly)
+            membership.push({ path: '.study/plans', names: planEntries.map(entry => `${entry.type}:${entry.name}`).sort() });
         if (planEntries.length > 1000)
             discoveryIssues.push({ path: '.study/plans', field: '', rule: 'collection-limit', correction: 'Keep at most 1,000 daily plans in this term; archive the term before adding more. No records were removed.' });
         const planPaths = planEntries.slice(0, 1000).flatMap(entry => {
@@ -258,7 +260,7 @@ async function readWorkspaceFiles(fs, signal, prior, nativeSources, openmaicSour
                     if (task.original)
                         await readPlan(`.study/plans/${task.original.day}.json`);
         }
-        const validation = validateStudyFiles(input, available, nativeSources, openmaicSources);
+        const validation = validateStudyFiles(input, available, nativeSources, openmaicSources, options.courseOnly);
         const retired = validation.workspace ? retiredBlockIds(validation.workspace.settings) : new Set();
         for (const entry of validation.workspace?.settings.retiredEmptyBlocks ?? []) {
             try {

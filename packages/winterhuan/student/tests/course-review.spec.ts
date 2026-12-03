@@ -159,3 +159,16 @@ it('sends one approved assessment list and scoped teaching material instead of i
   expect(outbound).not.toContain('completedAnswer')
   expect(() => reviewedCourseRequirement({ ...value, source: 'a'.repeat(8000) })).toThrow('8000')
 })
+
+it('rejects rewritten generated questions before calling a model and caches the rejection', async () => {
+  const value = generated(), h = harness()
+  value.questions![0]!.snapshot = { ...question, question: 'A changed question' }
+  const generate = vi.fn(async () => JSON.stringify(verdict(value)))
+  const result = await h.reviewer.review(value, 'route', generate, signal())
+  expect(result).toMatchObject({ status: 'rejected', quality: { status: 'rejected', scopeChecked: false } })
+  expect(result.verdict).toBeUndefined()
+  expect(result.issues).toContain('生成课改写或增加了已审题目、选项、答案或解析。')
+  expect(await h.reviewer.accepts(value, result.quality!)).toBe(false)
+  expect(await h.reviewer.review(value, 'route', generate, signal())).toEqual(result)
+  expect(generate).not.toHaveBeenCalled()
+})

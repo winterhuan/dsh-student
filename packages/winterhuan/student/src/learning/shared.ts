@@ -97,7 +97,7 @@ export function todaySpent(state: StudyState, now: number): number {
   }, 0)
 }
 
-export function activeSession(state: StudyState) { return state.sessions.find(session => session.endedAt === undefined) }
+export function activeSession(state: StudyState) { return state.sessions.find(session => !session.courseSessionId && session.endedAt === undefined) }
 
 /** Parent-confirmed class frontier; the default suggestion range, not a hard gate. Absent progress leaves the whole map in scope. */
 export function schoolGate(state: StudyState, subject: CurriculumSubject) {

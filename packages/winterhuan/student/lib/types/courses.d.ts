@@ -8,8 +8,8 @@ export declare const courseMaterialSchema: z.ZodObject<{
     sourceRevision: z.ZodString;
     directory: z.ZodArray<z.ZodString>;
     position: z.ZodEnum<{
-        studying: "studying";
         entering: "entering";
+        studying: "studying";
         finished: "finished";
     }>;
     currentSectionId: z.ZodOptional<z.ZodString>;
@@ -37,8 +37,8 @@ export declare const unitCourseSchema: z.ZodObject<{
         sourceRevision: z.ZodString;
         directory: z.ZodArray<z.ZodString>;
         position: z.ZodEnum<{
-            studying: "studying";
             entering: "entering";
+            studying: "studying";
             finished: "finished";
         }>;
         currentSectionId: z.ZodOptional<z.ZodString>;
@@ -106,6 +106,8 @@ export declare const courseQuestionPlanSchema: z.ZodObject<{
         sha256: z.ZodString;
     }, z.core.$strict>;
     target: z.ZodObject<{
+        goalId: z.ZodString;
+        familyId: z.ZodString;
         scope: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
@@ -119,8 +121,6 @@ export declare const courseQuestionPlanSchema: z.ZodObject<{
             numberMax: z.ZodOptional<z.ZodNumber>;
             vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strict>;
-        goalId: z.ZodString;
-        familyId: z.ZodString;
     }, z.core.$strict>;
     questions: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
@@ -167,8 +167,8 @@ export declare const courseReviewSchema: z.ZodObject<{
         }>;
         rationale: z.ZodString;
     }, z.core.$strict>>;
-    scopeChecked: z.ZodLiteral<true>;
-    criterionChecked: z.ZodLiteral<true>;
+    scopeChecked: z.ZodBoolean;
+    criterionChecked: z.ZodBoolean;
     notes: z.ZodString;
 }, z.core.$strict>;
 /** Content can be reused by a later activity without replacing original generation ownership. */

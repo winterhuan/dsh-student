@@ -62,6 +62,15 @@ it('rejects false, unknown, omitted and duplicate checks, even when the model ot
   expect(generate).not.toHaveBeenCalled()
 })
 
+it('matches frozen option values and accepts multi-select answers in any order', async () => {
+  const f = await fixture(), input = await f.input()
+  input.questions[0]!.openmaic = { bindingId: 'binding', sceneId: 'scene', questionId: 'example', snapshotHash: 'a'.repeat(64), revision: { kind: 'manifest', stageRev: 1, sceneRev: 1 }, snapshot: { id: 'example', type: 'multiple', question: 'Select the two correct choices', options: [{ value: 'red', label: 'First' }, { value: 'blue', label: 'Second' }], answer: ['red', 'blue'], analysis: 'Both choices are correct.' } }
+  const generate = (answer: string | string[]) => async () => JSON.stringify({ ...verdict(), questions: [{ ...verdict().questions[0], solvedAnswer: answer }] })
+  expect((await f.reviewer.review(input, 'reversed', generate(['blue', 'red']), signal())).status).toBe('passed')
+  expect((await f.reviewer.review(input, 'missing', generate('red'), signal())).status).toBe('rejected')
+  expect((await f.reviewer.review(input, 'labels', generate(['A', 'B']), signal())).status).toBe('rejected')
+})
+
 it('reviews a draft against the saved original response before any effective assessment is published', async () => {
   const f = await fixture()
   f.sheet.responses.push({ id: 'response' as never, questionId: 'example', rawResponse: '选 B', assistance: 'hint', source: { kind: 'unknown' } })

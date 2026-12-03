@@ -32,6 +32,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
     if (target) Object.defineProperty(target, contextIn.name, descriptor);
     done = true;
 };
+import { admitCourse, courseOperation, courseRequests } from "./records/courses.js";
 import { canonical } from "./learning/shared.js";
 import { panelIntentSchema, panelDisplay } from "./panel-intent.js";
 import { readKnowledge, selectedGenerationScope, selectedKnowledgeLesson } from "./knowledge/read.js";
@@ -44,8 +45,9 @@ import { z as jsonSchema } from 'zod';
 import { Remote, RemoteError, TypertRemoteService, principalOf } from '@deepseek-ai/dsh-typert-protocol';
 import { queryWorkspace, queryWorkspaceDashboard, queryJsonData } from "./learning/queries.js";
 import { readInteractiveLessons } from "./openmaic.js";
+import { hasCourseWorkspace } from "./files/course-validation.js";
 import { readStudentWorkspace } from "./transport.js";
-import { applicationStudyFiles } from "./files/application.js";
+import { applicationStudyFiles, workspaceStudyFiles } from "./files/application.js";
 import { manualFields, saveManual } from "./files/manual.js";
 import { readLessonFile } from "./files/lessons.js";
 import { readWorkspace } from "./files/read.js";
@@ -66,6 +68,7 @@ let StudentRemote = (() => {
     let _saveManual_decorators;
     let _inspectSubmission_decorators;
     let _syncFeedback_decorators;
+    let _course_decorators;
     return class StudentRemote extends _classSuper {
         static {
             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
@@ -82,6 +85,7 @@ let StudentRemote = (() => {
             _saveManual_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _inspectSubmission_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             _syncFeedback_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
+            _course_decorators = [Remote({ resources: { session: sessionId => sessionId } })];
             __esDecorate(this, null, _knowledge_decorators, { kind: "method", name: "knowledge", static: false, private: false, access: { has: obj => "knowledge" in obj, get: obj => obj.knowledge }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _textbooks_decorators, { kind: "method", name: "textbooks", static: false, private: false, access: { has: obj => "textbooks" in obj, get: obj => obj.textbooks }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _textbookPair_decorators, { kind: "method", name: "textbookPair", static: false, private: false, access: { has: obj => "textbookPair" in obj, get: obj => obj.textbookPair }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -95,6 +99,7 @@ let StudentRemote = (() => {
             __esDecorate(this, null, _saveManual_decorators, { kind: "method", name: "saveManual", static: false, private: false, access: { has: obj => "saveManual" in obj, get: obj => obj.saveManual }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _inspectSubmission_decorators, { kind: "method", name: "inspectSubmission", static: false, private: false, access: { has: obj => "inspectSubmission" in obj, get: obj => obj.inspectSubmission }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _syncFeedback_decorators, { kind: "method", name: "syncFeedback", static: false, private: false, access: { has: obj => "syncFeedback" in obj, get: obj => obj.syncFeedback }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _course_decorators, { kind: "method", name: "course", static: false, private: false, access: { has: obj => "course" in obj, get: obj => obj.course }, metadata: _metadata }, null, _instanceExtraInitializers);
             if (_metadata) Object.defineProperty(this, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
         }
         config = __runInitializers(this, _instanceExtraInitializers);
@@ -225,6 +230,8 @@ let StudentRemote = (() => {
                     selectedKnowledgeLesson(catalog.books, intent.reading);
                 if (intent.generation) {
                     const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
+                    if (intent.generation.mode === 'course' && agent.ctx.get('studentRecords'))
+                        await admitCourse({ agent, signal }, request.requestId, hash, intent.generation, catalog.books);
                     const { target } = intent.generation;
                     display = `${'unit' in target ? target.unit : lessons[0].title} · ${display} · ${book.book.title}`;
                 }
@@ -278,12 +285,22 @@ let StudentRemote = (() => {
         async query(sessionId, request, signal) {
             const agent = await this.mainAgent(sessionId, signal);
             this.wire(request);
-            const { read, native, backupIssues } = await readStudentWorkspace({ agent, signal }, this.ctx, undefined, request.kind === 'daily-plan' && request.id && /^\d{4}-\d{2}-\d{2}$/u.test(request.id) ? request.id : undefined);
+            const { read, native, backupIssues } = request.kind === 'learning-content'
+                ? { read: await readWorkspace(applicationStudyFiles({ agent, signal }), signal), native: { status: 'unavailable', inputs: [], admissions: [], observations: [], omitted: 0, omittedAdmissions: 0, reason: 'Course navigation does not request academic source verification.' }, backupIssues: [] }
+                : await readStudentWorkspace({ agent, signal }, this.ctx, undefined, request.kind === 'daily-plan' && request.id && /^\d{4}-\d{2}-\d{2}$/u.test(request.id) ? request.id : undefined);
             const now = Date.now();
             let query;
             if (request.kind === 'dashboard') {
                 const page = queryWorkspaceDashboard(read, now, request.options);
-                query = page.data ? { ...page, data: { ...page.data, interactiveLessons: await readInteractiveLessons(agent, signal, page.data.study?.openmaic.savedBaseUrl, read.workspace) } } : page;
+                query = page.data ? { ...page, data: { ...page.data, interactiveLessons: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, page.data.study?.openmaic.savedBaseUrl, read.workspace) } } : page;
+            }
+            else if (request.kind === 'learning-content') {
+                query = { status: read.status, versions: read.files.map(({ path, targetKey, version }) => ({ path, targetKey, version })), issues: read.issues };
+                if (hasCourseWorkspace(read)) {
+                    const { settings } = read.workspace;
+                    const data = { learnerId: settings.learnerId ?? null, termId: settings.termId, catalog: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, settings.openmaic?.baseUrl, read.workspace), requests: courseRequests(agent.ctx.get('studentRecords')?.current(agent.session.header.cwd)).filter(row => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80) };
+                    query = { ...query, status: read.status === 'valid' ? 'valid' : 'partial', data };
+                }
             }
             else
                 query = queryWorkspace(read, request, now);
@@ -351,7 +368,13 @@ let StudentRemote = (() => {
         async saveManual(sessionId, request, signal) {
             const agent = await this.mainAgent(sessionId, signal);
             this.wire(request);
-            const result = await saveManual(applicationStudyFiles({ agent, signal }), request, Date.now(), signal);
+            const records = agent.ctx.get('studentRecords');
+            const save = async () => {
+                if (records)
+                    await records.migrate({ agent, signal }, workspaceStudyFiles({ agent, signal }));
+                return saveManual(applicationStudyFiles({ agent, signal }), request, Date.now(), signal);
+            };
+            const result = records ? await records.run(agent.session.header.cwd, save) : await save();
             signal.throwIfAborted();
             return this.wire({ ...this.readFacts(result.read), status: result.status, current: result.current, ...(result.reason === undefined ? {} : { reason: result.reason }) });
         }
@@ -393,6 +416,12 @@ let StudentRemote = (() => {
         async syncFeedback(sessionId, request, signal) {
             const agent = await this.mainAgent(sessionId, signal);
             const { lessonId, trigger } = jsonSchema.object({ lessonId: jsonSchema.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u), trigger: jsonSchema.enum(['return', 'continue', 'resume', 'pause']) }).strict().parse(request);
+            if (agent.ctx.get('studentRecords')?.current(agent.session.header.cwd)) {
+                if (trigger === 'pause')
+                    return { lessonId, status: 'paused' };
+                await courseOperation({ agent, signal }, { action: 'sync', id: lessonId });
+                return { lessonId, status: 'saved' };
+            }
             const queued = () => [...agent.inbox.nextTurn, ...agent.inbox.nextStep].find(message => message.source.kind === 'student-sync' && message.source.lessonId === lessonId && message.source.sessionId === sessionId);
             let intents = this.feedbackIntents.get(agent);
             if (!intents) {
@@ -434,6 +463,15 @@ let StudentRemote = (() => {
                 if (!intent.messageId && intents.get(lessonId) === intent)
                     intents.delete(lessonId);
             }
+        }
+        /** Run a course operation within the authorized main Session; reads do not mutate storage.
+         * @param sessionId - Authorized original main Session.
+         * @param command - Validated business intent and saved identity.
+         * @param signal - Cancellation before publication.
+         * @returns Persisted operation result or read projection.
+         */
+        async course(sessionId, command, signal) {
+            return this.wire(await courseOperation({ agent: await this.mainAgent(sessionId, signal), signal }, command));
         }
         wire(value) {
             if (Buffer.byteLength(JSON.stringify(value)) > this.config.maxWireBytes)

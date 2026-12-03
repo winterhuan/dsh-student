@@ -38,10 +38,11 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { z } from 'zod';
 import { courseReviewInput, reviewQuestionsCurrent } from "./review-input.js";
 import { OpenmaicError } from "./connection.js";
-import { validateCourseWorkspace } from "../files/course-validation.js";
+import { hasCourseWorkspace, validateCourseWorkspace } from "../files/course-validation.js";
 import { readStudentWorkspace } from "../transport.js";
 import { applicationStudyFiles } from "../files/application.js";
 import { readWorkspace } from "../files/read.js";
+import { lessonFileSchema } from "../openmaic.js";
 import { readLessonFile } from "../files/lessons.js";
 /** Browser opening is a Client action, not a model-visible secret exchange. */
 let StudentOpenmaicPlayback = (() => {
@@ -80,7 +81,7 @@ let StudentOpenmaicPlayback = (() => {
             const read = await readWorkspace(files, signal);
             const lessons = await readLessonFile(files, signal);
             const mini = lessons.file?.miniLessons?.find(item => item.id === miniId);
-            if (read.status !== 'valid' || !read.workspace || lessons.status !== 'valid' || !mini || validateCourseWorkspace(lessons.file, read.workspace).length)
+            if (!hasCourseWorkspace(read) || lessons.status !== 'valid' || !mini || validateCourseWorkspace(lessons.file, read.workspace).length)
                 throw new Error('Restore valid original mini-lesson ownership.');
             const bytes = await files.read(mini.contentPath, signal, 262144);
             if (createHash('sha256').update(bytes).digest('hex') !== mini.contentHash)
@@ -104,7 +105,7 @@ let StudentOpenmaicPlayback = (() => {
             const read = await readWorkspace(fs, signal);
             const lessons = await readLessonFile(fs, signal);
             const lesson = lessons.file?.lessons.find(item => item.id === lessonId);
-            if (read.status !== 'valid' || !read.workspace || lessons.status !== 'valid' || !lesson?.learnerId || !lesson.termId || !lesson.blockId || lesson.learnerId !== read.workspace.settings.learnerId || lesson.termId !== read.workspace.settings.termId || !read.workspace.blocks.some(block => block.id === lesson.blockId))
+            if (!hasCourseWorkspace(read) || lessons.status !== 'valid' || !lesson?.learnerId || !lesson.termId || !lesson.blockId || lesson.learnerId !== read.workspace.settings.learnerId || lesson.termId !== read.workspace.settings.termId || !read.workspace.blocks.some(block => block.id === lesson.blockId))
                 throw new Error('Restore the original lesson ownership before checking its job.');
             try {
                 return { checkedAt: Date.now(), result: await this.ctx.studentOpenmaic.generation(agent.session.header.cwd).poll({ learnerId: lesson.learnerId, termId: lesson.termId, blockId: lesson.blockId, ...(lesson.jobId ? { jobId: lesson.jobId } : {}) }, signal) };
@@ -126,8 +127,14 @@ let StudentOpenmaicPlayback = (() => {
             const agent = this.ctx.agents.get(sessionId);
             if (!agent || agent.session.id !== sessionId || agent.session.header.parentSession || agent.session.header.origin === 'subagent')
                 return { status: 'unavailable', reason: 'Open the original Student conversation to continue this classroom.' };
+            const records = agent.ctx.get('studentRecords');
+            return records && agent.session.header.cwd
+                ? records.run(agent.session.header.cwd, () => this.openLesson(agent, sessionId, lessonId, signal))
+                : this.openLesson(agent, sessionId, lessonId, signal);
+        }
+        async openLesson(agent, sessionId, lessonId, signal) {
             const { read } = await readStudentWorkspace({ agent, signal }, this.ctx);
-            if (!read.workspace)
+            if (!hasCourseWorkspace(read))
                 return { status: 'unavailable', reason: 'Restore valid Student files before opening this classroom.' };
             const settings = z.object({ learnerId: z.string(), termId: z.string() }).safeParse(read.workspace.settings);
             const files = applicationStudyFiles({ agent, signal });
@@ -177,9 +184,23 @@ let StudentOpenmaicPlayback = (() => {
                 return { status: 'ownership-unresolved', reason: 'Save every prepared original question in its learning block before opening this classroom.' };
             const latest = await readWorkspace(files, signal);
             const finalLessons = await readLessonFile(files, signal);
-            if (latest.status !== 'valid' || JSON.stringify(latest.files.map(file => [file.path, file.targetKey, file.version])) !== JSON.stringify(read.files.map(file => [file.path, file.targetKey, file.version])) || finalLessons.observation?.version !== lessons.observation?.version || finalLessons.observation?.targetKey !== lessons.observation?.targetKey)
+            if (!hasCourseWorkspace(latest) || JSON.stringify(latest.files.map(file => [file.path, file.targetKey, file.version])) !== JSON.stringify(read.files.map(file => [file.path, file.targetKey, file.version])) || finalLessons.observation?.version !== lessons.observation?.version || finalLessons.observation?.targetKey !== lessons.observation?.targetKey)
                 return { status: 'ownership-unresolved', reason: 'Learning files changed during preparation; continue the original classroom after reading them again.' };
-            return this.ctx.studentOpenmaic.browser.open(lesson.classroomId, signal);
+            const records = agent.ctx.get('studentRecords');
+            const store = records?.current(agent.session.header.cwd);
+            if (store)
+                records.assertProtected({ agent, signal });
+            const result = await this.ctx.studentOpenmaic.browser.open(lesson.classroomId, signal);
+            if (result.status === 'opened' && records && store) {
+                const path = '.study/openmaic-lessons.json', saved = store.read(path);
+                const log = lessonFileSchema.parse(JSON.parse(saved.body));
+                const contextPath = `.study/activity-context/${createHash('sha256').update(sessionId).digest('hex')}.json`;
+                await records.commit(store, files, [
+                    { path, expected: String(saved.revision), body: JSON.stringify({ ...log, lessons: log.lessons.map(row => row.id === lessonId ? { ...row, activity: { state: 'learning', blockId: lesson.blockId }, updatedAt: new Date().toISOString() } : row) }) },
+                    { path: contextPath, expected: store.read(contextPath) ? String(store.read(contextPath).revision) : null, body: JSON.stringify({ sessionId, lessonId, blockId: lesson.blockId, learnerId: lesson.learnerId, termId: lesson.termId }) },
+                ], signal);
+            }
+            return result;
         }
     };
 })();

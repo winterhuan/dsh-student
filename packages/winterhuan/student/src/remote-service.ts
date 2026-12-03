@@ -1,3 +1,4 @@
+import { admitCourse, courseOperation, courseRequests, type CourseCommand } from './records/courses.ts'
 import { canonical } from './learning/shared.ts'
 import { panelIntentSchema, panelDisplay } from './panel-intent.ts'
 import type { StudentPanelRequest, StudentPanelReply } from './types.ts'
@@ -21,9 +22,10 @@ import type {} from '@deepseek-ai/dsh-typert-registry'
 import type {} from '@deepseek-ai/dsh-api-gateway'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
 import { queryWorkspace, queryWorkspaceDashboard, queryJsonData, type WorkspaceQueryResult } from './learning/queries.ts'
-import { readInteractiveLessons } from './openmaic.ts'
+import { readInteractiveLessons, type LearningContent } from './openmaic.ts'
+import { hasCourseWorkspace } from './files/course-validation.ts'
 import { readStudentWorkspace } from './transport.ts'
-import { applicationStudyFiles } from './files/application.ts'
+import { applicationStudyFiles, workspaceStudyFiles } from './files/application.ts'
 import { manualFields, saveManual, type ManualSaveRequest } from './files/manual.ts'
 import { readLessonFile } from './files/lessons.ts'
 import { readWorkspace } from './files/read.ts'
@@ -181,6 +183,7 @@ export class StudentRemote extends TypertRemoteService {
       if (intent.reading) selectedKnowledgeLesson(catalog.books, intent.reading)
       if (intent.generation) {
         const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation)
+        if (intent.generation.mode === 'course' && agent.ctx.get('studentRecords')) await admitCourse({ agent, signal }, request.requestId, hash, intent.generation, catalog.books)
         const { target } = intent.generation
         display = `${'unit' in target ? target.unit : lessons[0]!.title} · ${display} · ${book.book.title}`
       }
@@ -217,12 +220,21 @@ export class StudentRemote extends TypertRemoteService {
   async query(sessionId: StudentSessionId, request: StudentQueryRequest, signal: AbortSignal): Promise<StudentQueryResult> {
     const agent = await this.mainAgent(sessionId, signal)
     this.wire(request)
-    const { read, native, backupIssues } = await readStudentWorkspace({ agent, signal }, this.ctx, undefined, request.kind === 'daily-plan' && request.id && /^\d{4}-\d{2}-\d{2}$/u.test(request.id) ? request.id : undefined)
+    const { read, native, backupIssues } = request.kind === 'learning-content'
+      ? { read: await readWorkspace(applicationStudyFiles({ agent, signal }), signal), native: { status: 'unavailable' as const, inputs: [], admissions: [], observations: [], omitted: 0, omittedAdmissions: 0, reason: 'Course navigation does not request academic source verification.' }, backupIssues: [] }
+      : await readStudentWorkspace({ agent, signal }, this.ctx, undefined, request.kind === 'daily-plan' && request.id && /^\d{4}-\d{2}-\d{2}$/u.test(request.id) ? request.id : undefined)
     const now = Date.now()
     let query: WorkspaceQueryResult
     if (request.kind === 'dashboard') {
       const page = queryWorkspaceDashboard(read, now, request.options)
-      query = page.data ? { ...page, data: { ...page.data, interactiveLessons: await readInteractiveLessons(agent, signal, page.data.study?.openmaic.savedBaseUrl, read.workspace) } } : page
+      query = page.data ? { ...page, data: { ...page.data, interactiveLessons: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, page.data.study?.openmaic.savedBaseUrl, read.workspace) } } : page
+    } else if (request.kind === 'learning-content') {
+      query = { status: read.status, versions: read.files.map(({ path, targetKey, version }) => ({ path, targetKey, version })), issues: read.issues }
+      if (hasCourseWorkspace(read)) {
+        const { settings } = read.workspace
+        const data: LearningContent = { learnerId: settings.learnerId ?? null, termId: settings.termId, catalog: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, settings.openmaic?.baseUrl, read.workspace), requests: courseRequests(agent.ctx.get('studentRecords')?.current(agent.session.header.cwd!)).filter(row => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80) }
+        query = { ...query, status: read.status === 'valid' ? 'valid' : 'partial', data }
+      }
     } else query = queryWorkspace(read, request, now)
     const { observations: _observations, ...view } = native
     const { data: _data, ...facts } = query
@@ -282,7 +294,12 @@ export class StudentRemote extends TypertRemoteService {
   async saveManual(sessionId: StudentSessionId, request: StudentManualSaveRequest, signal: AbortSignal): Promise<StudentManualReply> {
     const agent = await this.mainAgent(sessionId, signal)
     this.wire(request)
-    const result = await saveManual(applicationStudyFiles({ agent, signal }), request, Date.now(), signal)
+    const records = agent.ctx.get('studentRecords')
+    const save = async () => {
+      if (records) await records.migrate({ agent, signal }, workspaceStudyFiles({ agent, signal }))
+      return saveManual(applicationStudyFiles({ agent, signal }), request, Date.now(), signal)
+    }
+    const result = records ? await records.run(agent.session.header.cwd!, save) : await save()
     signal.throwIfAborted()
     return this.wire({ ...this.readFacts(result.read), status: result.status, current: result.current, ...(result.reason === undefined ? {} : { reason: result.reason }) })
   }
@@ -324,6 +341,11 @@ export class StudentRemote extends TypertRemoteService {
   async syncFeedback(sessionId: StudentSessionId, request: StudentFeedbackSyncRequest, signal: AbortSignal): Promise<StudentFeedbackSyncReply> {
     const agent = await this.mainAgent(sessionId, signal)
     const { lessonId, trigger } = jsonSchema.object({ lessonId: jsonSchema.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u), trigger: jsonSchema.enum(['return', 'continue', 'resume', 'pause']) }).strict().parse(request)
+    if (agent.ctx.get('studentRecords')?.current(agent.session.header.cwd!)) {
+      if (trigger === 'pause') return { lessonId, status: 'paused' }
+      await courseOperation({ agent, signal }, { action: 'sync', id: lessonId })
+      return { lessonId, status: 'saved' }
+    }
     const queued = () => [...agent.inbox.nextTurn, ...agent.inbox.nextStep].find(message => message.source.kind === 'student-sync' && message.source.lessonId === lessonId && message.source.sessionId === sessionId)
     let intents = this.feedbackIntents.get(agent)
     if (!intents) { intents = new Map(); this.feedbackIntents.set(agent, intents) }
@@ -354,6 +376,17 @@ export class StudentRemote extends TypertRemoteService {
     } finally {
       if (!intent.messageId && intents.get(lessonId) === intent) intents.delete(lessonId)
     }
+  }
+
+  /** Run a course operation within the authorized main Session; reads do not mutate storage.
+   * @param sessionId - Authorized original main Session.
+   * @param command - Validated business intent and saved identity.
+   * @param signal - Cancellation before publication.
+   * @returns Persisted operation result or read projection.
+   */
+  @Remote({ resources: { session: sessionId => sessionId } })
+  async course(sessionId: StudentSessionId, command: CourseCommand, signal: AbortSignal): Promise<import('./types.ts').StudentJsonValue> {
+    return this.wire(await courseOperation({ agent: await this.mainAgent(sessionId, signal), signal }, command))
   }
 
   private wire<T>(value: T): T {

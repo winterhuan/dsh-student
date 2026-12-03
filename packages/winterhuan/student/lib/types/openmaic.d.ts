@@ -1,6 +1,7 @@
 import type { ValidatedWorkspace } from './files/validation.ts';
 import { z } from 'zod';
 import { miniLessonSchema, type UnitCourse } from './courses.ts';
+import type { StudyFiles } from './files/read.ts';
 /** Default OpenMAIC origin when the parent has not saved one and OPENMAIC_BASE is unset. */
 export declare const DEFAULT_OPENMAIC_BASE = "https://open.maic.chat";
 /** Lesson log written by the tutor shell. It is not learning evidence and is not inside state.json. */
@@ -88,8 +89,8 @@ export declare const lessonSchema: z.ZodObject<{
             }>;
             rationale: z.ZodString;
         }, z.core.$strict>>;
-        scopeChecked: z.ZodLiteral<true>;
-        criterionChecked: z.ZodLiteral<true>;
+        scopeChecked: z.ZodBoolean;
+        criterionChecked: z.ZodBoolean;
         notes: z.ZodString;
     }, z.core.$strict>>;
     questionPlan: z.ZodOptional<z.ZodObject<{
@@ -99,6 +100,8 @@ export declare const lessonSchema: z.ZodObject<{
             sha256: z.ZodString;
         }, z.core.$strict>;
         target: z.ZodObject<{
+            goalId: z.ZodString;
+            familyId: z.ZodString;
             scope: z.ZodObject<{
                 id: z.ZodString;
                 description: z.ZodString;
@@ -112,8 +115,6 @@ export declare const lessonSchema: z.ZodObject<{
                 numberMax: z.ZodOptional<z.ZodNumber>;
                 vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
             }, z.core.$strict>;
-            goalId: z.ZodString;
-            familyId: z.ZodString;
         }, z.core.$strict>;
         questions: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
@@ -138,9 +139,9 @@ export declare const lessonSchema: z.ZodObject<{
     sourceLessonIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
     activity: z.ZodOptional<z.ZodObject<{
         state: z.ZodEnum<{
-            paused: "paused";
             "not-started": "not-started";
             learning: "learning";
+            paused: "paused";
             ended: "ended";
         }>;
         blockId: z.ZodString;
@@ -269,8 +270,8 @@ export declare const lessonFileSchema: z.ZodObject<{
                 }>;
                 rationale: z.ZodString;
             }, z.core.$strict>>;
-            scopeChecked: z.ZodLiteral<true>;
-            criterionChecked: z.ZodLiteral<true>;
+            scopeChecked: z.ZodBoolean;
+            criterionChecked: z.ZodBoolean;
             notes: z.ZodString;
         }, z.core.$strict>>;
         questionPlan: z.ZodOptional<z.ZodObject<{
@@ -280,6 +281,8 @@ export declare const lessonFileSchema: z.ZodObject<{
                 sha256: z.ZodString;
             }, z.core.$strict>;
             target: z.ZodObject<{
+                goalId: z.ZodString;
+                familyId: z.ZodString;
                 scope: z.ZodObject<{
                     id: z.ZodString;
                     description: z.ZodString;
@@ -293,8 +296,6 @@ export declare const lessonFileSchema: z.ZodObject<{
                     numberMax: z.ZodOptional<z.ZodNumber>;
                     vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
                 }, z.core.$strict>;
-                goalId: z.ZodString;
-                familyId: z.ZodString;
             }, z.core.$strict>;
             questions: z.ZodArray<z.ZodObject<{
                 id: z.ZodString;
@@ -319,9 +320,9 @@ export declare const lessonFileSchema: z.ZodObject<{
         sourceLessonIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
         activity: z.ZodOptional<z.ZodObject<{
             state: z.ZodEnum<{
-                paused: "paused";
                 "not-started": "not-started";
                 learning: "learning";
+                paused: "paused";
                 ended: "ended";
             }>;
             blockId: z.ZodString;
@@ -406,8 +407,8 @@ export declare const lessonFileSchema: z.ZodObject<{
             sourceRevision: z.ZodString;
             directory: z.ZodArray<z.ZodString>;
             position: z.ZodEnum<{
-                studying: "studying";
                 entering: "entering";
+                studying: "studying";
                 finished: "finished";
             }>;
             currentSectionId: z.ZodOptional<z.ZodString>;
@@ -501,6 +502,13 @@ export interface InteractiveLessons {
     /** Set when the file exists but some or all of it cannot be shown. The rest of the desk still loads. */
     error?: string;
 }
+/** Retained learning content for the current learner and term, independent of daily arrangements. */
+export interface LearningContent {
+    learnerId: string | null;
+    termId: string;
+    catalog: InteractiveLessons;
+    requests?: import('./records/courses.ts').CourseRequest[];
+}
 /**
  * Build the settings half of the projection before a file read.
  * @param savedBase - the parent's saved base, when present.
@@ -519,23 +527,14 @@ export declare function parseInteractiveLessons(text: string): {
     error?: string;
 };
 /**
- * Read the lesson log from the session workspace.
+ * Read the lesson log from the active Host storage.
  * A missing file is an empty list. A bad file sets `error` and does not fail the workspace request.
  * The shared reader checks actual versions on both sides; the desk displays at most twenty valid rows.
- * @param agent - the session workspace and its filesystem service.
+ * @param files - Authorized active SQLite or legacy file reader.
  * @param signal - cancels filesystem reads; cancellation rejects the request.
  * @param savedBase - the parent's saved base, when present.
  * @param workspace - Independently validated academic records for course ownership.
  * @returns the lesson projection, with an error for an unreadable file.
  */
-export declare function readInteractiveLessons(agent: {
-    ctx?: {
-        get(name: string): unknown;
-    };
-    session?: {
-        header?: {
-            cwd?: string;
-        };
-    };
-}, signal: AbortSignal, savedBase: string | undefined, workspace?: ValidatedWorkspace): Promise<InteractiveLessons>;
+export declare function readInteractiveLessons(files: StudyFiles, signal: AbortSignal, savedBase: string | undefined, workspace?: ValidatedWorkspace): Promise<InteractiveLessons>;
 //# sourceMappingURL=openmaic.d.ts.map

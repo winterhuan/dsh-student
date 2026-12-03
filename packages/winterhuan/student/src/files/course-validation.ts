@@ -2,6 +2,13 @@
 import { effectiveKnowledge } from '../capabilities.ts'
 import type { LessonFile } from '../openmaic.ts'
 import type { ValidatedWorkspace, FileIssue } from './validation.ts'
+import type { WorkspaceRead } from './read.ts'
+
+/** Read-only course browsing and playback require valid academic ownership, independent of daily-plan errors. */
+export function hasCourseWorkspace(read: WorkspaceRead): read is WorkspaceRead & { workspace: ValidatedWorkspace } {
+  // A full issue page may omit failures in other learning files.
+  return !!read.workspace && (read.status === 'valid' || read.status === 'invalid' && read.issues.length > 0 && read.issues.length < 100 && read.issues.every(issue => issue.path.startsWith('.study/plans/')))
+}
 /**
  * Check directories and activities without deriving mastery from course status.
  * @param file - Structurally valid lesson file.

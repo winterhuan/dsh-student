@@ -68,7 +68,7 @@ export function queryWorkspace(read, request, now) {
     if (request.kind === 'capability-progress')
         return { status: read.status, versions, refreshAfter, data: capabilityProgress(workspace, state, now).filter(item => (!request.subject || item.subject === request.subject) && (!request.id || item.id === request.id)) };
     if (request.kind === 'learning-context') {
-        const active = workspace.blocks.find(block => block.endedAt === undefined);
+        const active = workspace.blocks.find(block => !block.courseSessionId && block.endedAt === undefined);
         const currentQuestion = active?.questions.find(question => question.id === active.currentQuestionId);
         const originals = active?.responses.filter(response => response.questionId === currentQuestion?.id) ?? [];
         const selected = originals.find(response => response.id === active?.currentResponseId) ?? originals.at(-1);

@@ -13,6 +13,8 @@ export interface FileObservation extends FsInfo {
 }
 /** Narrow filesystem adapter. Read-only clients omit write and backup facilities. */
 export interface StudyFiles {
+    /** SQLite course records retain plans as history without loading daily scheduling. */
+    courseRecords?: boolean;
     /** Cache ownership follows this adapter or its application Host. */
     cache?: StudyReadCache;
     /** Application adapters share the Host's retention queue; read-only adapters omit it. */
@@ -82,5 +84,6 @@ export declare function readWorkspace(fs: StudyFiles, signal: AbortSignal, prior
 }[], nativeSources?: readonly NativeInputObservation[], openmaicSources?: readonly OpenmaicInputObservation[], options?: {
     now?: number;
     planDay?: string;
+    courseOnly?: boolean;
 }): Promise<WorkspaceRead>;
 //# sourceMappingURL=read.d.ts.map

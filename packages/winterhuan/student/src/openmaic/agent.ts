@@ -1,10 +1,12 @@
 /** Reuse the fixed official bundle; adapt only its account and generation transport. */
+import { courseOperation } from '../records/courses.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { apply as officialApply } from '@openmaic/dsh-openmaic'
 import { z } from 'zod'
+import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from './service.ts'
-import { readStudentWorkspace } from '../transport.ts'
+import { readWorkspace } from '../files/read.ts'
 import { registerOpenmaicFeedback } from './feedback-agent.ts'
 import { applicationStudyFiles } from '../files/application.ts'
 import { readLessonFile } from '../files/lessons.ts'
@@ -38,10 +40,27 @@ export function apply(ctx: Context): void {
     output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
     isConcurrencySafe: () => true,
     async execute(args, exec) {
+      if (exec.agent?.ctx.get('studentRecords')?.current(exec.agent.session.header.cwd!)) return courseOperation(exec, { action: 'continue', id: args.blockId })
+      return generateCourse(ctx, args, exec)
+    },
+  })
+  const tools = new Proxy(ctx.tools, { get(target, key, receiver) {
+    if (key === 'register') return (tool: Parameters<typeof ctx.tools.register>[0]) => target.register(tool.name === 'openmaic_generate' ? generate : tool)
+    return Reflect.get(target, key, receiver)
+  } })
+  const systemPrompt = new Proxy(ctx.systemPrompt, { get(target, key, receiver) {
+    if (key === 'section') return (section: Parameters<typeof ctx.systemPrompt.section>[0]) => target.section(section.name === 'tool:dsh-openmaic' ? { ...section, text: 'Use openmaic_generate for a complete classroom. It returns the official job identity promptly; continue the same job, Host-owned study_course operations save its metadata. Create interactive courses from the selected textbook. Inline widgets, slides and cards are optional explanations inside the conversation. Read study and submit teaching drafts through study_course prepare; questions receive independent review. study_course continue reviews and publishes the exact classroom; study_course sync preserves original answers before reviewing grades. Load the matching authoring skill first.' } : section)
+    return Reflect.get(target, key, receiver)
+  } })
+  officialApply(new Proxy(ctx, { get(target, key, receiver) { if (key === 'tools') return tools; if (key === 'systemPrompt') return systemPrompt; return Reflect.get(target, key, receiver) } }), { baseUrl: ctx.get('studentOpenmaic')!.connection.baseUrl })
+}
+
+/** Generate or resume the original reviewed classroom; shared by Host and native tools. */
+export async function generateCourse(ctx: Context, args: unknown, exec: Pick<ToolExecution, 'agent' | 'signal'>) {
       const request = generationRequestSchema.parse(args)
       const workspace = exec.agent?.session.header.cwd
       if (!workspace) throw new Error('OpenMAIC requires the current Student workspace.')
-      const { read } = await readStudentWorkspace(exec)
+      const read = await readWorkspace(applicationStudyFiles(exec), exec.signal)
       const settings = z.object({ learnerId: z.string(), termId: z.string() }).safeParse(read.workspace?.settings)
       if (!settings.success || settings.data.learnerId !== request.learnerId || settings.data.termId !== request.termId || !read.workspace?.blocks.some(block => block.id === request.blockId)) throw new Error('Confirm the original Student learner, term and learning block before generating or continuing a classroom.')
       if (request.requirement && !request.jobId) {
@@ -54,7 +73,7 @@ export function apply(ctx: Context): void {
         const input = await courseReviewInput(applicationStudyFiles(exec), workspace, lesson, lessons.file!, exec.signal)
         request.requirement = reviewedCourseRequirement(input)
         const model = courseReviewModel(ctx, exec)
-        const review = await ctx.studentOpenmaic.reviewer.review(input, model.model, model.generate, exec.signal)
+        const review = await ctx.get('studentOpenmaic')!.reviewer.review(input, model.model, model.generate, exec.signal)
         if (review.status !== 'passed') return { status: 'review-rejected', submitted: false, lessonId: lesson.id, reviewId: review.reviewId, issues: review.issues }
         request.reviewId = review.reviewId
         const latest = await readLessonFile(applicationStudyFiles(exec), exec.signal)
@@ -63,16 +82,5 @@ export function apply(ctx: Context): void {
 
       }
       if ((request.requirement?.length ?? 0) > 8000) throw new Error('Keep the saved requirement and teaching plan within 8000 characters in total before submitting.')
-      return z.json().parse(await ctx.studentOpenmaic.generation(workspace).run(request, exec.signal))
-    },
-  })
-  const tools = new Proxy(ctx.tools, { get(target, key, receiver) {
-    if (key === 'register') return (tool: Parameters<typeof ctx.tools.register>[0]) => target.register(tool.name === 'openmaic_generate' ? generate : tool)
-    return Reflect.get(target, key, receiver)
-  } })
-  const systemPrompt = new Proxy(ctx.systemPrompt, { get(target, key, receiver) {
-    if (key === 'section') return (section: Parameters<typeof ctx.systemPrompt.section>[0]) => target.section(section.name === 'tool:dsh-openmaic' ? { ...section, text: 'Use openmaic_generate for a complete classroom. It returns the official job identity promptly; continue the same job, then let the agent save validated lesson metadata. New learning defaults to a full classroom unless the learner explicitly selects component-based problem learning, which uses openmaic_widget. Use inline OpenMAIC widgets, slides and cards for targeted explanation and later review; review begins with recall or an attempt. Read study references/unit-courses.md and save the teaching and question plans before generation; questions receive independent review. Once ready, use openmaic_feedback action=review and save its returned quality, binding and questions. Load the matching authoring skill first.' } : section)
-    return Reflect.get(target, key, receiver)
-  } })
-  officialApply(new Proxy(ctx, { get(target, key, receiver) { if (key === 'tools') return tools; if (key === 'systemPrompt') return systemPrompt; return Reflect.get(target, key, receiver) } }), { baseUrl: ctx.studentOpenmaic.connection.baseUrl })
+      return z.json().parse(await ctx.get('studentOpenmaic')!.generation(workspace).run(request, exec.signal))
 }

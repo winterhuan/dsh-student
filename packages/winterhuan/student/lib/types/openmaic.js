@@ -238,32 +238,19 @@ export function parseInteractiveLessons(text) {
     return { lessons, error: dropped > 0 ? '有几条互动课记录无法读取，其余仍显示' : '互动课记录的身份或时间无法读取' };
 }
 /**
- * Read the lesson log from the session workspace.
+ * Read the lesson log from the active Host storage.
  * A missing file is an empty list. A bad file sets `error` and does not fail the workspace request.
  * The shared reader checks actual versions on both sides; the desk displays at most twenty valid rows.
- * @param agent - the session workspace and its filesystem service.
+ * @param files - Authorized active SQLite or legacy file reader.
  * @param signal - cancels filesystem reads; cancellation rejects the request.
  * @param savedBase - the parent's saved base, when present.
  * @param workspace - Independently validated academic records for course ownership.
  * @returns the lesson projection, with an error for an unreadable file.
  */
-export async function readInteractiveLessons(agent, signal, savedBase, workspace) {
+export async function readInteractiveLessons(files, signal, savedBase, workspace) {
     const empty = interactiveLessonsView(savedBase);
     try {
-        const fs = agent.ctx?.get('fs');
-        const cwd = agent.session?.header?.cwd;
-        if (!fs || !cwd)
-            return empty;
-        signal.throwIfAborted();
-        const root = await fs.resolve(cwd, { signal });
-        const target = await fs.resolve(OPENMAIC_LESSONS_PATH, { cwd, signal });
-        if (!fs.contains(root, target))
-            return { ...empty, error: '互动课记录必须位于当前工作区内' };
-        const read = await readLessonFile({
-            async stat(_path, signal) { const info = await fs.stat(target, signal); return info ? { ...info, targetKey: target.targetKey } : undefined; },
-            async list() { return []; },
-            async read(_path, signal, max) { return fs.readBytes(target, signal, max); },
-        }, signal);
+        const read = await readLessonFile(files, signal);
         if (read.status === 'missing')
             return empty;
         if (read.file?.lessons.some(lesson => lesson.purpose) || read.file?.courses?.length || read.file?.miniLessons?.length) {

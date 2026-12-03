@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
+import { StudentRecords } from './records/service.ts'
 import StudentRemote from './remote-service.ts'
 import type { StudentTransportConfig } from './types.ts'
 import { StudentOpenmaicPlayback } from './openmaic/playback.ts'
@@ -25,6 +26,7 @@ export async function apply(context: Context, config: StudentHostConfig): Promis
   context.plugin(Include, { path: new URL('./openmaic/cordis.yml', import.meta.url).href })
   context.plugin(StudentOpenmaic, config.openmaic)
   context.plugin(StudentOpenmaicPlayback)
+  context.plugin(StudentRecords)
   context.plugin(StudyBackupRetention)
   context.plugin(StudyReadCacheOwner)
   await context.plugin(StudentTextbooks, config.textbooks)

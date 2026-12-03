@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { unitCourseSchema, miniLessonSchema, teachingPlanSchema, courseReviewSchema, courseQuestionPlanSchema, sectionReadiness, type UnitCourse } from './courses.ts'
 import { knowledgeIdSchema } from './capabilities.ts'
 import { feedbackBindingSchema, feedbackCheckpointSchema } from './openmaic/feedback-schema.ts'
-import type { FileSystem } from '@deepseek-ai/dsh-fs'
+import type { StudyFiles } from './files/read.ts'
 import { readLessonFile } from './files/lessons.ts'
 
 /** Default OpenMAIC origin when the parent has not saved one and OPENMAIC_BASE is unset. */
@@ -170,6 +170,9 @@ export interface InteractiveLessons {
   error?: string
 }
 
+/** Retained learning content for the current learner and term, independent of daily arrangements. */
+export interface LearningContent { learnerId: string | null; termId: string; catalog: InteractiveLessons; requests?: import('./records/courses.ts').CourseRequest[] }
+
 /**
  * Build the settings half of the projection before a file read.
  * @param savedBase - the parent's saved base, when present.
@@ -211,33 +214,20 @@ export function parseInteractiveLessons(text: string): { lessons: InteractiveLes
   return { lessons, error: dropped > 0 ? '有几条互动课记录无法读取，其余仍显示' : '互动课记录的身份或时间无法读取' }
 }
 
-type LessonFs = Pick<FileSystem, 'resolve' | 'contains' | 'stat' | 'readBytes'>
-
 /**
- * Read the lesson log from the session workspace.
+ * Read the lesson log from the active Host storage.
  * A missing file is an empty list. A bad file sets `error` and does not fail the workspace request.
  * The shared reader checks actual versions on both sides; the desk displays at most twenty valid rows.
- * @param agent - the session workspace and its filesystem service.
+ * @param files - Authorized active SQLite or legacy file reader.
  * @param signal - cancels filesystem reads; cancellation rejects the request.
  * @param savedBase - the parent's saved base, when present.
  * @param workspace - Independently validated academic records for course ownership.
  * @returns the lesson projection, with an error for an unreadable file.
  */
-export async function readInteractiveLessons(agent: { ctx?: { get(name: string): unknown }; session?: { header?: { cwd?: string } } }, signal: AbortSignal, savedBase: string | undefined, workspace?: ValidatedWorkspace): Promise<InteractiveLessons> {
+export async function readInteractiveLessons(files: StudyFiles, signal: AbortSignal, savedBase: string | undefined, workspace?: ValidatedWorkspace): Promise<InteractiveLessons> {
   const empty = interactiveLessonsView(savedBase)
   try {
-    const fs = agent.ctx?.get('fs') as LessonFs | undefined
-    const cwd = agent.session?.header?.cwd
-    if (!fs || !cwd) return empty
-    signal.throwIfAborted()
-    const root = await fs.resolve(cwd, { signal })
-    const target = await fs.resolve(OPENMAIC_LESSONS_PATH, { cwd, signal })
-    if (!fs.contains(root, target)) return { ...empty, error: '互动课记录必须位于当前工作区内' }
-    const read = await readLessonFile({
-      async stat(_path, signal) { const info = await fs.stat(target, signal); return info ? { ...info, targetKey: target.targetKey } : undefined },
-      async list() { return [] },
-      async read(_path, signal, max) { return fs.readBytes(target, signal, max) },
-    }, signal)
+    const read = await readLessonFile(files, signal)
     if (read.status === 'missing') return empty
     if (read.file?.lessons.some(lesson => lesson.purpose) || read.file?.courses?.length || read.file?.miniLessons?.length) {
       if (!workspace || validateCourseWorkspace(read.file!, workspace).length) return { ...empty, error: '课程归属或学习活动引用无效，请修复正式文件后重试' }

@@ -50,7 +50,7 @@ export function projectWorkspace(workspace: ValidatedWorkspace, now: number): St
   const state = stateSchema.parse({ format: 1, revision: settings.revision, updatedAt: settings.updatedAt,
     profile: settings.profile, materials: settings.materials, courses: settings.courses, interests: settings.interests, openmaic: settings.openmaic,
     ...(collections ? { exercises: collections.exercises, concepts: collections.concepts, objectives: collections.objectives, relations: collections.relations, teachingQueue: collections.teachingQueue } : {}),
-    sessions: blocks.map(block => ({ id: block.id, subject: block.subject, mode: block.mode, startedAt: block.startedAt,
+    sessions: blocks.map(block => ({ ...(block.courseSessionId ? { courseSessionId: block.courseSessionId } : {}), id: block.id, subject: block.subject, mode: block.mode, startedAt: block.startedAt,
       ...(block.intensity ? { intensity: block.intensity } : {}), ...(block.endedAt !== undefined ? { endedAt: block.endedAt } : {}),
       ...(block.spentMs !== undefined ? { spentMs: block.spentMs } : {}), ...(block.reflection !== undefined ? { reflection: block.reflection } : {}),
       ...(block.context.scope ? { scope: block.context.scope } : {}), ...(block.context.material ? { materialId: block.context.material.id } : {}) })),
@@ -74,7 +74,7 @@ export function projectWorkspace(workspace: ValidatedWorkspace, now: number): St
       assistance: draft.assistance, uncertainties: draft.uncertainties, confidence: draft.confidence, receivedAt: draft.receivedAt }))),
     mistakes, rewards: collections?.rewards ?? [],
   })
-  const active = blocks.find(block => block.endedAt === undefined)
+  const active = blocks.find(block => !block.courseSessionId && block.endedAt === undefined)
   const question = active?.questions.find(question => question.id === active.currentQuestionId)
   if (active && question) {
     const candidates = active.responses.filter(response => response.questionId === question.id)

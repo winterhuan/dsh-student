@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-/** Read-only Student validation and on-demand authoring resources for native shell calls. */
+/** Legacy file inspection and authenticated Host course operations. */
+import { callCourseHost } from './records/cli.ts'
+import type { CourseCommand } from './records/courses.ts'
 import { parseArgs } from 'node:util'
 import { readWorkspace } from './files/read.ts'
 import { nodeStudyFiles } from './files/node.ts'
@@ -9,9 +11,13 @@ import { readBackups, backupVersions } from './files/recovery.ts'
 import { authoringKind, authoringSchema, authoringExample } from './files/resources.ts'
 
 try {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { workspace: { type: 'string' }, help: { type: 'boolean' } } })
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { workspace: { type: 'string' }, help: { type: 'boolean' }, url: { type: 'string' }, session: { type: 'string' }, id: { type: 'string' }, draft: { type: 'string' } } })
   if (values.help) {
-    console.log('node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nRead-only validation and on-demand source-derived resources. No writes, revisions, backups or repairs.')
+    console.log('node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records. Read-only source-derived resources. No writes, revisions, backups or repairs.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|migrate|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.')
+  } else if (values.url) {
+    const action = positionals[0]
+    if (positionals.length !== 1 || !['list', 'read', 'validate', 'schema', 'profile', 'prepare', 'continue', 'sync', 'migrate', 'backup', 'restore'].includes(action ?? '')) throw new Error('Choose a course operation; see --help.')
+    console.log(JSON.stringify(await callCourseHost(values.url, values.session ?? process.env.DSH_SESSION_ID ?? '', process.env.STUDENT_HOST_COOKIE ?? '', { action: action as CourseCommand['action'], ...(values.id ? { id: values.id } : {}), ...(values.draft ? { draftPath: values.draft } : {}) }, AbortSignal.timeout(300000))))
   } else if (positionals.length === 2 && (positionals[0] === 'schema' || positionals[0] === 'example')) {
     const kind = authoringKind(positionals[1])
     console.log(JSON.stringify(positionals[0] === 'schema' ? authoringSchema(kind) : authoringExample(kind), null, 2))
@@ -28,7 +34,7 @@ try {
     if (!ok && issues.length === 0) issues.push({ path: '.study/settings.json', field: '', rule: read.status, correction: read.status === 'legacy' ? 'Preserve the legacy source and explicitly migrate it before publishing format 2 files.' : 'Create valid term settings, then validate the complete operation.' })
     const files: { path: string; version: string; kind?: string; termId?: string; id?: string }[] = read.files.map(file => ({ path: file.path, version: file.version, ...(file.file ? { kind: file.file.kind, termId: file.file.termId, ...('id' in file.file ? { id: file.file.id } : {}) } : {}) }))
     if (lessons.observation) files.push({ path: '.study/openmaic-lessons.json', version: lessons.observation.version, kind: 'openmaic-lessons' })
-    const output = { ok, status: read.status, lessons: lessons.status, fileCount: files.length, files: files.slice(0, 100), omittedFiles: Math.max(0, files.length - 100), issues: issues.slice(0, 20).map(issue => ({ path: issue.path.slice(0, 240), field: issue.field.slice(0, 240), rule: issue.rule.slice(0, 80), correction: issue.correction.slice(0, 500) })), omittedIssues: Math.max(0, issues.length - 20), backupIssues: backups.issues.slice(0, 20).map(issue => ({ path: issue.path.slice(0, 240), field: issue.field.slice(0, 240), rule: issue.rule.slice(0, 80), correction: issue.correction.slice(0, 500) })), omittedBackupIssues: Math.max(0, backups.issues.length - 20), nativeDates: 'Native declarations require independent Host matching; this CLI supplies no consumed-input observations.' }
+    const output = { storage: 'legacy-files', ok, status: read.status, lessons: lessons.status, fileCount: files.length, files: files.slice(0, 100), omittedFiles: Math.max(0, files.length - 100), issues: issues.slice(0, 20).map(issue => ({ path: issue.path.slice(0, 240), field: issue.field.slice(0, 240), rule: issue.rule.slice(0, 80), correction: issue.correction.slice(0, 500) })), omittedIssues: Math.max(0, issues.length - 20), backupIssues: backups.issues.slice(0, 20).map(issue => ({ path: issue.path.slice(0, 240), field: issue.field.slice(0, 240), rule: issue.rule.slice(0, 80), correction: issue.correction.slice(0, 500) })), omittedBackupIssues: Math.max(0, backups.issues.length - 20), nativeDates: 'Native declarations require independent Host matching; this CLI supplies no consumed-input observations.' }
     while (Buffer.byteLength(JSON.stringify(output)) > 32767) {
       if (output.files.length > 0) { output.files.pop(); output.omittedFiles += 1 }
       else if (output.issues.length > 0) { output.issues.pop(); output.omittedIssues += 1 }

@@ -52,7 +52,7 @@ export interface LearningContinuation { nextAction: LearningNextAction | null; g
 export function learningContinuation(workspace: ValidatedWorkspace, state: StudyState, now: number, subject?: CurriculumSubject, sourceVerification?: WorkspaceRead['sourceVerification'], selection?: 'main'): LearningContinuation {
   const knowledge = effectiveKnowledge(workspace.collections?.knowledge)
   const index = evidenceOf(state)
-  const active = workspace.blocks.find(block => block.endedAt === undefined && (!subject || block.subject === subject))
+  const active = workspace.blocks.find(block => !block.courseSessionId && block.endedAt === undefined && (!subject || block.subject === subject))
   const current = active?.questions.find(question => question.id === active.currentQuestionId)
   const ordered = workspace.blocks.slice().sort((a, b) => b.startedAt - a.startedAt || a.id.localeCompare(b.id))
   const subjectBlocks = ordered.filter(block => !subject || block.subject === subject)

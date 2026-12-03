@@ -1,6 +1,7 @@
 /** Authorized playback opening preserves original Student lesson and learner ownership. */
 import { createHash } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-typert-registry'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
@@ -9,10 +10,11 @@ import { z } from 'zod'
 import type { OpenmaicGenerationResult } from './generation.ts'
 import { courseReviewInput, reviewQuestionsCurrent } from './review-input.ts'
 import { OpenmaicError } from './connection.ts'
-import { validateCourseWorkspace } from '../files/course-validation.ts'
+import { hasCourseWorkspace, validateCourseWorkspace } from '../files/course-validation.ts'
 import { readStudentWorkspace } from '../transport.ts'
 import { applicationStudyFiles } from '../files/application.ts'
 import { readWorkspace } from '../files/read.ts'
+import { lessonFileSchema } from '../openmaic.ts'
 import { readLessonFile } from '../files/lessons.ts'
 import type { StudentSessionId } from '../types.ts'
 import type { OpenmaicBrowserResult } from './browser.ts'
@@ -40,7 +42,7 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
     const read = await readWorkspace(files, signal)
     const lessons = await readLessonFile(files, signal)
     const mini = lessons.file?.miniLessons?.find(item => item.id === miniId)
-    if (read.status !== 'valid' || !read.workspace || lessons.status !== 'valid' || !mini || validateCourseWorkspace(lessons.file!, read.workspace).length) throw new Error('Restore valid original mini-lesson ownership.')
+    if (!hasCourseWorkspace(read) || lessons.status !== 'valid' || !mini || validateCourseWorkspace(lessons.file!, read.workspace).length) throw new Error('Restore valid original mini-lesson ownership.')
     const bytes = await files.read(mini.contentPath, signal, 262144)
     if (createHash('sha256').update(bytes).digest('hex') !== mini.contentHash) throw new Error('The saved mini-lesson content has changed. Review and save a new content revision.')
     const latest = await readLessonFile(files, signal)
@@ -61,7 +63,7 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
     const read = await readWorkspace(fs, signal)
     const lessons = await readLessonFile(fs, signal)
     const lesson = lessons.file?.lessons.find(item => item.id === lessonId)
-    if (read.status !== 'valid' || !read.workspace || lessons.status !== 'valid' || !lesson?.learnerId || !lesson.termId || !lesson.blockId || lesson.learnerId !== read.workspace.settings.learnerId || lesson.termId !== read.workspace.settings.termId || !read.workspace.blocks.some(block => block.id === lesson.blockId)) throw new Error('Restore the original lesson ownership before checking its job.')
+    if (!hasCourseWorkspace(read) || lessons.status !== 'valid' || !lesson?.learnerId || !lesson.termId || !lesson.blockId || lesson.learnerId !== read.workspace.settings.learnerId || lesson.termId !== read.workspace.settings.termId || !read.workspace.blocks.some(block => block.id === lesson.blockId)) throw new Error('Restore the original lesson ownership before checking its job.')
     try { return { checkedAt: Date.now(), result: await this.ctx.studentOpenmaic.generation(agent.session.header.cwd).poll({ learnerId: lesson.learnerId, termId: lesson.termId, blockId: lesson.blockId, ...(lesson.jobId ? { jobId: lesson.jobId } : {}) }, signal) } }
     catch (error) { if (signal.aborted) throw error; return { checkedAt: Date.now(), failure: error instanceof OpenmaicError ? error.code : 'service-unavailable' } }
   }
@@ -76,8 +78,14 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
   async open(sessionId: StudentSessionId, lessonId: string, signal: AbortSignal): Promise<OpenmaicPlaybackResult> {
     const agent = this.ctx.agents.get(sessionId)
     if (!agent || agent.session.id !== sessionId || agent.session.header.parentSession || agent.session.header.origin === 'subagent') return { status: 'unavailable', reason: 'Open the original Student conversation to continue this classroom.' }
+    const records = agent.ctx.get('studentRecords')
+    return records && agent.session.header.cwd
+      ? records.run(agent.session.header.cwd, () => this.openLesson(agent, sessionId, lessonId, signal))
+      : this.openLesson(agent, sessionId, lessonId, signal)
+  }
+  private async openLesson(agent: Agent, sessionId: StudentSessionId, lessonId: string, signal: AbortSignal): Promise<OpenmaicPlaybackResult> {
     const { read } = await readStudentWorkspace({ agent, signal }, this.ctx)
-    if (!read.workspace) return { status: 'unavailable', reason: 'Restore valid Student files before opening this classroom.' }
+    if (!hasCourseWorkspace(read)) return { status: 'unavailable', reason: 'Restore valid Student files before opening this classroom.' }
     const settings = z.object({ learnerId: z.string(), termId: z.string() }).safeParse(read.workspace.settings)
     const files = applicationStudyFiles({ agent, signal })
     const lessons = await readLessonFile(files, signal)
@@ -110,7 +118,20 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
     if (prepared.binding.bindingId !== lesson.feedback.bindingId || !prepared.questions.every(question => block?.questions.some(saved => saved.openmaic?.bindingId === question.bindingId && saved.openmaic.sceneId === question.sceneId && saved.openmaic.questionId === question.questionId && saved.openmaic.snapshotHash === question.snapshotHash))) return { status: 'ownership-unresolved', reason: 'Save every prepared original question in its learning block before opening this classroom.' }
     const latest = await readWorkspace(files, signal)
     const finalLessons = await readLessonFile(files, signal)
-    if (latest.status !== 'valid' || JSON.stringify(latest.files.map(file => [file.path, file.targetKey, file.version])) !== JSON.stringify(read.files.map(file => [file.path, file.targetKey, file.version])) || finalLessons.observation?.version !== lessons.observation?.version || finalLessons.observation?.targetKey !== lessons.observation?.targetKey) return { status: 'ownership-unresolved', reason: 'Learning files changed during preparation; continue the original classroom after reading them again.' }
-    return this.ctx.studentOpenmaic.browser.open(lesson.classroomId, signal)
+    if (!hasCourseWorkspace(latest) || JSON.stringify(latest.files.map(file => [file.path, file.targetKey, file.version])) !== JSON.stringify(read.files.map(file => [file.path, file.targetKey, file.version])) || finalLessons.observation?.version !== lessons.observation?.version || finalLessons.observation?.targetKey !== lessons.observation?.targetKey) return { status: 'ownership-unresolved', reason: 'Learning files changed during preparation; continue the original classroom after reading them again.' }
+    const records = agent.ctx.get('studentRecords')
+    const store = records?.current(agent.session.header.cwd!)
+    if (store) records!.assertProtected({ agent, signal })
+    const result = await this.ctx.studentOpenmaic.browser.open(lesson.classroomId, signal)
+    if (result.status === 'opened' && records && store) {
+      const path = '.study/openmaic-lessons.json', saved = store.read(path)!
+      const log = lessonFileSchema.parse(JSON.parse(saved.body))
+      const contextPath = `.study/activity-context/${createHash('sha256').update(sessionId).digest('hex')}.json`
+      await records.commit(store, files, [
+        { path, expected: String(saved.revision), body: JSON.stringify({ ...log, lessons: log.lessons.map(row => row.id === lessonId ? { ...row, activity: { state: 'learning', blockId: lesson.blockId }, updatedAt: new Date().toISOString() } : row) }) },
+        { path: contextPath, expected: store.read(contextPath) ? String(store.read(contextPath)!.revision) : null, body: JSON.stringify({ sessionId, lessonId, blockId: lesson.blockId, learnerId: lesson.learnerId, termId: lesson.termId }) },
+      ], signal)
+    }
+    return result
   }
 }

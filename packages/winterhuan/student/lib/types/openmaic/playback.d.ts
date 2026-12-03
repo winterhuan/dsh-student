@@ -48,5 +48,6 @@ export declare class StudentOpenmaicPlayback extends TypertRemoteService {
      * @returns Safe playback, unresolved ownership or recovery outcome.
      */
     open(sessionId: StudentSessionId, lessonId: string, signal: AbortSignal): Promise<OpenmaicPlaybackResult>;
+    private openLesson;
 }
 //# sourceMappingURL=playback.d.ts.map

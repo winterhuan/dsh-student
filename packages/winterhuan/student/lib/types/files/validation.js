@@ -15,9 +15,10 @@ import { errorTypesBySubject } from "../vocabulary.js";
  * @param prior - preserved valid file versions for used-content comparison.
  * @param nativeSources - matching consumed input versions resolved from native Session records.
  * @param openmaicSources - independently authorized original official submissions and grading.
+ * @param courseOnly - Skip daily scheduling dependencies for course records.
  * @returns bounded issues and independently valid workspace entities.
  */
-export function validateStudyFiles(input, prior = [], nativeSources = [], openmaicSources = []) {
+export function validateStudyFiles(input, prior = [], nativeSources = [], openmaicSources = [], courseOnly = false) {
     const issues = [];
     const files = [];
     const paths = new Set();
@@ -138,7 +139,7 @@ export function validateStudyFiles(input, prior = [], nativeSources = [], openma
                 fail(`.study/blocks/${block.id}.json`, 'rounds', 'daily-review-limit', 'Keep automatic review to two entered families across subjects on this Shanghai date; preserve unfinished-round consumption.');
         }
     }
-    for (const block of blocks.filter(block => block.endedAt === undefined)) {
+    for (const block of blocks.filter(block => !block.courseSessionId && block.endedAt === undefined)) {
         const current = block.questions.find(question => question.id === block.currentQuestionId);
         if (!current?.capability || current.openmaic || current.phase === 'demo' || block.responses.some(response => response.questionId === current.id))
             continue;
@@ -149,7 +150,8 @@ export function validateStudyFiles(input, prior = [], nativeSources = [], openma
     for (const old of prior)
         if (old.file.kind === 'block' && old.file.termId === settings.termId && old.file.rounds?.length && !files.some(entry => entry.path === old.path && entry.file.kind === 'block'))
             fail(old.path, 'rounds', 'round-history', 'Restore the original activity containing the saved round; removing its file cannot release an allowance.');
-    validateDailyPlans(workspace, prior, fail);
+    if (!courseOnly)
+        validateDailyPlans(workspace, prior, fail);
     const officialSources = new Set();
     const evidenceIds = new Set();
     for (const [i, reference] of (settings.evidenceReferences ?? []).entries()) {
@@ -176,7 +178,7 @@ export function validateStudyFiles(input, prior = [], nativeSources = [], openma
         if (course.progress && !curriculumFor(settings.profile, course.subject)?.units.some(unit => unit.id === course.progress?.unitId))
             fail('.study/settings.json', 'courses.progress.unitId', 'school-progress', 'Confirm a unit in the current knowledge map.');
     }
-    if (blocks.filter(block => block.endedAt === undefined).length > 1)
+    if (blocks.filter(block => !block.courseSessionId && block.endedAt === undefined).length > 1)
         fail('.study/blocks', '', 'active-block', 'End the previous block before starting another; retain its pending responses.');
     for (const { path, file } of files) {
         if (file.learnerId !== undefined && file.learnerId !== settings.learnerId)

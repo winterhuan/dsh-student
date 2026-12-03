@@ -26,7 +26,7 @@ export const openmaicQuestionSchema = z.object({ bindingId: sourceId, sceneId: s
 export const feedbackBindingSchema = z.object({ bindingId: sourceId, learnerId: knowledgeIdSchema, termId: knowledgeIdSchema, blockId: knowledgeIdSchema, goalId: knowledgeIdSchema, familyId: knowledgeIdSchema, scope: capabilityScopeSchema }).strict();
 /** Unassociated source facts stay within their original academic owner and never become response evidence. */
 export const pendingOpenmaicSchema = z.object({ binding: feedbackBindingSchema, record: officialRuntimeRecordSchema, reason: z.enum(['missing-submission', 'conflicting-submissions', 'ambiguous-session', 'unresolved-question']) }).strict();
-/** Agent advances this business checkpoint only after independent consumer acceptance. */
+/** Host advances this capture checkpoint atomically with saved original answers; it does not grant assessed evidence. */
 export const feedbackCheckpointSchema = z.object({ bindingId: sourceId, attempts: z.array(z.object({ attemptId: sourceId, seq: z.number().int().min(-1) }).strict()).max(100) }).strict().superRefine((checkpoint, ctx) => {
     if (new Set(checkpoint.attempts.map(attempt => attempt.attemptId)).size !== checkpoint.attempts.length)
         ctx.addIssue({ code: 'custom', path: ['attempts'], message: 'Keep one checkpoint head per original attempt.' });

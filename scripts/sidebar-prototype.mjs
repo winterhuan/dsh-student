@@ -1,9 +1,8 @@
-/** Run the throwaway sidebar in a real DSH profile with a prepared OpenMAIC component menu. */
+/** Run the production learning UI in an isolated DSH acceptance profile. */
 import { execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { isIP } from 'node:net'
-import { cp, mkdir, readFile, writeFile, realpath, symlink } from 'node:fs/promises'
+import { cp, mkdir, writeFile, realpath, symlink } from 'node:fs/promises'
 import { tsImport } from 'tsx/esm/api'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,8 +13,7 @@ const project = join(scratch, '学习工作台演示')
 const home = join(scratch, 'home')
 const profileRoot = join(home, 'profiles/preview')
 const env = { ...process.env, DSH_HOME: home, DSH_AGENTS_HOME: join(scratch, 'agents'), DSH_TELEMETRY_DISABLED: '1' }
-execFileSync('pnpm', ['run', 'build:host'], { cwd: repo, stdio: 'inherit' })
-execFileSync('pnpm', ['run', 'build:client'], { cwd: repo, env: { ...env, NODE_ENV: 'development', DSH_CLIENT_SIDEBAR_PROTOTYPE: 'true' }, stdio: 'inherit' })
+execFileSync('pnpm', ['run', 'build'], { cwd: repo, env: { ...env, NODE_ENV: 'production' }, stdio: 'inherit' })
 await mkdir(join(project, '.study/components'), { recursive: true })
 // Optional local copies keep textbook browsing available without touching the learner's workspace.
 if (existsSync(join(scratch, 'textbooks'))) await cp(join(scratch, 'textbooks'), join(project, '.study/textbooks'), { recursive: true, force: false })
@@ -42,16 +40,7 @@ const goalIds = ['m.mul-meaning']
 const course = { id: 'multiplication', ...owner, subject: 'math', unit, revision: 1, currentMaterialRevision: 'v1',
   materials: [{ revision: 'v1', edition, sourcePath: locator, sourceRevision: '1', directory: [title], position: 'studying', currentSectionId: 'arrays', confirmation: { quote: '演示进度为表内乘法单元的乘法意义', at: now } }],
   sections: [{ id: 'arrays', title, goalIds, scope, kind: 'lesson', materialRevision: 'v1', prerequisiteIds: [] }] }
-const widgetActions = await readFile(join(repo, 'scripts/sidebar-prototype/widget-actions.js'), 'utf8')
-const miniLessons = []
-for (const [id, title] of [['array', '摆一摆点阵'], ['groups', '换个方向数一数']]) {
-  const contentPath = `.study/components/${id}.html`
-  const template = await readFile(join(repo, 'scripts/sidebar-prototype', id + '.html'), 'utf8')
-  const bytes = Buffer.from(template.replace('<!-- widget-actions -->', () => '<script>' + widgetActions + '</script>'))
-  await writeFile(join(project, contentPath), bytes)
-  miniLessons.push({ id, ...owner, subject: 'math', revision: 'v1', goalIds, scope: { ...scope, description: title }, purpose: 'explanation', contentPath, contentHash: createHash('sha256').update(bytes).digest('hex'), createdAt: now })
-}
-if (!existsSync(join(project, '.study/openmaic-lessons.json'))) await writeFile(join(project, '.study/openmaic-lessons.json'), JSON.stringify(lessonFileSchema.parse({ format: 2, lessons: [], courses: [course], miniLessons })))
+if (!existsSync(join(project, '.study/openmaic-lessons.json'))) await writeFile(join(project, '.study/openmaic-lessons.json'), JSON.stringify(lessonFileSchema.parse({ format: 2, lessons: [], courses: [course], miniLessons: [] })))
 
 const bin = await realpath(execFileSync('which', ['dsh'], { encoding: 'utf8' }).trim())
 const fixture = join(scratch, 'fixture.mjs')

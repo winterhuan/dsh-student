@@ -17,18 +17,16 @@ import { NS, zh, en } from './locales.ts'
 import { tutorBridge, studentSessionBridge, type StudentSessionActions, type StudyPhoto } from './bridge.ts'
 import { StudyDesk } from './desk.tsx'
 import { TextbookLibrary, type TextbookActions } from './textbooks-view.tsx'
-import { createLearningPrototypeStore } from './learning-prototype-store.ts'
-import { SidebarPrototype, KnowledgePrototype } from './sidebar-prototype.tsx'
-import { SidebarDesignPrototype } from './sidebar-design-prototype.tsx'
-import { KnowledgeLibrary, PrototypeShelf, createShelfPrototypeStore } from './knowledge/library.tsx'
+import { LearningSidebar, KnowledgeHome } from './learning-content.tsx'
+import { KnowledgeShelf, createShelfStore } from './knowledge/library.tsx'
 import { NS as knowledgeNS, zh as knowledgeZh, en as knowledgeEn } from './knowledge/copy.ts'
 import { registerTeachingAids } from './teaching-aids.tsx'
 import { mountStudentResource } from './resource.ts'
 import { createStudentDraftStore } from './drafts.tsx'
 import { createStudentManualActions } from './manual-actions.ts'
 import type { StudentSessionId } from '../types.ts'
-import type { KnowledgeGeneration, KnowledgeLessonSelection } from '../knowledge/schema.ts'
-import { knowledgeGenerationPrompt, readingLessonPrompt } from './prompts.ts'
+import type { KnowledgeGeneration } from '../knowledge/schema.ts'
+import { knowledgeGenerationPrompt } from './prompts.ts'
 
 export const name = 'student'
 export const inject = ['slots', 'sessions', 'workspaces', 'uiSession', 'uiWorkspace', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout']
@@ -62,10 +60,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
 type Props = PropsRuntime<'student.desk'> & PropsLocale<typeof NS> & PropsStore<ReturnType<typeof createStudentDraftStore>> & ReturnType<typeof studentCallbacks>
 
-function Desk({ sessionId, visible, running, pending, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, saveDaily, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, openKnowledge }: Props) {
-  return <StudyDesk key={sessionId} {...{ sessionId, visible, running, pending, openKnowledge }} {...sessionActions(sessionId)} ask={(text, photo) => askStudent(sessionId, text, photo)} t={t} useResource={useResource<'student'>} readMini={miniId => readMini(sessionId, miniId)} openLesson={lessonId => openLesson(sessionId, lessonId)} pollLesson={(lessonId, signal) => pollLesson(sessionId, lessonId, signal)} {...{ useStore, actions, saveSettings, saveWorksheet, saveDaily, inspectSubmission }} />
-}
-
 function KnowledgeIcon({ size }: PropsRuntime<'sidebar.panellist'>) { return <IconLayersOutlineRegular size={size} /> }
 function KnowledgeTools({ sessionId, useSessions, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, saveDaily, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, textbookActions }: PropsRuntime<'student.knowledge.tools'> & Omit<Props, 'visible' | 'running' | 'pending'>) {
   const running = useSessions(state => state.byId[sessionId]?.running ?? false)
@@ -93,7 +87,6 @@ export async function apply(context: Context): Promise<void> {
   }), 'student: sidebar')
   context.inject(['remote.student', 'remote.studentOpenmaicPlayback'], scope => {
     const store = createStudentDraftStore()
-    const prototype = process.env.NODE_ENV !== 'production' && (process.env.DSH_CLIENT_SIDEBAR_PROTOTYPE === 'true' || new URLSearchParams(window.location.search).has('variant'))
     const generation = {
       async create(source: StudentSessionId) {
         const workspace = scope.workspaces.list.getSnapshot().items.find(item => item.sessionIds.includes(source))
@@ -106,26 +99,13 @@ export async function apply(context: Context): Promise<void> {
         scope.uiWorkspace.openSession(sessionId)
       },
     }
-    if (prototype) {
-      const demo = createLearningPrototypeStore()
-      const { openLesson, readMini, textbookActions } = studentCallbacks(scope)
-      scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgePrototype))
-      scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfPrototypeStore(), inject: () => ({ embedded: true, generation, async pairPhone(id: StudentSessionId) {
-        return textbookActions(id).pair()
-      } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, PrototypeShelf))
-      scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store: demo, inject: () => ({ openLesson, readMini }) }, new URLSearchParams(window.location.search).has('variant') ? SidebarDesignPrototype : SidebarPrototype))
-    } else {
-      scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: knowledgeNS, children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } }, inject: () => ({
-        generation,
-        async startLesson(sessionId: StudentSessionId, reading: KnowledgeLessonSelection, requestId: string) {
-          const result = await scope.remote.student.submitIntent(sessionId, { requestId, intent: { version: 2, nativeSessionId: sessionId, reading, request: readingLessonPrompt } }, new AbortController().signal)
-          if (!result.ok) throw new Error(result.error.message)
-          scope.uiWorkspace.openSession(sessionId)
-        },
-      }) }, KnowledgeLibrary))
-      scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, store, inject: () => studentCallbacks(scope) }, Desk))
-    }
-    scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => prototype ? t('menuLibrary') : scope.locale.bind(knowledgeNS)('title'), locale: knowledgeNS }, KnowledgeIcon))
+    const { openLesson, pollLesson, textbookActions, openKnowledge, askStudent } = studentCallbacks(scope)
+    scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgeHome))
+    scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfStore(), inject: () => ({ embedded: true, generation, async pairPhone(id: StudentSessionId) {
+      return textbookActions(id).pair()
+    } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeShelf))
+    scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, inject: () => ({ openLesson, pollLesson, openKnowledge, prepareLesson: async (sessionId: StudentSessionId, id: string) => { const result = await scope.remote.student.course(sessionId, { action: 'continue', id }, new AbortController().signal); if (!result.ok) throw new Error(result.error.message); if (result.value && typeof result.value === 'object' && !Array.isArray(result.value) && result.value.status === 'review-rejected') await askStudent(sessionId, `课程 ${id} 未通过复核。读取原课程与具体原因；尚未提交时修订教学草稿并用 study_course prepare 保存，再继续。已提交的课程保留原记录，说明如何重新选择教材创建替代课程。`) }, resumeRequest: async (sessionId: StudentSessionId, id: string) => { await askStudent(sessionId, `请加载 study，用 study_course action=read id=${id} 继续已保存的请求；复用原身份、原教材和已完成阶段，不创建每日计划。`) }, syncLesson: async (sessionId: StudentSessionId, id: string) => { const result = await scope.remote.student.course(sessionId, { action: 'sync', id }, new AbortController().signal); if (!result.ok) throw new Error(result.error.message) } }) }, LearningSidebar))
+    scope.slots.inject('sidebar.panellist', () => scope.slots.register({ name: 'sidebar.panellist', id: knowledgePanel, order: 24, label: () => t('menuLibrary'), locale: knowledgeNS }, KnowledgeIcon))
     scope.slots.inject('student.knowledge.tools', () => scope.slots.register({ name: 'student.knowledge.tools', locale: NS, store, inject: () => studentCallbacks(scope) }, KnowledgeTools))
     scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: '@winterhuan/dsh-student', children: { 'student.desk': { kind: 'single', scope: 'root' } } }, Sidebar))
   })

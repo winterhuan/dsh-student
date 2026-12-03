@@ -39,6 +39,7 @@ export declare function activeSession(state: StudyState): {
     mode: "review" | "foundation" | "diagnose" | "school" | "explore";
     startedAt: number;
     intensity?: "light" | "standard" | "deep" | undefined;
+    courseSessionId?: string | undefined;
     endedAt?: number | undefined;
     spentMs?: number | undefined;
     materialId?: string | undefined;

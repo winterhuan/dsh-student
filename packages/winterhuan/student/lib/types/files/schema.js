@@ -72,6 +72,7 @@ export const responseSchema = z.object({ id: responseId, questionId: id, rawResp
     answerDate: answerDateSchema.optional(), source: responseSourceSchema }).strict();
 /** The current assessment of one response. A correction replaces this entry under the same response identity. */
 export const assessmentSchema = z.object({ id, responseId, result: z.enum(['correct', 'partial', 'incorrect', 'unassessed', 'stuck']),
+    contentReviewId: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
     assistance: assistanceSchema, feedback: text, answerEvidence: text, assessedAt: time, correctedAt: time.optional(),
     criteria: z.array(z.enum(['basic', 'method', 'variation'])).min(1).max(3).optional(),
     criterionCorrection: z.object({ sessionId: text, messageId: text, inputVersion: text, rawResponse: text }).strict().optional(),
@@ -89,6 +90,7 @@ export const termSettingsSchema = z.object({ ...base, kind: z.literal('term-sett
 }).strict();
 /** One block owns its historical course context, questions, responses, hints and assessments. */
 export const blockSchema = z.object({ ...base, kind: z.literal('block'), id: blockId, subject,
+    courseSessionId: z.string().min(1).max(200).optional(),
     mode: stateSchema.shape.sessions.element.shape.mode, intensity: stateSchema.shape.sessions.element.shape.intensity,
     startedAt: time, endedAt: time.optional(), pausedAt: time.optional(), spentMs: time.optional(), reflection: z.string().max(2000).optional(),
     context: z.object({ profile: stateSchema.shape.profile.optional(), pendingProfile: text.optional(), scope: scope.optional(), material: stateSchema.shape.materials.element.optional() }).strict(),

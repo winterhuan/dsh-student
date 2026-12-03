@@ -7,7 +7,7 @@ import type { KnowledgeResource } from '../src/client/resource.ts'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import { KnowledgeContent, readingText } from '../src/client/knowledge/library.tsx'
 import { en } from '../src/client/knowledge/copy.ts'
-import { KnowledgePrototype } from '../src/client/sidebar-prototype.tsx'
+import { KnowledgeHome } from '../src/client/learning-content.tsx'
 import { en as deskEn } from '../src/client/locales.ts'
 
 afterEach(() => { cleanup(); window.history.replaceState(null, '', '/') })
@@ -61,10 +61,10 @@ it('opens the primary library directly on the school books and keeps study actio
   const t = (key: keyof typeof deskEn) => deskEn[key]
   function Library({ region = '上海市', schoolSystem = 'five-four', grade = 2, term = 'first' }) {
     const resource = (address: string) => ({ status: 'live', failure: undefined, value: { status: 'valid', versions: [],
-      data: JSON.parse(new URL(address).searchParams.get('query')!).kind === 'dashboard'
-        ? { serverNow: 1, revision: 1, study: { profile: { region, schoolSystem, grade, term }, courses: [], materials: [] }, interactiveLessons: { lessons: [] } }
+      data: JSON.parse(new URL(address).searchParams.get('query')!).kind === 'settings'
+        ? { profile: { region, schoolSystem, grade, term }, termId: 'term', courses: [], materials: [] }
         : { learnerId: 'learner', termId: 'term' } } })
-    return <KnowledgePrototype t={t} useSessions={() => [{ id: props.sessionId, cwd: '/books' }]} useResource={resource} renderSlot={(_, { maintenance }) => <div hidden={maintenance}><KnowledgeContent {...props} embedded /></div>} />
+    return <KnowledgeHome t={t} useSessions={() => [{ id: props.sessionId, cwd: '/books' }]} useResource={resource} renderSlot={(_, { maintenance }) => <div hidden={maintenance}><KnowledgeContent {...props} embedded /></div>} />
   }
   const view = render(<Library />)
   expect(screen.getByText('上海市 · ' + deskEn['five-four'] + ' · Grade 2 · First term')).toBeTruthy()
@@ -160,14 +160,15 @@ it('blocks duplicate in-flight starts and unconfirmed pages', async () => {
   expect(screen.getByText(en.proofreadFirst)).toBeTruthy()
 })
 
-it.each(['course', 'widget'] as const)('generates %s for a chapter or unit and retries submission in the same new session', async mode => {
+it.each([{ mode: 'course', embedded: true }, { mode: 'course', embedded: false }, { mode: 'widget', embedded: false }] as const)('generates $mode (embedded: $embedded) for a chapter or unit and retries in the same session', async ({ mode, embedded }) => {
   const { props, rerender } = fixture()
   const destination = SessionId('new-session')
   const generation = { create: vi.fn(async () => destination), submit: vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValue(undefined) }
-  rerender(<KnowledgeContent {...props} embedded generation={generation} />)
+  rerender(<KnowledgeContent {...props} embedded={embedded} generation={generation} />)
   fireEvent.click(screen.getByRole('button', { name: 'Chinese' }))
   const concepts = within(screen.getByRole('region', { name: en.associated }))
   const chapter = within(concepts.getByRole('group', { name: 'Chinese first lesson' }))
+  if (embedded) expect(screen.queryByRole('button', { name: en.widget })).toBeNull()
   const generateButton = chapter.getByRole('button', { name: en[mode] })
   expect(generateButton.compareDocumentPosition(concepts.getByText(en.associated))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   fireEvent.click(generateButton)
@@ -179,6 +180,7 @@ it.each(['course', 'widget'] as const)('generates %s for a chapter or unit and r
   expect(generation.submit.mock.calls[0]).toEqual([destination, { mode, target: { lessonId: 'first' }, bookId: 'book0', indexSha256: 'a'.repeat(64) }, expect.any(String)])
   expect(generation.submit.mock.calls[1]).toEqual(generation.submit.mock.calls[0])
   fireEvent.click(within(screen.getByRole('navigation', { name: en.currentLocation })).getByRole('button', { name: 'Chinese' }))
+  if (embedded) expect(screen.queryByRole('button', { name: en.widget })).toBeNull()
   fireEvent.click(within(screen.getByRole('group', { name: 'Unit One' })).getByRole('button', { name: en[mode] }))
   await waitFor(() => expect(generation.create).toHaveBeenCalledTimes(2))
   expect(generation.submit).toHaveBeenLastCalledWith(destination, { mode, target: { unit: 'Unit One' }, bookId: 'book0', indexSha256: 'a'.repeat(64) }, expect.any(String))

@@ -261,6 +261,7 @@ export const stateSchema = z.object({
   courses: z.array(course).max(3),
   sessions: z.array(z.object({
     id, subject, mode: z.enum(['foundation', 'school', 'review', 'explore', 'diagnose']), intensity: z.enum(['light', 'standard', 'deep']).optional(),
+    courseSessionId: z.string().min(1).max(200).optional(),
     startedAt: time, endedAt: time.optional(), spentMs: time.optional(),
     materialId: id.optional(), unit: text.optional(), reflection: z.string().max(2000).optional(),
     scope: z.object({ grade: z.number().int().min(1).max(6), term: z.enum(['first', 'second']), units: z.array(id).max(20).optional(), objectiveIds: z.array(knowledgeIdSchema).max(60).optional() }).strict().optional(),

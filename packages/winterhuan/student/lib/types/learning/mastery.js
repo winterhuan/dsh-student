@@ -20,7 +20,7 @@ const RECHECK_AFTER = 35 * DAY;
 export function learningContinuation(workspace, state, now, subject, sourceVerification, selection) {
     const knowledge = effectiveKnowledge(workspace.collections?.knowledge);
     const index = evidenceOf(state);
-    const active = workspace.blocks.find(block => block.endedAt === undefined && (!subject || block.subject === subject));
+    const active = workspace.blocks.find(block => !block.courseSessionId && block.endedAt === undefined && (!subject || block.subject === subject));
     const current = active?.questions.find(question => question.id === active.currentQuestionId);
     const ordered = workspace.blocks.slice().sort((a, b) => b.startedAt - a.startedAt || a.id.localeCompare(b.id));
     const subjectBlocks = ordered.filter(block => !subject || block.subject === subject);

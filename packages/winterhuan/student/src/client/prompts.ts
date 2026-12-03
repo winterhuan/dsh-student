@@ -111,10 +111,8 @@ export const readingLessonPrompt = '请加载 study，先读 study_status kind=l
 
 /** Start authoring from the current library selection in the new Student session. */
 export function knowledgeGenerationPrompt(mode: 'course' | 'widget') {
-  const source = '请加载 study，读取 study_status kind=learning-context 的 native.inputs[].intention.generation。用 study_status kind=materials id=bookId 读取 selectedChapters（按 nextChapterOffset 翻页），逐章用 lessonId 读取 selectedPages（按 nextPageOffset 翻页）。阅读已校对正文，缺少已校对正文时按 original 和 sha256 核对教材原图；看不清时指出具体页码。单元覆盖所选单元各章，章节只覆盖所选一章。'
-  return source + (mode === 'course'
-    ? '本次选择完整互动课程。按 references/unit-courses.md 保存本范围的教学计划和问题计划，校验并调用 openmaic_generate，保存及跟进原 jobId，课程就绪并复核后打开。'
-    : '本次明确选择 OpenMAIC 组件问题学习。加载 openmaic-widget，按所选正文设计一个需要学生动手探究的问题，调用 openmaic_widget 展示可操作组件，再向学生提问，等待真实作答。按 references/unit-courses.md 保存对应 HTML 和 temporary miniLessons 供回看。')
+  if (mode === 'course') return '请加载 study，用 study_course action=list 找到本会话刚受理的课程请求，再用 action=read 读取请求与已保存教材正文。action=schema 获取教学草稿格式，编写草稿后用 action=prepare 提交；随后 action=continue 沿原课程生成、查询并复核。不要编辑正式学习文件，不创建每日计划。复核通过后提示从学习内容打开。失败保留原请求与任务，继续同一身份。'
+  return '请加载 study 和 openmaic-widget，按用户明确选择的教材范围生成解释组件。组件操作不计作答或掌握；不要修改正式学习记录。'
 }
 
 /** Daily choices are persisted by the native executor after checking observed versions. */

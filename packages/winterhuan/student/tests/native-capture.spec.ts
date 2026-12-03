@@ -30,6 +30,7 @@ import { queryWorkspace } from '../src/learning/queries.ts'
 import { dailyPlanSchema, type DailyTask } from '../src/files/schema.ts'
 import { nodeStudyFiles } from '../src/files/node.ts'
 import { readWorkspace } from '../src/files/read.ts'
+import { hasCourseWorkspace } from '../src/files/course-validation.ts'
 import { NOW, setup } from './fixtures.ts'
 
 class Replies extends LlmAdapter {
@@ -479,6 +480,23 @@ it('opens only an owned unchanged mini lesson without inference or writes', asyn
   expect(await playback.mini(f.agent.session.id, mini.id, signal)).toEqual({ id: mini.id, html })
   expect(f.adapter.requests).toEqual([])
   expect(await readFile(path, 'utf8')).toBe(original)
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(NOW)
+  onTestFinished(() => clock.mockRestore())
+  const day = new Date(NOW).toLocaleDateString('en-CA', { timeZone: 'Asia/Shanghai' })
+  await mkdir(join(f.cwd, '.study/plans'), { recursive: true })
+  const invalidPlan = join(f.cwd, '.study/plans', day + '.json')
+  await writeFile(invalidPlan, '{invalid')
+  const content = await f.ctx.student.query(f.agent.session.id, { kind: 'learning-content' }, signal)
+  expect(content).toMatchObject({ status: 'partial', data: { learnerId: mini.learnerId, catalog: { miniLessons: [mini] } } })
+  expect(await playback.mini(f.agent.session.id, mini.id, signal)).toEqual({ id: mini.id, html })
+  expect(await readFile(invalidPlan, 'utf8')).toBe('{invalid')
+  const read = await readWorkspace(nodeStudyFiles(f.cwd), signal)
+  expect(hasCourseWorkspace({ ...read, issues: Array.from({ length: 100 }, () => read.issues[0]!) })).toBe(false)
+  const invalidBlock = join(f.cwd, '.study/blocks/broken.json')
+  await writeFile(invalidBlock, '{invalid')
+  expect(await f.ctx.student.query(f.agent.session.id, { kind: 'learning-content' }, signal)).toMatchObject({ status: 'invalid', data: null })
+  await expect(playback.mini(f.agent.session.id, mini.id, signal)).rejects.toThrow('ownership')
+  await rm(invalidBlock)
   await writeFile(join(f.cwd, 'mini.html'), '<h2>Changed</h2>')
   await expect(playback.mini(f.agent.session.id, mini.id, signal)).rejects.toThrow('changed')
   await writeFile(path, JSON.stringify({ format: 2, lessons: [], miniLessons: [{ ...mini, learnerId: 'another-child' }] }))
@@ -500,12 +518,11 @@ it('measures the added tool context against the same native first-turn request',
   const f = await fixture()
   await f.answer('Start learning.')
   const request = f.adapter.requests[0]!
-  const before = structuredClone(request.tools ?? []).filter(tool => tool.name !== 'study_review')
-  for (const tool of before) if (tool.name === 'study_status') delete tool.parameters.properties!.lessonId
+  const before = structuredClone(request.tools ?? []).filter(tool => tool.name !== 'study_course')
   const messages = request.messages.reduce((sum, message) => sum + estimateMessage(message), 0)
   const prior = messages + estimateToolsTokens({ tools: before } as never)
   const current = messages + estimateToolsTokens({ tools: request.tools } as never)
-  console.log(JSON.stringify({ measurement: 'same native first-turn fixed-density estimate', before: prior, after: current, added: current - prior }))
+  process.stdout.write(JSON.stringify({ measurement: 'same native first-turn fixed-density estimate', before: prior, after: current, added: current - prior }) + '\n')
   expect(current - prior).toBeGreaterThan(0)
   expect(current - prior).toBeLessThan(1000)
 })

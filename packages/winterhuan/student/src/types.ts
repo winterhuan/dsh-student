@@ -1,4 +1,5 @@
 /** Student wire DTOs contain projections and current versions, never raw file bytes. */
+export type { CourseCommand } from './records/courses.ts'
 export type { Textbook, TextbookPage, TextbookContent, TextbookModel, TextbookCommand, TextbookReply, TextbookUpload, TextbookProcessing } from './textbooks/schema.ts'
 export type { TextbookPairing, TextbookDevice } from './textbooks/service.ts'
 import type { WorkspaceQuery, WorkspaceQueryResult } from './learning/queries.ts'
@@ -20,7 +21,7 @@ export interface StudentTransportConfig { refreshIntervalMs: number; maxWireByte
 /** Wire context excludes the internal complete receipt-observation list. */
 export interface NativeSourceView { status: 'available' | 'unavailable'; cut?: NativeSourceCut; inputs: NativeConsumedInput[]; admissions: NativeAdmission[]; omitted: number; omittedAdmissions: number; reason?: string }
 /** Query selector uses shared business query kinds and bounded pagination. */
-export type StudentQueryRequest = WorkspaceQuery | { kind: 'dashboard'; options?: Parameters<typeof dashboard>[2] }
+export type StudentQueryRequest = WorkspaceQuery | { kind: 'dashboard'; options?: Parameters<typeof dashboard>[2] } | { kind: 'learning-content' }
 /** Current validated projection, explicit partial status and independently observed Session cut. */
 export interface StudentQueryResult extends Omit<WorkspaceQueryResult<never>, 'data'> { data: StudentJsonValue; readAt: number; refreshAfter: number; token: string; native: NativeSourceView; backupIssues: FileIssue[] }
 /** Only changed snapshots or current read failures cross one resource stream. */
@@ -39,7 +40,7 @@ export interface StudentSubmissionInspection { requestId: string; admission: 'ac
 /** Explicit learning return/continue/resume or pause of one bound classroom's native feedback intent. */
 export interface StudentFeedbackSyncRequest { lessonId: string; trigger: 'return' | 'continue' | 'resume' | 'pause' }
 /** Native queue admission is separate from independently accepted saved learning facts. */
-export interface StudentFeedbackSyncReply { lessonId: string; status: 'queued' | 'coalesced' | 'paused' | 'unavailable'; messageId?: string }
+export interface StudentFeedbackSyncReply { lessonId: string; status: 'saved' | 'queued' | 'coalesced' | 'paused' | 'unavailable'; messageId?: string }
 
 /** Compact panel admission uses the native request identity without writing learning files. */
 export interface StudentPanelRequest { requestId: string; intent: import('./panel-intent.ts').PanelIntent; photo?: { mediaType: 'image/png' | 'image/jpeg' | 'image/webp'; data: string; name: string } }

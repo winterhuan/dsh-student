@@ -54,6 +54,14 @@ _Avoid_: Reference answer, model feedback
 
 _Avoid_: Learner response, new attempt
 
+**Content review**: A check of a **question instance**, its answer criteria and source material, or an **assessment** against the **learner response**, under the applicable review rules. It is distinct from the assessment itself and from verifying a parent's statement.
+
+_Avoid_: Assessment, parent confirmation, completed review
+
+**Review receipt**: A record of a **content review** outcome for specified content and review rules. It does not establish approval for changed content or prove that a learner has mastered a goal.
+
+_Avoid_: Assessment, mastery evidence
+
 **Transcription draft**: Photo-derived question and response text, with proposed interpretations, awaiting parent review.
 
 _Avoid_: Confirmed result, worksheet

@@ -28,9 +28,10 @@ export interface ValidationResult { valid: boolean; issues: FileIssue[]; files: 
  * @param prior - preserved valid file versions for used-content comparison.
  * @param nativeSources - matching consumed input versions resolved from native Session records.
  * @param openmaicSources - independently authorized original official submissions and grading.
+ * @param courseOnly - Skip daily scheduling dependencies for course records.
  * @returns bounded issues and independently valid workspace entities.
  */
-export function validateStudyFiles(input: readonly ParsedFile[], prior: readonly { path: string; file: OfficialFile }[] = [], nativeSources: readonly NativeInputObservation[] = [], openmaicSources: readonly OpenmaicInputObservation[] = []): ValidationResult {
+export function validateStudyFiles(input: readonly ParsedFile[], prior: readonly { path: string; file: OfficialFile }[] = [], nativeSources: readonly NativeInputObservation[] = [], openmaicSources: readonly OpenmaicInputObservation[] = [], courseOnly = false): ValidationResult {
   const issues: FileIssue[] = []
   const files: ValidationResult['files'] = []
   const paths = new Set<string>()
@@ -120,14 +121,14 @@ export function validateStudyFiles(input: readonly ParsedFile[], prior: readonly
       if (used.size > 2) fail(`.study/blocks/${block.id}.json`, 'rounds', 'daily-review-limit', 'Keep automatic review to two entered families across subjects on this Shanghai date; preserve unfinished-round consumption.')
     }
   }
-  for (const block of blocks.filter(block => block.endedAt === undefined)) {
+  for (const block of blocks.filter(block => !block.courseSessionId && block.endedAt === undefined)) {
     const current = block.questions.find(question => question.id === block.currentQuestionId)
     if (!current?.capability || current.openmaic || current.phase === 'demo' || block.responses.some(response => response.questionId === current.id)) continue
     const check = rounds.findLast(item => item.round.kind === 'check' && item.round.members.some(member => member.goalId === current.capability!.goalId))
     if (check && check.round.endedAt === undefined && check.round.presentedQuestionIds.length < 3 && !(check.block.id === block.id && check.round.presentedQuestionIds.includes(current.id))) fail(`.study/blocks/${block.id}.json`, 'currentQuestionId', 'round-presentation', 'Record this newly presented instance in its original check before answering; switching blocks retains that allowance.')
   }
   for (const old of prior) if (old.file.kind === 'block' && old.file.termId === settings.termId && old.file.rounds?.length && !files.some(entry => entry.path === old.path && entry.file.kind === 'block')) fail(old.path, 'rounds', 'round-history', 'Restore the original activity containing the saved round; removing its file cannot release an allowance.')
-  validateDailyPlans(workspace, prior, fail)
+  if (!courseOnly) validateDailyPlans(workspace, prior, fail)
   const officialSources = new Set<string>()
   const evidenceIds = new Set<string>()
   for (const [i, reference] of (settings.evidenceReferences ?? []).entries()) {
@@ -146,7 +147,7 @@ export function validateStudyFiles(input: readonly ParsedFile[], prior: readonly
     if (!material || material.subject !== course.subject || material.editionStatus !== 'identified' || !['official-textbook', 'school-material'].includes(material.kind)) fail('.study/settings.json', 'courses', 'course-material', 'Reference an identified school material of the same subject.')
     if (course.progress && !curriculumFor(settings.profile, course.subject)?.units.some(unit => unit.id === course.progress?.unitId)) fail('.study/settings.json', 'courses.progress.unitId', 'school-progress', 'Confirm a unit in the current knowledge map.')
   }
-  if (blocks.filter(block => block.endedAt === undefined).length > 1) fail('.study/blocks', '', 'active-block', 'End the previous block before starting another; retain its pending responses.')
+  if (blocks.filter(block => !block.courseSessionId && block.endedAt === undefined).length > 1) fail('.study/blocks', '', 'active-block', 'End the previous block before starting another; retain its pending responses.')
   for (const { path, file } of files) {
     if (file.learnerId !== undefined && file.learnerId !== settings.learnerId) fail(path, 'learnerId', 'learner-identity', 'Use the stable learner identity owning this term.')
     if (file.termId !== settings.termId) fail(path, 'termId', 'term-identity', 'Use the current term identity or preserve this entity in its original archive.')

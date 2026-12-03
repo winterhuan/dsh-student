@@ -1,20 +1,22 @@
-import { n as StudyReadCacheOwner, r as StudyBackupRetention, t as applicationStudyFiles } from "./application--ycCSVu1.js";
-import { Et as readInteractiveLessons, J as canonical, t as readWorkspace, vt as readLessonFile } from "./read-Boj0XEiW.js";
-import { C as textbookCommand, T as uploadSchema, _ as panelIntentSchema, d as readStudentWorkspace, g as panelDisplay, v as knowledgeIndexSchema, w as textbookId, y as TextbookError } from "./generation-CTOTI3f6.js";
-import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-MCT9NyK9.js";
-import { i as TextbookStore, n as selectedGenerationScope, r as selectedKnowledgeLesson, t as readKnowledge } from "./read-B6NdP0O5.js";
-import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-DE3s3A-l.js";
-import { n as saveManual, t as manualFields } from "./manual-BEbMpLOL.js";
+import { c as selectedGenerationScope, l as selectedKnowledgeLesson, n as courseOperation, r as courseRequests, s as readKnowledge, t as admitCourse, u as TextbookStore } from "./courses-xqLxECPa.js";
+import { a as StudentRecordStore, i as StudyBackupRetention, n as workspaceStudyFiles, o as formalRecordPath, r as StudyReadCacheOwner, s as recordHash, t as applicationStudyFiles } from "./application-BGyT-Azc.js";
+import { Et as readInteractiveLessons, J as canonical, Ut as hasCourseWorkspace, Wt as validateCourseWorkspace, t as readWorkspace, vt as readLessonFile } from "./read-B_eiJpyI.js";
+import { E as uploadSchema, T as textbookId, _ as panelIntentSchema, b as TextbookError, d as readStudentWorkspace, g as panelDisplay, w as textbookCommand, y as knowledgeIndexSchema } from "./generation-HJdBN7gc.js";
+import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-DYdkr9sq.js";
+import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-D7ffT8yR.js";
+import { n as saveManual, t as manualFields } from "./manual-B93C8sQy.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { defineTool } from "@deepseek-ai/dsh-tools";
-import { z } from "zod";
-import { Service } from "@deepseek-ai/cordis";
 import { X509Certificate, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import sharp from "sharp";
+import { z } from "zod";
 import { credentialKey } from "@deepseek-ai/dsh-credentials";
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, realpathSync, writeFileSync } from "node:fs";
+import { isAbsolute, join, relative } from "node:path";
+import { Service } from "@deepseek-ai/cordis";
+import sharp from "sharp";
 import z$1 from "@deepseek-ai/schemastery";
-import { networkInterfaces } from "node:os";
+import { homedir, networkInterfaces, tmpdir } from "node:os";
 import { Remote, RemoteError, TypertRemoteService, principalOf } from "@deepseek-ai/dsh-typert-protocol";
 import Include from "@deepseek-ai/cordis-plugin-include";
 import { setTimeout as setTimeout$1 } from "node:timers/promises";
@@ -23,6 +25,276 @@ import { createServer } from "node:https";
 import { isIP } from "node:net";
 import "node:async_hooks";
 import "node:util/types";
+//#region lib/types/records/service.js
+/** Host-owned SQLite records and explicit migration; source materials remain workspace files. */
+const contains = (root, path) => {
+	const rel = relative(root, path);
+	return rel === "" || !rel.startsWith("..") && !isAbsolute(rel);
+};
+/** One database per canonical workspace; disposal closes every connection. */
+var StudentRecords = class extends Service {
+	stores = /* @__PURE__ */ new Map();
+	migrations = /* @__PURE__ */ new Map();
+	operations = /* @__PURE__ */ new Map();
+	stopping = false;
+	lifetime;
+	root;
+	constructor(ctx, config = {}) {
+		super(ctx, "studentRecords");
+		this.lifetime = ctx.fiber;
+		const root = config.root ?? join(process.env.DSH_HOME || join(homedir(), ".dsh"), "student-records");
+		mkdirSync(root, {
+			recursive: true,
+			mode: 448
+		});
+		this.root = realpathSync(root);
+		ctx.effect(() => async () => {
+			this.stopping = true;
+			await Promise.allSettled([...this.operations.values(), ...this.migrations.values()]);
+			for (const store of this.stores.values()) store.close();
+		}, "student: SQLite");
+	}
+	/** Serialize workspace business operations and finish admitted work before closing SQLite. */
+	async run(workspace, operation) {
+		if (this.stopping || this.lifetime.uid === null) throw new Error("Student is stopping. Continue after the Host restarts.");
+		const owner = realpathSync(workspace), previous = this.operations.get(owner);
+		const next = (previous ? previous.catch(() => void 0) : Promise.resolve()).then(operation);
+		this.operations.set(owner, next);
+		try {
+			return await next;
+		} finally {
+			if (this.operations.get(owner) === next) this.operations.delete(owner);
+		}
+	}
+	/** Existing stores are read without importing or creating business records. */
+	current(workspace) {
+		const owner = realpathSync(workspace);
+		let store = this.stores.get(owner);
+		const path = join(this.root, recordHash(owner), "records.sqlite");
+		if (!store && existsSync(path)) {
+			store = new StudentRecordStore(path);
+			this.stores.set(owner, store);
+		}
+		return store?.initialized ? store : void 0;
+	}
+	/** Reject normal learning writes when the database is inside an agent-writable root. */
+	assertProtected(exec) {
+		if (!exec.agent?.session.header.cwd) throw new Error("Open a main Student workspace.");
+		const workspace = realpathSync(exec.agent.session.header.cwd);
+		const policy = exec.agent.ctx.get("sandboxPolicy")?.resolve({ session: exec.agent.session });
+		if (!policy || policy.mode === "danger-full-access") throw new Error("Use workspace-write or read-only mode for protected Student records.");
+		for (const root of [
+			workspace,
+			policy.workspaceRoot,
+			...policy.additionalWritableRoots ?? [],
+			tmpdir(),
+			...existsSync("/tmp") ? ["/tmp"] : []
+		]) if (contains(realpathSync(root), this.root)) throw new Error("Student data must be outside all agent-writable directories.");
+		return workspace;
+	}
+	/** Reject legacy application writes during import or after cutover. */
+	assertLegacyWrite(workspace) {
+		const owner = realpathSync(workspace);
+		if (this.migrations.has(owner) || this.current(owner)) throw new Error("Student records are migrating or already stored in SQLite. Use Host operations.");
+	}
+	/** Back up and validate a stable legacy snapshot before the atomic SQLite switch. */
+	async migrate(exec, source) {
+		const workspace = this.assertProtected(exec);
+		const current = this.current(workspace);
+		if (current) return current;
+		let pending = this.migrations.get(workspace);
+		if (!pending) {
+			pending = this.import(workspace, source, exec.signal);
+			this.migrations.set(workspace, pending);
+		}
+		try {
+			return await pending;
+		} finally {
+			if (this.migrations.get(workspace) === pending) this.migrations.delete(workspace);
+		}
+	}
+	async import(workspace, source, signal) {
+		const records = [];
+		const directories = [];
+		let size = 0;
+		const visit = async (path) => {
+			const info = await source.stat(path, signal);
+			if (!info) return;
+			if (info.type === "directory") {
+				const entries = await source.list(path, signal);
+				directories.push({
+					path,
+					members: JSON.stringify(entries)
+				});
+				for (const entry of entries) {
+					if (!entry.name || entry.name.includes("/") || entry.name === ".." || entry.name === ".") throw new Error("Invalid migration directory entry.");
+					await visit(`${path}/${entry.name}`);
+				}
+			} else if (info.type === "file") {
+				const bytes = await source.read(path, signal, 12e6);
+				size += bytes.byteLength;
+				if (records.length >= 1e4 || size > 134217728) throw new Error("Migration exceeds 10000 records or 128 MiB. Archive historical terms first.");
+				records.push({
+					path,
+					body: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+					version: info.version,
+					targetKey: info.targetKey
+				});
+			} else throw new Error("Student records must be regular files or directories.");
+		};
+		for (const name of [
+			"state.json",
+			"settings.json",
+			"collections.json",
+			"openmaic-lessons.json",
+			"blocks",
+			"worksheets",
+			"plans",
+			"archives",
+			"backups",
+			"cleanup",
+			"sources",
+			"requests",
+			"activity-context"
+		]) await visit(`.study/${name}`);
+		const captured = new Map(records.map((row) => [row.path, row]));
+		if (!captured.has(".study/settings.json") && captured.has(".study/state.json")) throw new Error("Convert the legacy format-1 archive to format 2 before SQLite migration; original data is unchanged.");
+		const snapshot = {
+			courseRecords: true,
+			stat: async (path) => {
+				const row = captured.get(path);
+				return row ? {
+					type: "file",
+					version: row.version,
+					targetKey: row.targetKey
+				} : void 0;
+			},
+			list: async (path) => {
+				const entries = /* @__PURE__ */ new Map();
+				for (const row of records) if (row.path.startsWith(`${path}/`)) {
+					const tail = row.path.slice(path.length + 1);
+					entries.set(tail.split("/")[0], tail.includes("/") ? "directory" : "file");
+				}
+				return [...entries].map(([name, type]) => ({
+					name,
+					type
+				}));
+			},
+			read: async (path, signal, limit) => {
+				signal.throwIfAborted();
+				const row = captured.get(path);
+				if (!row || Buffer.byteLength(row.body) > limit) throw new Error("Missing or oversized migration record.");
+				return Buffer.from(row.body);
+			}
+		};
+		const read = await readWorkspace(snapshot, signal, void 0, [], [], { courseOnly: true });
+		const lessons = await readLessonFile(snapshot, signal);
+		if (read.status !== "missing" && !hasCourseWorkspace(read)) throw new Error("Repair invalid learning records before migration; the original files are unchanged.");
+		if (!["missing", "valid"].includes(lessons.status) || lessons.file && read.workspace && validateCourseWorkspace(lessons.file, read.workspace).length) throw new Error("Repair invalid course ownership before migration.");
+		for (const record of records) {
+			const latest = await source.stat(record.path, signal);
+			if (latest?.version !== record.version || latest.targetKey !== record.targetKey) throw new Error("Learning records changed during migration. Stop file edits and retry.");
+		}
+		for (const directory of directories) if (JSON.stringify(await source.list(directory.path, signal)) !== directory.members) throw new Error("Learning records changed during migration. Stop file edits and retry.");
+		signal.throwIfAborted();
+		const directory = join(this.root, recordHash(workspace));
+		mkdirSync(directory, {
+			recursive: true,
+			mode: 448
+		});
+		const backupId = randomUUID();
+		const fd = openSync(join(directory, `legacy-${backupId}.json`), "wx", 384);
+		try {
+			writeFileSync(fd, JSON.stringify({
+				workspace,
+				records
+			}));
+			fsyncSync(fd);
+		} finally {
+			closeSync(fd);
+		}
+		const store = this.stores.get(workspace) ?? new StudentRecordStore(join(directory, "records.sqlite"));
+		this.stores.set(workspace, store);
+		store.initialize(records);
+		return store;
+	}
+	/** Validate related documents against the current snapshots before committing all changes. */
+	async commit(store, source, changes, signal) {
+		const snapshot = store.rows().map(({ path, revision }) => ({
+			path,
+			revision
+		}));
+		const files = store.files(source);
+		const prior = await readWorkspace(files, signal);
+		const next = new Map(changes.map((change) => [change.path, change.body]));
+		const overlay = {
+			courseRecords: true,
+			stat: async (path, signal) => next.has(path) ? {
+				type: "file",
+				version: "candidate",
+				targetKey: `${store.path}:${path}`
+			} : files.stat(path, signal),
+			read: async (path, signal, limit) => {
+				const body = next.get(path);
+				if (body === void 0) return files.read(path, signal, limit);
+				if (Buffer.byteLength(body) > limit) throw new Error("Student record exceeds its read limit.");
+				return Buffer.from(body);
+			},
+			list: async (path, signal) => {
+				const entries = await files.list(path, signal);
+				for (const key of next.keys()) if (key.startsWith(`${path}/`) && !key.slice(path.length + 1).includes("/") && !entries.some((entry) => entry.name === key.slice(path.length + 1))) entries.push({
+					name: key.slice(path.length + 1),
+					type: "file"
+				});
+				return entries;
+			}
+		};
+		const read = await readWorkspace(overlay, signal, prior.files.flatMap((file) => file.file ? [{
+			path: file.path,
+			file: file.file
+		}] : []));
+		const lessons = await readLessonFile(overlay, signal);
+		if (!hasCourseWorkspace(read)) throw new Error(`Invalid Student operation: ${JSON.stringify(read.issues.slice(0, 4))}`);
+		const courseIssues = [...lessons.issues, ...lessons.file ? validateCourseWorkspace(lessons.file, read.workspace) : []];
+		if (!["valid", "missing"].includes(lessons.status) || courseIssues.length) throw new Error(`Invalid course operation: ${JSON.stringify(courseIssues.slice(0, 4))}`);
+		signal.throwIfAborted();
+		store.commit(changes, snapshot);
+	}
+	/** Create an online SQLite backup without moving or replacing the current database. */
+	async backup(store) {
+		const id = randomUUID();
+		await store.backup(join(store.path, "..", `backup-${id}.sqlite`));
+		return id;
+	}
+	/** Restore missing rows only; current and post-backup records always win and conflicts are reported. */
+	async restore(store, source, id, signal) {
+		if (!/^[a-f0-9-]{36}$/u.test(id)) throw new Error("Use a backup identity returned by this workspace.");
+		const path = join(store.path, "..", `backup-${id}.sqlite`);
+		if (!existsSync(path)) throw new Error("Student backup does not exist.");
+		const backup = new StudentRecordStore(path);
+		try {
+			const changes = [], conflicts = [];
+			for (const row of backup.rows()) {
+				const current = store.read(row.path);
+				if (!current && formalRecordPath(row.path)) changes.push({
+					path: row.path,
+					body: row.body,
+					expected: null
+				});
+				else if (current?.body !== row.body) conflicts.push(row.path);
+			}
+			await this.backup(store);
+			await this.commit(store, source, changes, signal);
+			return {
+				restored: changes.length,
+				conflicts
+			};
+		} finally {
+			backup.close();
+		}
+	}
+};
+//#endregion
 //#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-values@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-util-values/lib/index.js
 /**
 * Lazily scanned view of one JSON object's top-level fields, built from text
@@ -2098,6 +2370,7 @@ let StudentRemote = (() => {
 	let _saveManual_decorators;
 	let _inspectSubmission_decorators;
 	let _syncFeedback_decorators;
+	let _course_decorators;
 	return class StudentRemote extends _classSuper {
 		static {
 			const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
@@ -2117,6 +2390,7 @@ let StudentRemote = (() => {
 			_saveManual_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_inspectSubmission_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_syncFeedback_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
+			_course_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			__esDecorate(this, null, _knowledge_decorators, {
 				kind: "method",
 				name: "knowledge",
@@ -2257,6 +2531,17 @@ let StudentRemote = (() => {
 				access: {
 					has: (obj) => "syncFeedback" in obj,
 					get: (obj) => obj.syncFeedback
+				},
+				metadata: _metadata
+			}, null, _instanceExtraInitializers);
+			__esDecorate(this, null, _course_decorators, {
+				kind: "method",
+				name: "course",
+				static: false,
+				private: false,
+				access: {
+					has: (obj) => "course" in obj,
+					get: (obj) => obj.course
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
@@ -2433,6 +2718,10 @@ let StudentRemote = (() => {
 				if (intent.reading) selectedKnowledgeLesson(catalog.books, intent.reading);
 				if (intent.generation) {
 					const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
+					if (intent.generation.mode === "course" && agent.ctx.get("studentRecords")) await admitCourse({
+						agent,
+						signal
+					}, request.requestId, hash, intent.generation, catalog.books);
 					const { target } = intent.generation;
 					display = `${"unit" in target ? target.unit : lessons[0].title} · ${display} · ${book.book.title}`;
 				}
@@ -2501,7 +2790,22 @@ let StudentRemote = (() => {
 		async query(sessionId, request, signal) {
 			const agent = await this.mainAgent(sessionId, signal);
 			this.wire(request);
-			const { read, native, backupIssues } = await readStudentWorkspace({
+			const { read, native, backupIssues } = request.kind === "learning-content" ? {
+				read: await readWorkspace(applicationStudyFiles({
+					agent,
+					signal
+				}), signal),
+				native: {
+					status: "unavailable",
+					inputs: [],
+					admissions: [],
+					observations: [],
+					omitted: 0,
+					omittedAdmissions: 0,
+					reason: "Course navigation does not request academic source verification."
+				},
+				backupIssues: []
+			} : await readStudentWorkspace({
 				agent,
 				signal
 			}, this.ctx, void 0, request.kind === "daily-plan" && request.id && /^\d{4}-\d{2}-\d{2}$/u.test(request.id) ? request.id : void 0);
@@ -2513,9 +2817,39 @@ let StudentRemote = (() => {
 					...page,
 					data: {
 						...page.data,
-						interactiveLessons: await readInteractiveLessons(agent, signal, page.data.study?.openmaic.savedBaseUrl, read.workspace)
+						interactiveLessons: await readInteractiveLessons(applicationStudyFiles({
+							agent,
+							signal
+						}), signal, page.data.study?.openmaic.savedBaseUrl, read.workspace)
 					}
 				} : page;
+			} else if (request.kind === "learning-content") {
+				query = {
+					status: read.status,
+					versions: read.files.map(({ path, targetKey, version }) => ({
+						path,
+						targetKey,
+						version
+					})),
+					issues: read.issues
+				};
+				if (hasCourseWorkspace(read)) {
+					const { settings } = read.workspace;
+					const data = {
+						learnerId: settings.learnerId ?? null,
+						termId: settings.termId,
+						catalog: await readInteractiveLessons(applicationStudyFiles({
+							agent,
+							signal
+						}), signal, settings.openmaic?.baseUrl, read.workspace),
+						requests: courseRequests(agent.ctx.get("studentRecords")?.current(agent.session.header.cwd)).filter((row) => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80)
+					};
+					query = {
+						...query,
+						status: read.status === "valid" ? "valid" : "partial",
+						data
+					};
+				}
 			} else query = queryWorkspace(read, request, now);
 			const { observations: _observations, ...view } = native;
 			const { data: _data, ...facts } = query;
@@ -2605,10 +2939,21 @@ let StudentRemote = (() => {
 		async saveManual(sessionId, request, signal) {
 			const agent = await this.mainAgent(sessionId, signal);
 			this.wire(request);
-			const result = await saveManual(applicationStudyFiles({
-				agent,
-				signal
-			}), request, Date.now(), signal);
+			const records = agent.ctx.get("studentRecords");
+			const save = async () => {
+				if (records) await records.migrate({
+					agent,
+					signal
+				}, workspaceStudyFiles({
+					agent,
+					signal
+				}));
+				return saveManual(applicationStudyFiles({
+					agent,
+					signal
+				}), request, Date.now(), signal);
+			};
+			const result = records ? await records.run(agent.session.header.cwd, save) : await save();
 			signal.throwIfAborted();
 			return this.wire({
 				...this.readFacts(result.read),
@@ -2674,6 +3019,23 @@ let StudentRemote = (() => {
 					"pause"
 				])
 			}).strict().parse(request);
+			if (agent.ctx.get("studentRecords")?.current(agent.session.header.cwd)) {
+				if (trigger === "pause") return {
+					lessonId,
+					status: "paused"
+				};
+				await courseOperation({
+					agent,
+					signal
+				}, {
+					action: "sync",
+					id: lessonId
+				});
+				return {
+					lessonId,
+					status: "saved"
+				};
+			}
 			const queued = () => [...agent.inbox.nextTurn, ...agent.inbox.nextStep].find((message) => message.source.kind === "student-sync" && message.source.lessonId === lessonId && message.source.sessionId === sessionId);
 			let intents = this.feedbackIntents.get(agent);
 			if (!intents) {
@@ -2749,6 +3111,18 @@ let StudentRemote = (() => {
 			} finally {
 				if (!intent.messageId && intents.get(lessonId) === intent) intents.delete(lessonId);
 			}
+		}
+		/** Run a course operation within the authorized main Session; reads do not mutate storage.
+		* @param sessionId - Authorized original main Session.
+		* @param command - Validated business intent and saved identity.
+		* @param signal - Cancellation before publication.
+		* @returns Persisted operation result or read projection.
+		*/
+		async course(sessionId, command, signal) {
+			return this.wire(await courseOperation({
+				agent: await this.mainAgent(sessionId, signal),
+				signal
+			}, command));
 		}
 		wire(value) {
 			if (Buffer.byteLength(JSON.stringify(value)) > this.config.maxWireBytes) throw new RemoteError("gateway/bad-request", "Student JSON exceeds the configured limit; request fewer fields or a smaller projection.", {});
@@ -3909,6 +4283,7 @@ async function apply(context, config) {
 	context.plugin(Include, { path: new URL("./openmaic/cordis.yml", import.meta.url).href });
 	context.plugin(StudentOpenmaic, config.openmaic);
 	context.plugin(StudentOpenmaicPlayback);
+	context.plugin(StudentRecords);
 	context.plugin(StudyBackupRetention);
 	context.plugin(StudyReadCacheOwner);
 	await context.plugin(StudentTextbooks, config.textbooks);

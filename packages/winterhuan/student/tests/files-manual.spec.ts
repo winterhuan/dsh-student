@@ -232,22 +232,22 @@ it('saves course and confirmed progress in one owning file and permits the next 
 })
 
 it('validates the complete lesson file beyond the twenty-row application display', async () => {
-  const { fs, signal, cwd, agent } = await fixture()
+  const { fs, signal, cwd } = await fixture()
   const lessons = Array.from({ length: 21 }, (_, index) => ({ id: `om-${index}`, status: 'ready', createdAt: '2026-10-01T00:00:00.000Z', updatedAt: '2026-10-01T00:01:00.000Z', title: 'Subtraction', requirement: 'Explain subtraction', base: 'http://localhost:3000', url: `http://localhost:3000/classroom/room-${index}` }))
   await writeFile(join(cwd, '.study/openmaic-lessons.json'), JSON.stringify({ format: 1, lessons }))
   expect((await readLessonFile(fs, signal)).file!.lessons).toHaveLength(21)
-  expect((await readInteractiveLessons(agent, signal, undefined)).lessons).toHaveLength(20)
+  expect((await readInteractiveLessons(fs, signal, undefined)).lessons).toHaveLength(20)
   lessons[20]!.createdAt = '2026-11-02T00:00:00.000Z'
   lessons[20]!.updatedAt = '2026-11-01T00:00:00.000Z'
   await writeFile(join(cwd, '.study/openmaic-lessons.json'), JSON.stringify({ format: 1, lessons }))
   expect(await readLessonFile(fs, signal)).toMatchObject({ status: 'invalid', issues: [expect.objectContaining({ field: 'lessons.20.updatedAt' })] })
-  const shown = await readInteractiveLessons(agent, signal, undefined)
+  const shown = await readInteractiveLessons(fs, signal, undefined)
   expect(shown.error).toBeDefined()
   expect(shown.lessons.some(lesson => lesson.id === 'om-20')).toBe(false)
 })
 
 it('retains a referenced classroom beyond display and lesson-count limits without pruning its source', async () => {
-  const { fs, signal, cwd, agent, settings, save } = await fixture()
+  const { fs, signal, cwd, settings, save } = await fixture()
   await save({ ...settings, learnerId: 'child-1' })
   const binding = { bindingId: 'original-binding', learnerId: 'child-1', termId: 'term-1', blockId: 'original-block', goalId: 'm.sub', familyId: 'math.sub-basic', scope: { id: 'within20', description: 'Written subtraction within20', modality: 'written', numberMax: 20 } }
   const original = { id: 'original-lesson', status: 'ready', createdAt: '2026-09-01T00:00:00Z', updatedAt: '2026-09-01T00:00:00Z', title: 'Original classroom', requirement: 'Subtract within20', base: 'https://open.maic.chat', classroomId: 'original-classroom', learnerKey: 'user:parent', learnerId: 'child-1', termId: 'term-1', blockId: 'original-block', feedback: binding, checkpoint: { bindingId: binding.bindingId, attempts: [{ attemptId: 'original-attempt', seq: 1 }] } }
@@ -262,13 +262,13 @@ it('retains a referenced classroom beyond display and lesson-count limits withou
   const lessons = [original, ...Array.from({ length: 79 }, (_, index) => ({ id: `later-${index}`, status: 'ready', createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', title: 'Later lesson', requirement: 'Other content', base: 'https://open.maic.chat', classroomId: `later-classroom-${index}` }))]
   const path = join(cwd, '.study/openmaic-lessons.json')
   await writeFile(path, JSON.stringify({ format: 1, lessons }))
-  expect((await readInteractiveLessons(agent, signal, undefined)).lessons.some(lesson => lesson.id === original.id)).toBe(false)
+  expect((await readInteractiveLessons(fs, signal, undefined)).lessons.some(lesson => lesson.id === original.id)).toBe(false)
   expect(await readLessonFile(fs, signal)).toMatchObject({ status: 'valid', file: { lessons: expect.arrayContaining([original]) } })
   lessons.push({ ...lessons[1]!, id: 'beyond-limit', classroomId: 'beyond-classroom' })
   const oversized = JSON.stringify({ format: 1, lessons })
   await writeFile(path, oversized)
   expect(await readLessonFile(fs, signal)).toMatchObject({ status: 'invalid' })
-  expect((await readInteractiveLessons(agent, signal, undefined)).error).toBeDefined()
+  expect((await readInteractiveLessons(fs, signal, undefined)).error).toBeDefined()
   expect(await readFile(path, 'utf8')).toBe(oversized)
   expect(await readFile(blockPath, 'utf8')).toBe(originalBlock)
   const independent = await readWorkspace(nodeStudyFiles(cwd), signal)

@@ -136,7 +136,7 @@ function Inspector(props: BookProps) {
   </aside>
 }
 
-function GenerateLearning({ book, target, label, sessionId, generation, t }: ReadProps & { book: KnowledgeBook; target: KnowledgeGeneration['target']; label: string }) {
+function GenerateLearning({ book, target, label, sessionId, generation, embedded, t }: ReadProps & { book: KnowledgeBook; target: KnowledgeGeneration['target']; label: string }) {
   const attempts = useRef<Partial<Record<KnowledgeGeneration['mode'], { id: string; session?: StudentSessionId }>>>({})
   const busy = useRef(false)
   const [pending, setPending] = useState<KnowledgeGeneration['mode']>()
@@ -162,7 +162,7 @@ function GenerateLearning({ book, target, label, sessionId, generation, t }: Rea
   }
   return <div className={css.generate} role="group" aria-label={label}>
     <span>{'unit' in target ? t('thisUnit') : t('thisChapter')}</span>
-    {(['course', 'widget'] as const).map(mode => <Button key={mode} size="sm" variant="outline" disabled={!!pending} onClick={() => void start(mode)}>{t(pending === mode ? 'starting' : mode)}</Button>)}
+    {(['course', 'widget'] as const).filter(mode => !embedded || mode === 'course').map(mode => <Button key={mode} size="sm" variant="outline" disabled={!!pending} onClick={() => void start(mode)}>{t(pending === mode ? 'starting' : mode)}</Button>)}
     {error && <small role="alert">{error}</small>}
   </div>
 }
@@ -302,8 +302,8 @@ export function KnowledgeContent(props: ReadProps & { books: KnowledgeBook[] }) 
 
 type ShelfOptions = { disabled: readonly string[]; toggle: (id: string) => void; pair: () => Promise<TextbookPairing> }
 
-/** Browser-lifetime book choices for the primary-menu prototype. */
-export function createShelfPrototypeStore() {
+/** Browser-lifetime book choices scoped to each workspace. */
+export function createShelfStore() {
   return defineStore({
     init: () => ({ hidden: {} as Record<string, string[]> }),
     actions: { toggle(state, workspace: string, id: string) {
@@ -368,13 +368,13 @@ export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, star
       {catalog.status === 'failed' && <Failure t={t} retry={retry} message={catalog.failure?.message} />}
       {!books || !activeBooks ? catalog.status !== 'failed' && <Loading t={t} /> : <><div hidden={!!shelf && maintenance}>{activeBooks.length ? <KnowledgeContent key={session.cwd} {...(embedded ? { embedded } : {})} books={activeBooks} generation={generation} useResource={useResource<'student-knowledge'>} {...{ sessionId: session.id, t, refresh, retry }} startLesson={session.projectionValues?.agentPreset === 'student' ? startLesson : undefined} /> : <p className={css.notice}>{t(books.length ? 'noneEnabled' : 'empty')}</p>}</div>
         {shelf && maintenance && <ManageShelf key={session.cwd} books={books} shelf={shelf} t={t} retry={retry} />}</>}
-      {!shelf && (!embedded || maintenance) && <details className={css.tools} open={toolsOpen} onToggle={event => setToolsOpen(event.currentTarget.open)}><summary>{t('manage')} · {t('progress')}</summary><div><p className={css.note}>{t('managementHelp')}</p>{toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })}</div></details>}
+      {(!embedded || maintenance) && <details className={css.tools} open={toolsOpen} onToggle={event => setToolsOpen(event.currentTarget.open)}><summary>{t('manage')} · {t('progress')}</summary><div><p className={css.note}>{t('managementHelp')}</p>{toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })}</div></details>}
     </>}
   </Container>
 }
 
-/** Render the prototype shelf inside the knowledge main panel for the selected workspace. */
-export function PrototypeShelf(props: Props & PropsStore<ReturnType<typeof createShelfPrototypeStore>> & { pairPhone: (id: StudentSessionId) => Promise<TextbookPairing> }) {
+/** Render the book shelf inside the knowledge main panel for the selected workspace. */
+export function KnowledgeShelf(props: Props & PropsStore<ReturnType<typeof createShelfStore>> & { pairPhone: (id: StudentSessionId) => Promise<TextbookPairing> }) {
   const id = props.workspaceSessionId
   const workspace = props.useSessions(state => id && state.byId[id]?.cwd)
   const disabled = props.useStore(state => workspace ? state.hidden[workspace] : undefined)

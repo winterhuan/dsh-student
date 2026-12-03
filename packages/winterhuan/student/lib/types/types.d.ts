@@ -1,4 +1,5 @@
 /** Student wire DTOs contain projections and current versions, never raw file bytes. */
+export type { CourseCommand } from './records/courses.ts';
 export type { Textbook, TextbookPage, TextbookContent, TextbookModel, TextbookCommand, TextbookReply, TextbookUpload, TextbookProcessing } from './textbooks/schema.ts';
 export type { TextbookPairing, TextbookDevice } from './textbooks/service.ts';
 import type { WorkspaceQuery, WorkspaceQueryResult } from './learning/queries.ts';
@@ -35,6 +36,8 @@ export interface NativeSourceView {
 export type StudentQueryRequest = WorkspaceQuery | {
     kind: 'dashboard';
     options?: Parameters<typeof dashboard>[2];
+} | {
+    kind: 'learning-content';
 };
 /** Current validated projection, explicit partial status and independently observed Session cut. */
 export interface StudentQueryResult extends Omit<WorkspaceQueryResult<never>, 'data'> {
@@ -115,7 +118,7 @@ export interface StudentFeedbackSyncRequest {
 /** Native queue admission is separate from independently accepted saved learning facts. */
 export interface StudentFeedbackSyncReply {
     lessonId: string;
-    status: 'queued' | 'coalesced' | 'paused' | 'unavailable';
+    status: 'saved' | 'queued' | 'coalesced' | 'paused' | 'unavailable';
     messageId?: string;
 }
 /** Compact panel admission uses the native request identity without writing learning files. */

@@ -48,7 +48,7 @@ export async function readStudentWorkspace(exec: Pick<ToolExecution, 'agent' | '
     const lessons = await readLessonFile(files, exec.signal)
     const workspace = initial.workspace
     const sourceLessons = new Map<StudentOfficialFeedback, InteractiveLesson>()
-    const currentBlock = workspace?.blocks.find(block => block.endedAt === undefined)
+    const currentBlock = workspace?.blocks.find(block => !block.courseSessionId && block.endedAt === undefined)
     const requiredBindings = new Set((initial.archiveSources ?? []).flatMap(archive => archive.workspace.blocks.flatMap(block => block.responses.flatMap(response => {
       const question = block.questions.find(question => question.id === response.questionId)
       return response.source.kind === 'openmaic' && archive.references.some(reference => reference.learnerId === block.learnerId && reference.goalId === question?.capability?.goalId && (reference.ownerKind === 'block' && reference.ownerId === block.id && reference.responseId === response.id || reference.review && reference.review.mistakeId === question.mistakeId)) ? [response.source.bindingId] : []

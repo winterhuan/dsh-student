@@ -333,8 +333,8 @@ export declare function localReviewInput(files: StudyFiles, request: {
             })[];
         } | undefined;
         phase?: "demo" | "try" | "vary" | "guide" | undefined;
-        variant?: "numeric" | "context" | "reasoning" | undefined;
-        space?: "line" | "none" | "lines" | "box" | undefined;
+        variant?: "reasoning" | "numeric" | "context" | undefined;
+        space?: "none" | "line" | "lines" | "box" | undefined;
     }[];
     responses: {
         id: import("./files/schema.ts").ResponseId;
@@ -395,11 +395,12 @@ export declare function localReviewInput(files: StudyFiles, request: {
     assessments: {
         id: string;
         responseId: import("./files/schema.ts").ResponseId;
-        result: "correct" | "incorrect" | "partial" | "unassessed" | "stuck";
+        result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
         assistance: "unknown" | "independent" | "hint" | "worked-example";
         feedback: string;
         answerEvidence: string;
         assessedAt: number;
+        contentReviewId?: string | undefined;
         correctedAt?: number | undefined;
         criteria?: ("method" | "basic" | "variation")[] | undefined;
         criterionCorrection?: {
@@ -409,7 +410,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
             rawResponse: string;
         } | undefined;
         userConfirmation?: string | undefined;
-        errorType?: "pattern" | "listening" | "place-value" | "carry-borrow" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
+        errorType?: "pattern" | "listening" | "carry-borrow" | "place-value" | "operation-choice" | "calculation" | "unit-quantity" | "reading-task" | "geometry-feature" | "money-measure" | "reasoning-incomplete" | "pinyin-tone" | "character-form" | "character-usage" | "word-meaning" | "reading-evidence" | "order" | "expression-incomplete" | "punctuation" | "spelling" | "word-form" | "sentence-pattern" | "usage-context" | "spoken-response" | "writing-complete" | undefined;
         official?: {
             recordId: string;
             seq: number;
@@ -436,7 +437,7 @@ export declare function localReviewInput(files: StudyFiles, request: {
                 aiComment?: string | undefined;
             } | null;
         }[] | undefined;
-        grading?: "pending" | "conflict" | "aligned" | "equivalent" | undefined;
+        grading?: "conflict" | "pending" | "aligned" | "equivalent" | undefined;
     }[];
 }>;
 type Input = Awaited<ReturnType<typeof localReviewInput>>;
@@ -452,7 +453,7 @@ export declare class LocalContentReviewer {
      * @returns Exact-content verdict, separate from file validity and learner mastery.
      */
     review(input: Input, model: string, generate: (system: string, user: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<{
-        policy: "student-local-content-1";
+        policy: "student-local-content-2";
         inputHash: string;
         reviewId: string;
         model: string;
@@ -461,7 +462,7 @@ export declare class LocalContentReviewer {
         verdict: {
             questions: {
                 id: string;
-                solvedAnswer: string | null;
+                solvedAnswer: string | string[] | null;
                 answerCorrect: boolean | null;
                 explanationCorrect: boolean | null;
                 sourceSupported: boolean | null;

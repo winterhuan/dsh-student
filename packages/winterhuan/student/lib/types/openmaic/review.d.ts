@@ -32,7 +32,7 @@ declare const resultSchema: z.ZodObject<{
     }>;
     checkedAt: z.ZodNumber;
     issues: z.ZodArray<z.ZodString>;
-    verdict: z.ZodObject<{
+    verdict: z.ZodOptional<z.ZodObject<{
         questions: z.ZodArray<z.ZodObject<{
             key: z.ZodString;
             solvedAnswer: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodString>]>>;
@@ -56,7 +56,7 @@ declare const resultSchema: z.ZodObject<{
             [x: string]: z.ZodNullable<z.ZodString>;
         }, z.core.$catchall<z.ZodNullable<z.ZodString>>>;
         issues: z.ZodArray<z.ZodString>;
-    }, z.core.$strip>;
+    }, z.core.$strip>>;
     quality: z.ZodOptional<z.ZodObject<{
         reviewId: z.ZodOptional<z.ZodString>;
         status: z.ZodEnum<{
@@ -83,8 +83,8 @@ declare const resultSchema: z.ZodObject<{
             }>;
             rationale: z.ZodString;
         }, z.core.$strict>>;
-        scopeChecked: z.ZodLiteral<true>;
-        criterionChecked: z.ZodLiteral<true>;
+        scopeChecked: z.ZodBoolean;
+        criterionChecked: z.ZodBoolean;
         notes: z.ZodString;
     }, z.core.$strict>>;
 }, z.core.$strict>;

@@ -35,7 +35,7 @@ export function dailyLearning(read: WorkspaceRead, state: StudyState, now: numbe
   const available = SUBJECT_ORDER.filter(subject => scopes.some(scope => scope.subject === subject))
   const continuation = (subject?: CurriculumSubject, main = false) => learningContinuation(workspace, state, now, subject, read.sourceVerification, main ? 'main' : undefined)
   const all = continuation()
-  const active = blocks.find(block => block.endedAt === undefined)
+  const active = blocks.find(block => !block.courseSessionId && block.endedAt === undefined)
   const originalDay = active?.plan?.day
   const today = plans.find(plan => plan.day === day)
   const original = plans.find(plan => plan.day === originalDay)

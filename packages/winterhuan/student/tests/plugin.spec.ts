@@ -69,6 +69,7 @@ describe('independently loaded student plugin', () => {
     expect(ctx.tools.get('study_update')).toBeUndefined()
     expect(ctx.tools.get('study_status')).toBeUndefined()
     expect(ctx.tools.get('study_review')).toBeUndefined()
+    expect(ctx.tools.get('study_course')).toBeUndefined()
   })
 
   it('reads current official setup and school maps through the registered status tool', async () => {
@@ -98,7 +99,7 @@ describe('independently loaded student plugin', () => {
   it('keeps the real resident parameter JSON below the accepted ceiling', async () => {
     const { ctx } = await fixture()
     const schemas = ctx.tools.schemas().filter(tool => tool.name.startsWith('study_'))
-    expect(schemas.map(tool => tool.name)).toEqual(['study_status', 'study_review'])
+    expect(schemas.map(tool => tool.name)).toEqual(['study_status', 'study_course', 'study_review'])
     expect(schemas.reduce((sum, tool) => sum + JSON.stringify(tool.parameters).length, 0)).toBeLessThanOrEqual(30000)
   })
 

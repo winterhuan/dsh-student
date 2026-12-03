@@ -56,20 +56,15 @@ it('keeps playback Session-bound while registering the primary knowledge library
   const open = factory().openLesson(sessionId, 'playback-lesson')
   await expect(open).resolves.toEqual(value)
   expect(call).toHaveBeenCalledExactlyOnceWith('/api', 'studentOpenmaicPlayback/open', { args: { sessionId: 'playback-session', lessonId: 'playback-lesson' } }, expect.any(AbortSignal))
-  const library = ctx.slots.entries('main').find(entry => entry.options.key === 'student-knowledge')!
-  const start = (library.inject as () => { startLesson: (sessionId: StudentSessionId, reading: { bookId: string; lessonId: string; indexSha256: string }, requestId: string) => Promise<void> })().startLesson
-  const reading = { bookId: 'book', lessonId: 'lesson', indexSha256: 'a'.repeat(64) }
-  await start(sessionId, reading, 'request')
-  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId, request: { requestId: 'request', intent: { version: 2, nativeSessionId: sessionId, reading, request: expect.stringContaining('kind=materials') } } } }, expect.any(AbortSignal))
-  expect(openSession).toHaveBeenCalledExactlyOnceWith(sessionId)
+  const library = ctx.slots.entries('student.knowledge.textbooks')[0]!
   const { generation } = (library.inject as () => { generation: {
     create(source: StudentSessionId): Promise<StudentSessionId>
     submit(target: StudentSessionId, selection: KnowledgeGeneration, id: string): Promise<void>
   } })()
   const target = await generation.create(sessionId)
   expect(create).toHaveBeenCalledExactlyOnceWith({ workspaceId: 'books', agentPreset: 'student' })
-  const selection: KnowledgeGeneration = { bookId: reading.bookId, indexSha256: reading.indexSha256, target: { unit: 'Unit One' }, mode: 'widget' }
+  const selection: KnowledgeGeneration = { bookId: 'book', indexSha256: 'a'.repeat(64), target: { unit: 'Unit One' }, mode: 'course' }
   await generation.submit(target, selection, 'generate')
-  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId: 'new-learning', request: { requestId: 'generate', intent: { version: 2, nativeSessionId: 'new-learning', generation: selection, request: expect.stringContaining('openmaic_widget') } } } }, expect.any(AbortSignal))
+  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId: 'new-learning', request: { requestId: 'generate', intent: { version: 2, nativeSessionId: 'new-learning', generation: selection, request: expect.stringContaining('study_course') } } } }, expect.any(AbortSignal))
   expect(openSession).toHaveBeenLastCalledWith('new-learning')
 })

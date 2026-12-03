@@ -29,7 +29,7 @@ it('runs the installed CLI without Host peers or development dependencies', asyn
   const env = { ...process.env, NODE_OPTIONS: '', NODE_PATH: '' }
   const executable = join(installed, 'lib/cli.js')
   const invoke = (...args: string[]) => execute(process.execPath, [executable, ...args], { cwd, env })
-  expect((await invoke('--help')).stdout).toContain('Read-only validation')
+  expect((await invoke('--help')).stdout).toContain('validate checks legacy workspace JSON only')
   expect(JSON.parse((await invoke('schema', 'block')).stdout)).toHaveProperty('properties.termId')
   expect(JSON.parse((await invoke('example', 'openmaic-lessons')).stdout)).toHaveProperty('lessons')
   expect(JSON.parse((await invoke('validate')).stdout)).toMatchObject({ ok: true, status: 'valid' })

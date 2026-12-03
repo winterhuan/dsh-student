@@ -3,8 +3,8 @@ import { z } from 'zod';
 export declare const errorTypeSchema: z.ZodEnum<{
     pattern: "pattern";
     listening: "listening";
-    "place-value": "place-value";
     "carry-borrow": "carry-borrow";
+    "place-value": "place-value";
     "operation-choice": "operation-choice";
     calculation: "calculation";
     "unit-quantity": "unit-quantity";
@@ -31,37 +31,37 @@ export declare const errorTypeSchema: z.ZodEnum<{
 export type ErrorType = z.infer<typeof errorTypeSchema>;
 /** How far one review question departs from the original mistake. */
 export declare const variantSchema: z.ZodEnum<{
+    reasoning: "reasoning";
     numeric: "numeric";
     context: "context";
-    reasoning: "reasoning";
 }>;
 /** One review question's variation level. */
 export type Variant = z.infer<typeof variantSchema>;
 /** How a unit is practised daily, per subject; drives the subject-routine view. */
 export declare const unitFocusSchema: z.ZodEnum<{
     review: "review";
-    writing: "writing";
-    calculation: "calculation";
     concepts: "concepts";
-    listen: "listen";
+    calculation: "calculation";
     literacy: "literacy";
     pinyin: "pinyin";
     reading: "reading";
+    writing: "writing";
     geometry: "geometry";
     measurement: "measurement";
     words: "words";
     sentences: "sentences";
     story: "story";
+    listen: "listen";
     project: "project";
 }>;
 /** One unit's daily-practice focus. */
 export type UnitFocus = z.infer<typeof unitFocusSchema>;
 /** Which variation axes one objective supports. */
 export declare const variationAxisSchema: z.ZodEnum<{
+    reverse: "reverse";
     context: "context";
     numbers: "numbers";
     representation: "representation";
-    reverse: "reverse";
     explain: "explain";
 }>;
 /** One objective's supported variation axis. */
@@ -74,11 +74,11 @@ export declare const sheetKindSchema: z.ZodEnum<{
 }>;
 /** One exercise item's pedagogical role in diagnosis, Simon four-step teaching, or daily routines. */
 export declare const exerciseRoleSchema: z.ZodEnum<{
+    daily: "daily";
     diagnose: "diagnose";
     demo: "demo";
     try: "try";
     vary: "vary";
-    daily: "daily";
 }>;
 /** Pedagogical role of a structured exercise item. */
 export type ExerciseRole = z.infer<typeof exerciseRoleSchema>;
@@ -348,8 +348,8 @@ export declare const figureSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         y: z.ZodNumber;
         label: z.ZodString;
         align: z.ZodOptional<z.ZodEnum<{
-            center: "center";
             left: "left";
+            center: "center";
         }>>;
     }, z.core.$strict>, z.ZodObject<{
         draw: z.ZodLiteral<"arrow">;
@@ -622,8 +622,8 @@ declare const figure: z.ZodDiscriminatedUnion<[z.ZodObject<{
         y: z.ZodNumber;
         label: z.ZodString;
         align: z.ZodOptional<z.ZodEnum<{
-            center: "center";
             left: "left";
+            center: "center";
         }>>;
     }, z.core.$strict>, z.ZodObject<{
         draw: z.ZodLiteral<"arrow">;
@@ -649,16 +649,16 @@ export declare const exerciseItemSchema: z.ZodObject<{
     }>;
     objectiveId: z.ZodString;
     role: z.ZodEnum<{
+        daily: "daily";
         diagnose: "diagnose";
         demo: "demo";
         try: "try";
         vary: "vary";
-        daily: "daily";
     }>;
     variant: z.ZodEnum<{
+        reasoning: "reasoning";
         numeric: "numeric";
         context: "context";
-        reasoning: "reasoning";
     }>;
     prompt: z.ZodString;
     choices: z.ZodOptional<z.ZodArray<z.ZodString>>;
@@ -921,8 +921,8 @@ export declare const exerciseItemSchema: z.ZodObject<{
             y: z.ZodNumber;
             label: z.ZodString;
             align: z.ZodOptional<z.ZodEnum<{
-                center: "center";
                 left: "left";
+                center: "center";
             }>>;
         }, z.core.$strict>, z.ZodObject<{
             draw: z.ZodLiteral<"arrow">;
@@ -943,8 +943,8 @@ export declare const exerciseItemSchema: z.ZodObject<{
     errorType: z.ZodOptional<z.ZodEnum<{
         pattern: "pattern";
         listening: "listening";
-        "place-value": "place-value";
         "carry-borrow": "carry-borrow";
+        "place-value": "place-value";
         "operation-choice": "operation-choice";
         calculation: "calculation";
         "unit-quantity": "unit-quantity";
@@ -1059,9 +1059,9 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     mode: z.ZodEnum<{
         review: "review";
         foundation: "foundation";
+        diagnose: "diagnose";
         school: "school";
         explore: "explore";
-        diagnose: "diagnose";
     }>;
     intensity: z.ZodOptional<z.ZodEnum<{
         light: "light";
@@ -1098,9 +1098,9 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             guide: "guide";
         }>>;
         variant: z.ZodOptional<z.ZodEnum<{
+            reasoning: "reasoning";
             numeric: "numeric";
             context: "context";
-            reasoning: "reasoning";
         }>>;
         mistakeId: z.ZodOptional<z.ZodString>;
         objectiveId: z.ZodOptional<z.ZodString>;
@@ -1363,8 +1363,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -1445,8 +1445,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             off: "off";
         }>;
         pace: z.ZodEnum<{
-            teaching: "teaching";
             review: "review";
+            teaching: "teaching";
         }>;
         parentConfirmation: z.ZodDefault<z.ZodString>;
     }, z.core.$strict>>;
@@ -1461,8 +1461,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         off: "off";
     }>;
     pace: z.ZodEnum<{
-        teaching: "teaching";
         review: "review";
+        teaching: "teaching";
     }>;
     parentConfirmation: z.ZodDefault<z.ZodString>;
     action: z.ZodLiteral<"school-progress">;
@@ -1476,8 +1476,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     attempt: z.ZodObject<{
         result: z.ZodEnum<{
             correct: "correct";
-            incorrect: "incorrect";
             partial: "partial";
+            incorrect: "incorrect";
             unassessed: "unassessed";
             stuck: "stuck";
         }>;
@@ -1502,9 +1502,9 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         mistakeId: z.ZodOptional<z.ZodString>;
         objectiveId: z.ZodOptional<z.ZodString>;
         variant: z.ZodOptional<z.ZodEnum<{
+            reasoning: "reasoning";
             numeric: "numeric";
             context: "context";
-            reasoning: "reasoning";
         }>>;
         figure: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{
             kind: z.ZodLiteral<"bar-model">;
@@ -1765,8 +1765,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -1810,8 +1810,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -1853,8 +1853,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     errorType: z.ZodOptional<z.ZodEnum<{
         pattern: "pattern";
         listening: "listening";
-        "place-value": "place-value";
         "carry-borrow": "carry-borrow";
+        "place-value": "place-value";
         "operation-choice": "operation-choice";
         calculation: "calculation";
         "unit-quantity": "unit-quantity";
@@ -1892,16 +1892,16 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         }>;
         objectiveId: z.ZodString;
         role: z.ZodDefault<z.ZodEnum<{
+            daily: "daily";
             diagnose: "diagnose";
             demo: "demo";
             try: "try";
             vary: "vary";
-            daily: "daily";
         }>>;
         variant: z.ZodDefault<z.ZodEnum<{
+            reasoning: "reasoning";
             numeric: "numeric";
             context: "context";
-            reasoning: "reasoning";
         }>>;
         prompt: z.ZodString;
         choices: z.ZodOptional<z.ZodArray<z.ZodString>>;
@@ -2164,8 +2164,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -2186,8 +2186,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -2250,21 +2250,21 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         goal: z.ZodString;
         conceptIds: z.ZodArray<z.ZodString>;
         method: z.ZodEnum<{
-            reason: "reason";
+            listen: "listen";
             context: "context";
             recognize: "recognize";
             "read-evidence": "read-evidence";
             express: "express";
             represent: "represent";
+            reason: "reason";
             verify: "verify";
-            listen: "listen";
             speak: "speak";
         }>;
         errorTypes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -2289,10 +2289,10 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         }>>>;
         questionPoints: z.ZodOptional<z.ZodArray<z.ZodString>>;
         variationAxes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+            reverse: "reverse";
             context: "context";
             numbers: "numbers";
             representation: "representation";
-            reverse: "reverse";
             explain: "explain";
         }>>>;
     }, z.core.$strict>;
@@ -2322,8 +2322,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
     errorType: z.ZodOptional<z.ZodUnion<readonly [z.ZodEnum<{
         pattern: "pattern";
         listening: "listening";
-        "place-value": "place-value";
         "carry-borrow": "carry-borrow";
+        "place-value": "place-value";
         "operation-choice": "operation-choice";
         calculation: "calculation";
         "unit-quantity": "unit-quantity";
@@ -2366,9 +2366,9 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             objectiveId: z.ZodOptional<z.ZodString>;
             mistakeId: z.ZodOptional<z.ZodString>;
             variant: z.ZodOptional<z.ZodEnum<{
+                reasoning: "reasoning";
                 numeric: "numeric";
                 context: "context";
-                reasoning: "reasoning";
             }>>;
             prompt: z.ZodString;
             figure: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -2630,8 +2630,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        center: "center";
                         left: "left";
+                        center: "center";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -2646,8 +2646,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
                 }, z.core.$strict>], "draw">>;
             }, z.core.$strict>], "kind">>;
             space: z.ZodOptional<z.ZodEnum<{
-                line: "line";
                 none: "none";
+                line: "line";
                 lines: "lines";
                 box: "box";
             }>>;
@@ -2664,8 +2664,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         response: z.ZodString;
         result: z.ZodEnum<{
             correct: "correct";
-            incorrect: "incorrect";
             partial: "partial";
+            incorrect: "incorrect";
             unassessed: "unassessed";
         }>;
         assistance: z.ZodEnum<{
@@ -2678,8 +2678,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -2715,8 +2715,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             itemId: z.ZodString;
             result: z.ZodEnum<{
                 correct: "correct";
-                incorrect: "incorrect";
                 partial: "partial";
+                incorrect: "incorrect";
             }>;
             response: z.ZodOptional<z.ZodString>;
             assistance: z.ZodOptional<z.ZodEnum<{
@@ -2728,8 +2728,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
                 listening: "listening";
-                "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
+                "place-value": "place-value";
                 "operation-choice": "operation-choice";
                 calculation: "calculation";
                 "unit-quantity": "unit-quantity";
@@ -2762,8 +2762,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         itemId: z.ZodString;
         result: z.ZodEnum<{
             correct: "correct";
-            incorrect: "incorrect";
             partial: "partial";
+            incorrect: "incorrect";
         }>;
         response: z.ZodOptional<z.ZodString>;
         assistance: z.ZodOptional<z.ZodEnum<{
@@ -2775,8 +2775,8 @@ export declare const commandSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -2930,8 +2930,8 @@ export declare const stateSchema: z.ZodObject<{
             }>;
             preview: z.ZodBoolean;
             pace: z.ZodEnum<{
-                teaching: "teaching";
                 review: "review";
+                teaching: "teaching";
             }>;
         }, z.core.$strict>>;
     }, z.core.$strict>>;
@@ -2945,15 +2945,16 @@ export declare const stateSchema: z.ZodObject<{
         mode: z.ZodEnum<{
             review: "review";
             foundation: "foundation";
+            diagnose: "diagnose";
             school: "school";
             explore: "explore";
-            diagnose: "diagnose";
         }>;
         intensity: z.ZodOptional<z.ZodEnum<{
             light: "light";
             standard: "standard";
             deep: "deep";
         }>>;
+        courseSessionId: z.ZodOptional<z.ZodString>;
         startedAt: z.ZodNumber;
         endedAt: z.ZodOptional<z.ZodNumber>;
         spentMs: z.ZodOptional<z.ZodNumber>;
@@ -2973,8 +2974,8 @@ export declare const stateSchema: z.ZodObject<{
     attempts: z.ZodArray<z.ZodObject<{
         result: z.ZodEnum<{
             correct: "correct";
-            incorrect: "incorrect";
             partial: "partial";
+            incorrect: "incorrect";
             unassessed: "unassessed";
             stuck: "stuck";
         }>;
@@ -2998,9 +2999,9 @@ export declare const stateSchema: z.ZodObject<{
         mistakeId: z.ZodOptional<z.ZodString>;
         objectiveId: z.ZodOptional<z.ZodString>;
         variant: z.ZodOptional<z.ZodEnum<{
+            reasoning: "reasoning";
             numeric: "numeric";
             context: "context";
-            reasoning: "reasoning";
         }>>;
         figure: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{
             kind: z.ZodLiteral<"bar-model">;
@@ -3261,8 +3262,8 @@ export declare const stateSchema: z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -3303,8 +3304,8 @@ export declare const stateSchema: z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -3363,16 +3364,16 @@ export declare const stateSchema: z.ZodObject<{
         }>;
         objectiveId: z.ZodString;
         role: z.ZodEnum<{
+            daily: "daily";
             diagnose: "diagnose";
             demo: "demo";
             try: "try";
             vary: "vary";
-            daily: "daily";
         }>;
         variant: z.ZodEnum<{
+            reasoning: "reasoning";
             numeric: "numeric";
             context: "context";
-            reasoning: "reasoning";
         }>;
         prompt: z.ZodString;
         choices: z.ZodOptional<z.ZodArray<z.ZodString>>;
@@ -3635,8 +3636,8 @@ export declare const stateSchema: z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;
@@ -3657,8 +3658,8 @@ export declare const stateSchema: z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -3710,21 +3711,21 @@ export declare const stateSchema: z.ZodObject<{
         goal: z.ZodString;
         conceptIds: z.ZodArray<z.ZodString>;
         method: z.ZodEnum<{
-            reason: "reason";
+            listen: "listen";
             context: "context";
             recognize: "recognize";
             "read-evidence": "read-evidence";
             express: "express";
             represent: "represent";
+            reason: "reason";
             verify: "verify";
-            listen: "listen";
             speak: "speak";
         }>;
         errorTypes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -3749,10 +3750,10 @@ export declare const stateSchema: z.ZodObject<{
         }>>>;
         questionPoints: z.ZodOptional<z.ZodArray<z.ZodString>>;
         variationAxes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+            reverse: "reverse";
             context: "context";
             numbers: "numbers";
             representation: "representation";
-            reverse: "reverse";
             explain: "explain";
         }>>>;
     }, z.core.$strict>>>;
@@ -3788,9 +3789,9 @@ export declare const stateSchema: z.ZodObject<{
             objectiveId: z.ZodOptional<z.ZodString>;
             mistakeId: z.ZodOptional<z.ZodString>;
             variant: z.ZodOptional<z.ZodEnum<{
+                reasoning: "reasoning";
                 numeric: "numeric";
                 context: "context";
-                reasoning: "reasoning";
             }>>;
             prompt: z.ZodString;
             figure: z.ZodOptional<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -4052,8 +4053,8 @@ export declare const stateSchema: z.ZodObject<{
                     y: z.ZodNumber;
                     label: z.ZodString;
                     align: z.ZodOptional<z.ZodEnum<{
-                        center: "center";
                         left: "left";
+                        center: "center";
                     }>>;
                 }, z.core.$strict>, z.ZodObject<{
                     draw: z.ZodLiteral<"arrow">;
@@ -4068,8 +4069,8 @@ export declare const stateSchema: z.ZodObject<{
                 }, z.core.$strict>], "draw">>;
             }, z.core.$strict>], "kind">>;
             space: z.ZodOptional<z.ZodEnum<{
-                line: "line";
                 none: "none";
+                line: "line";
                 lines: "lines";
                 box: "box";
             }>>;
@@ -4087,8 +4088,8 @@ export declare const stateSchema: z.ZodObject<{
         response: z.ZodString;
         result: z.ZodEnum<{
             correct: "correct";
-            incorrect: "incorrect";
             partial: "partial";
+            incorrect: "incorrect";
             unassessed: "unassessed";
         }>;
         assistance: z.ZodEnum<{
@@ -4108,8 +4109,8 @@ export declare const stateSchema: z.ZodObject<{
         response: z.ZodString;
         result: z.ZodEnum<{
             correct: "correct";
-            incorrect: "incorrect";
             partial: "partial";
+            incorrect: "incorrect";
             unassessed: "unassessed";
         }>;
         assistance: z.ZodEnum<{
@@ -4122,8 +4123,8 @@ export declare const stateSchema: z.ZodObject<{
         errorType: z.ZodOptional<z.ZodEnum<{
             pattern: "pattern";
             listening: "listening";
-            "place-value": "place-value";
             "carry-borrow": "carry-borrow";
+            "place-value": "place-value";
             "operation-choice": "operation-choice";
             calculation: "calculation";
             "unit-quantity": "unit-quantity";
@@ -4243,9 +4244,9 @@ export declare const stateSchema: z.ZodObject<{
             guide: "guide";
         }>>;
         variant: z.ZodOptional<z.ZodEnum<{
+            reasoning: "reasoning";
             numeric: "numeric";
             context: "context";
-            reasoning: "reasoning";
         }>>;
         mistakeId: z.ZodOptional<z.ZodString>;
         objectiveId: z.ZodOptional<z.ZodString>;
@@ -4508,8 +4509,8 @@ export declare const stateSchema: z.ZodObject<{
                 y: z.ZodNumber;
                 label: z.ZodString;
                 align: z.ZodOptional<z.ZodEnum<{
-                    center: "center";
                     left: "left";
+                    center: "center";
                 }>>;
             }, z.core.$strict>, z.ZodObject<{
                 draw: z.ZodLiteral<"arrow">;

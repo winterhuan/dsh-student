@@ -39,7 +39,7 @@ export class StudentNativeCapture extends Service {
   remember(agent: Agent, read: WorkspaceRead): Snapshot | undefined {
     this.owners.delete(agent)
     const workspace = read.status === 'valid' ? read.workspace : undefined
-    const block = workspace?.blocks.find(block => block.endedAt === undefined)
+    const block = workspace?.blocks.find(block => !block.courseSessionId && block.endedAt === undefined)
     const question = block?.questions.find(question => question.id === block.currentQuestionId)
     if (!workspace?.settings.learnerId || !block?.learnerId || !question || agent.session.header.parentSession || agent.session.header.origin === 'subagent') return undefined
     const paths = ['.study/settings.json', `.study/blocks/${block.id}.json`]

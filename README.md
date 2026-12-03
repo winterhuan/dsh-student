@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-Native conversational learning, confirmed curricula and recoverable practice records for primary-school students.
+A textbook library, interactive courses and Host-owned learning records for primary school students.
 
 [Plugin documentation](packages/winterhuan/student/README.md) · [Release package](https://github.com/winterhuan/dsh-student/releases/download/v0.2.16/winterhuan-dsh-student-0.2.16.tgz)
 

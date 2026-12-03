@@ -54,8 +54,8 @@ export const courseReviewSchema = z.object({
   status: z.enum(['passed', 'rejected']), checkedAt: z.number().int().nonnegative(), contentHash: z.string().regex(/^[a-f0-9]{64}$/u),
   stages: z.object({ introduction: text, explanation: text, demonstration: text, guidedPractice: text, independentPractice: text, summary: text }).strict(),
   questions: z.array(z.object({ sceneId: text, questionId: text, purpose: z.enum(['example', 'guided', 'assessment']), rationale: text }).strict()).max(200),
-  scopeChecked: z.literal(true), criterionChecked: z.literal(true), notes: text,
-}).strict()
+  scopeChecked: z.boolean(), criterionChecked: z.boolean(), notes: text,
+}).strict().refine(review => review.status !== 'passed' || review.scopeChecked && review.criterionChecked, 'Passing content requires scope and criterion checks.')
 /** Content can be reused by a later activity without replacing original generation ownership. */
 export const miniLessonSchema = z.object({ id, learnerId: id, termId: id, subject: z.enum(['chinese', 'math', 'english']), revision: id, goalIds: z.array(knowledgeIdSchema).min(1).max(8), scope: capabilityScopeSchema, purpose: z.enum(['review', 'explanation', 'temporary']), sourceLessonId: id.optional(), contentPath: path, contentHash: z.string().regex(/^[a-f0-9]{64}$/u), createdAt: z.number().int().nonnegative() }).strict()
 /**

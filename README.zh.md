@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-面向小学生的原生对话学习、已确认课程和可恢复练习记录。
+面向小学生的教材知识库、互动课程与由 Host 保存的学习记录。
 
 [插件说明](packages/winterhuan/student/README.zh.md) · [发布包](https://github.com/winterhuan/dsh-student/releases/download/v0.2.16/winterhuan-dsh-student-0.2.16.tgz)
 

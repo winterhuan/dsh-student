@@ -172,8 +172,8 @@ declare const schemas: {
                     }>;
                     rationale: z.ZodString;
                 }, z.core.$strict>>;
-                scopeChecked: z.ZodLiteral<true>;
-                criterionChecked: z.ZodLiteral<true>;
+                scopeChecked: z.ZodBoolean;
+                criterionChecked: z.ZodBoolean;
                 notes: z.ZodString;
             }, z.core.$strict>>;
             questionPlan: z.ZodOptional<z.ZodObject<{
@@ -183,6 +183,8 @@ declare const schemas: {
                     sha256: z.ZodString;
                 }, z.core.$strict>;
                 target: z.ZodObject<{
+                    goalId: z.ZodString;
+                    familyId: z.ZodString;
                     scope: z.ZodObject<{
                         id: z.ZodString;
                         description: z.ZodString;
@@ -196,8 +198,6 @@ declare const schemas: {
                         numberMax: z.ZodOptional<z.ZodNumber>;
                         vocabulary: z.ZodOptional<z.ZodArray<z.ZodString>>;
                     }, z.core.$strict>;
-                    goalId: z.ZodString;
-                    familyId: z.ZodString;
                 }, z.core.$strict>;
                 questions: z.ZodArray<z.ZodObject<{
                     id: z.ZodString;
@@ -222,9 +222,9 @@ declare const schemas: {
             sourceLessonIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
             activity: z.ZodOptional<z.ZodObject<{
                 state: z.ZodEnum<{
-                    paused: "paused";
                     "not-started": "not-started";
                     learning: "learning";
+                    paused: "paused";
                     ended: "ended";
                 }>;
                 blockId: z.ZodString;
@@ -309,8 +309,8 @@ declare const schemas: {
                 sourceRevision: z.ZodString;
                 directory: z.ZodArray<z.ZodString>;
                 position: z.ZodEnum<{
-                    studying: "studying";
                     entering: "entering";
+                    studying: "studying";
                     finished: "finished";
                 }>;
                 currentSectionId: z.ZodOptional<z.ZodString>;
@@ -777,8 +777,8 @@ declare const schemas: {
             learnerId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").LearnerId, string>>;
             termId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").TermId, string>>;
             ownerKind: z.ZodEnum<{
-                block: "block";
                 worksheet: "worksheet";
+                block: "block";
             }>;
             ownerId: z.ZodString;
             responseId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").ResponseId, string>>;
@@ -826,6 +826,7 @@ declare const schemas: {
             math: "math";
             english: "english";
         }>;
+        courseSessionId: z.ZodOptional<z.ZodString>;
         mode: z.ZodEnum<{
             review: "review";
             foundation: "foundation";
@@ -1256,13 +1257,13 @@ declare const schemas: {
                 guide: "guide";
             }>>;
             variant: z.ZodOptional<z.ZodEnum<{
+                reasoning: "reasoning";
                 numeric: "numeric";
                 context: "context";
-                reasoning: "reasoning";
             }>>;
             space: z.ZodOptional<z.ZodEnum<{
-                line: "line";
                 none: "none";
+                line: "line";
                 lines: "lines";
                 box: "box";
             }>>;
@@ -1396,11 +1397,12 @@ declare const schemas: {
             responseId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").ResponseId, string>>;
             result: z.ZodEnum<{
                 correct: "correct";
-                incorrect: "incorrect";
                 partial: "partial";
+                incorrect: "incorrect";
                 unassessed: "unassessed";
                 stuck: "stuck";
             }>;
+            contentReviewId: z.ZodOptional<z.ZodString>;
             assistance: z.ZodEnum<{
                 unknown: "unknown";
                 independent: "independent";
@@ -1426,8 +1428,8 @@ declare const schemas: {
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
                 listening: "listening";
-                "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
+                "place-value": "place-value";
                 "operation-choice": "operation-choice";
                 calculation: "calculation";
                 "unit-quantity": "unit-quantity";
@@ -1481,8 +1483,8 @@ declare const schemas: {
                 }, z.core.$catchall<z.ZodType<import("../types.ts").StudentJsonValue, unknown, z.core.$ZodTypeInternals<import("../types.ts").StudentJsonValue, unknown>>>>>;
             }, z.core.$strict>>>;
             grading: z.ZodOptional<z.ZodEnum<{
-                pending: "pending";
                 conflict: "conflict";
+                pending: "pending";
                 aligned: "aligned";
                 equivalent: "equivalent";
             }>>;
@@ -1959,13 +1961,13 @@ declare const schemas: {
                 guide: "guide";
             }>>;
             variant: z.ZodOptional<z.ZodEnum<{
+                reasoning: "reasoning";
                 numeric: "numeric";
                 context: "context";
-                reasoning: "reasoning";
             }>>;
             space: z.ZodOptional<z.ZodEnum<{
-                line: "line";
                 none: "none";
+                line: "line";
                 lines: "lines";
                 box: "box";
             }>>;
@@ -2042,11 +2044,12 @@ declare const schemas: {
             responseId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").ResponseId, string>>;
             result: z.ZodEnum<{
                 correct: "correct";
-                incorrect: "incorrect";
                 partial: "partial";
+                incorrect: "incorrect";
                 unassessed: "unassessed";
                 stuck: "stuck";
             }>;
+            contentReviewId: z.ZodOptional<z.ZodString>;
             assistance: z.ZodEnum<{
                 unknown: "unknown";
                 independent: "independent";
@@ -2072,8 +2075,8 @@ declare const schemas: {
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
                 listening: "listening";
-                "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
+                "place-value": "place-value";
                 "operation-choice": "operation-choice";
                 calculation: "calculation";
                 "unit-quantity": "unit-quantity";
@@ -2127,8 +2130,8 @@ declare const schemas: {
                 }, z.core.$catchall<z.ZodType<import("../types.ts").StudentJsonValue, unknown, z.core.$ZodTypeInternals<import("../types.ts").StudentJsonValue, unknown>>>>>;
             }, z.core.$strict>>>;
             grading: z.ZodOptional<z.ZodEnum<{
-                pending: "pending";
                 conflict: "conflict";
+                pending: "pending";
                 aligned: "aligned";
                 equivalent: "equivalent";
             }>>;
@@ -2139,8 +2142,8 @@ declare const schemas: {
             response: z.ZodString;
             result: z.ZodEnum<{
                 correct: "correct";
-                incorrect: "incorrect";
                 partial: "partial";
+                incorrect: "incorrect";
                 unassessed: "unassessed";
                 stuck: "stuck";
             }>;
@@ -2249,32 +2252,32 @@ declare const schemas: {
             reason: z.ZodString;
         }, z.core.$strict>>>;
         mistakes: z.ZodArray<z.ZodObject<{
-            source: z.ZodOptional<z.ZodObject<{
-                worksheetId: z.ZodString;
-                itemId: z.ZodString;
-            }, z.core.$strict>>;
             id: z.ZodString;
             subject: z.ZodEnum<{
                 chinese: "chinese";
                 math: "math";
                 english: "english";
             }>;
+            prompt: z.ZodString;
+            source: z.ZodOptional<z.ZodObject<{
+                worksheetId: z.ZodString;
+                itemId: z.ZodString;
+            }, z.core.$strict>>;
             confirmedAt: z.ZodOptional<z.ZodNumber>;
-            explanation: z.ZodString;
             materialId: z.ZodOptional<z.ZodString>;
             topic: z.ZodString;
-            prompt: z.ZodString;
-            answerEvidence: z.ZodString;
-            objectiveId: z.ZodOptional<z.ZodString>;
             learnerAnswer: z.ZodString;
             correction: z.ZodString;
+            explanation: z.ZodString;
+            answerEvidence: z.ZodString;
             imagePath: z.ZodOptional<z.ZodString>;
             uncertainties: z.ZodString;
+            objectiveId: z.ZodOptional<z.ZodString>;
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
                 listening: "listening";
-                "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
+                "place-value": "place-value";
                 "operation-choice": "operation-choice";
                 calculation: "calculation";
                 "unit-quantity": "unit-quantity";
@@ -2325,16 +2328,16 @@ declare const schemas: {
             }>;
             objectiveId: z.ZodString;
             role: z.ZodEnum<{
+                daily: "daily";
                 diagnose: "diagnose";
                 demo: "demo";
                 try: "try";
                 vary: "vary";
-                daily: "daily";
             }>;
             variant: z.ZodEnum<{
+                reasoning: "reasoning";
                 numeric: "numeric";
                 context: "context";
-                reasoning: "reasoning";
             }>;
             prompt: z.ZodString;
             choices: z.ZodOptional<z.ZodArray<z.ZodString>>;
@@ -2619,8 +2622,8 @@ declare const schemas: {
             errorType: z.ZodOptional<z.ZodEnum<{
                 pattern: "pattern";
                 listening: "listening";
-                "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
+                "place-value": "place-value";
                 "operation-choice": "operation-choice";
                 calculation: "calculation";
                 "unit-quantity": "unit-quantity";
@@ -2672,21 +2675,21 @@ declare const schemas: {
             goal: z.ZodString;
             conceptIds: z.ZodArray<z.ZodString>;
             method: z.ZodEnum<{
-                reason: "reason";
+                listen: "listen";
                 context: "context";
                 recognize: "recognize";
                 "read-evidence": "read-evidence";
                 express: "express";
                 represent: "represent";
+                reason: "reason";
                 verify: "verify";
-                listen: "listen";
                 speak: "speak";
             }>;
             errorTypes: z.ZodOptional<z.ZodArray<z.ZodEnum<{
                 pattern: "pattern";
                 listening: "listening";
-                "place-value": "place-value";
                 "carry-borrow": "carry-borrow";
+                "place-value": "place-value";
                 "operation-choice": "operation-choice";
                 calculation: "calculation";
                 "unit-quantity": "unit-quantity";
@@ -2779,8 +2782,8 @@ declare const schemas: {
         }>>;
         state: z.ZodEnum<{
             ready: "ready";
-            stopped: "stopped";
             paused: "paused";
+            stopped: "stopped";
             active: "active";
             completed: "completed";
         }>;
@@ -2795,8 +2798,8 @@ declare const schemas: {
             purpose: z.ZodEnum<{
                 review: "review";
                 teaching: "teaching";
-                resume: "resume";
                 learning: "learning";
+                resume: "resume";
                 diagnostic: "diagnostic";
             }>;
             goalId: z.ZodOptional<z.ZodString>;
@@ -2818,8 +2821,8 @@ declare const schemas: {
             basis: z.ZodArray<z.ZodObject<{
                 termId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").TermId, string>>;
                 ownerKind: z.ZodEnum<{
-                    block: "block";
                     worksheet: "worksheet";
+                    block: "block";
                 }>;
                 ownerId: z.ZodString;
                 responseId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").ResponseId, string>>;
@@ -2856,8 +2859,8 @@ declare const schemas: {
             outcomes: z.ZodArray<z.ZodObject<{
                 termId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").TermId, string>>;
                 ownerKind: z.ZodEnum<{
-                    block: "block";
                     worksheet: "worksheet";
+                    block: "block";
                 }>;
                 ownerId: z.ZodString;
                 responseId: z.ZodPipe<z.ZodString, z.ZodTransform<import("./schema.ts").ResponseId, string>>;
@@ -2869,9 +2872,9 @@ declare const schemas: {
             revision: z.ZodNumber;
             action: z.ZodEnum<{
                 continue: "continue";
-                pause: "pause";
                 start: "start";
                 stop: "stop";
+                pause: "pause";
                 defer: "defer";
                 skip: "skip";
                 adjust: "adjust";

@@ -17,7 +17,7 @@ import type { ManualSaveRequest } from '../src/files/manual.ts'
 import type { StudentManualSaveRequest } from '../src/types.ts'
 import ToolRuntime, { type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import { registerOpenmaicFeedback } from '../src/openmaic/feedback-agent.ts'
+import { registerOpenmaicFeedback, courseFeedback } from '../src/openmaic/feedback-agent.ts'
 import type { OpenmaicFeedbackRead } from '../src/openmaic/feedback.ts'
 import { OpenmaicError } from '../src/openmaic/connection.ts'
 import { applicationStudyFiles } from '../src/files/application.ts'
@@ -332,10 +332,15 @@ it('rereads files changed during the final official source authorization before 
   await writeFile(join(f.cwd, '.study/openmaic-lessons.json'), JSON.stringify({ format: 1, lessons: [{ id: 'lesson-1', learnerId: 'child-1', termId: 'term-1', blockId: 'block-1', learnerKey: 'user:fixture-parent', classroomId: 'stage-1', base: 'https://classroom.test', status: 'ready', title: 'Original classroom', requirement: 'Subtraction within20', createdAt: new Date(NOW).toISOString(), updatedAt: new Date(NOW).toISOString(), feedback: binding }] }))
   let sourceReads = 0
   const reader = {
+    async content() { return { contentHash: 'fixture', scenes: [] } },
     async read() { sourceReads++; return { revision: 'fixture-cut', observations: [], pending: [], drafts: 0, omitted: 0, checkpoint: { bindingId: binding.bindingId, attempts: [] } } },
     async verify() { if (sourceReads === 1) await writeFile(settingsPath, JSON.stringify({ ...settings, profile: { ...settings.profile, nickname: 'Changed during authorization' } })); return true },
   }
   f.ctx.provide('studentOpenmaic', { feedback: () => reader } as Context['studentOpenmaic'])
+  const navigation = await f.ctx.student.query(f.id, { kind: 'learning-content' }, f.signal)
+  expect(navigation).toMatchObject({ data: { catalog: { lessons: [{ id: 'lesson-1' }] } }, native: { status: 'unavailable', inputs: [] } })
+  expect(await courseFeedback(f.ctx, { action: 'content', lessonId: 'lesson-1' }, { agent: f.agent, signal: f.signal })).toMatchObject({ status: 'content' })
+  expect(sourceReads).toBe(0)
   const result = await f.ctx.student.query(f.id, { kind: 'settings' }, f.signal)
   expect(sourceReads).toBe(2)
   expect(result).toMatchObject({ status: 'valid', data: { profile: { nickname: 'Changed during authorization' } } })

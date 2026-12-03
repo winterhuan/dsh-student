@@ -58,10 +58,11 @@ export interface ValidationResult {
  * @param prior - preserved valid file versions for used-content comparison.
  * @param nativeSources - matching consumed input versions resolved from native Session records.
  * @param openmaicSources - independently authorized original official submissions and grading.
+ * @param courseOnly - Skip daily scheduling dependencies for course records.
  * @returns bounded issues and independently valid workspace entities.
  */
 export declare function validateStudyFiles(input: readonly ParsedFile[], prior?: readonly {
     path: string;
     file: OfficialFile;
-}[], nativeSources?: readonly NativeInputObservation[], openmaicSources?: readonly OpenmaicInputObservation[]): ValidationResult;
+}[], nativeSources?: readonly NativeInputObservation[], openmaicSources?: readonly OpenmaicInputObservation[], courseOnly?: boolean): ValidationResult;
 //# sourceMappingURL=validation.d.ts.map

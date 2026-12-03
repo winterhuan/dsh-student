@@ -1,3 +1,4 @@
+import { type CourseCommand } from './records/courses.ts';
 import type { StudentPanelRequest, StudentPanelReply } from './types.ts';
 import type { TextbookCommand, TextbookReply } from './textbooks/schema.ts';
 import type { TextbookDevice, TextbookPairing } from './textbooks/service.ts';
@@ -163,6 +164,13 @@ export declare class StudentRemote extends TypertRemoteService {
      * @returns Queue state only. Failure, cancellation and completion allow a later explicit retry; no automatic wake loop or academic write occurs.
      */
     syncFeedback(sessionId: StudentSessionId, request: StudentFeedbackSyncRequest, signal: AbortSignal): Promise<StudentFeedbackSyncReply>;
+    /** Run a course operation within the authorized main Session; reads do not mutate storage.
+     * @param sessionId - Authorized original main Session.
+     * @param command - Validated business intent and saved identity.
+     * @param signal - Cancellation before publication.
+     * @returns Persisted operation result or read projection.
+     */
+    course(sessionId: StudentSessionId, command: CourseCommand, signal: AbortSignal): Promise<import('./types.ts').StudentJsonValue>;
     private wire;
     private readFacts;
     private textbookAgent;

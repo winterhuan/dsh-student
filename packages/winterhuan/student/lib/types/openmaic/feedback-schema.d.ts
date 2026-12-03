@@ -126,9 +126,9 @@ export declare const feedbackBindingSchema: z.ZodObject<{
         id: z.ZodString;
         description: z.ZodString;
         modality: z.ZodEnum<{
-            listening: "listening";
             written: "written";
             oral: "oral";
+            listening: "listening";
             audiovisual: "audiovisual";
             performed: "performed";
         }>;
@@ -149,9 +149,9 @@ export declare const pendingOpenmaicSchema: z.ZodObject<{
             id: z.ZodString;
             description: z.ZodString;
             modality: z.ZodEnum<{
-                listening: "listening";
                 written: "written";
                 oral: "oral";
+                listening: "listening";
                 audiovisual: "audiovisual";
                 performed: "performed";
             }>;
@@ -194,7 +194,7 @@ export declare const pendingOpenmaicSchema: z.ZodObject<{
 }, z.core.$strict>;
 /** One complete original event awaiting source or question association. */
 export type PendingOpenmaic = z.infer<typeof pendingOpenmaicSchema>;
-/** Agent advances this business checkpoint only after independent consumer acceptance. */
+/** Host advances this capture checkpoint atomically with saved original answers; it does not grant assessed evidence. */
 export declare const feedbackCheckpointSchema: z.ZodObject<{
     bindingId: z.ZodString;
     attempts: z.ZodArray<z.ZodObject<{

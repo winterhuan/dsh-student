@@ -67,7 +67,7 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
   const submitting = useRef(false)
   const [miniContent, setMiniContent] = useState<{ id: string; html: string }>()
   const [sendError, setSendError] = useState('')
-  const [syncStatus, setSyncStatus] = useState<'queued' | 'coalesced' | 'paused' | 'unavailable'>()
+  const [syncStatus, setSyncStatus] = useState<'saved' | 'queued' | 'coalesced' | 'paused' | 'unavailable'>()
   const paused = useRef(false)
   useEffect(() => {
     if (!visible) return
@@ -302,7 +302,7 @@ export function StudyDesk({ sessionId, visible, ask, running, pending = false, s
     {study && !workspace.contextReady && !workspace.stale && <p role="status">{t(workspace.contextState.readStatus === 'partial' ? 'partialLearningRecords' : 'continueWaiting')}</p>}
     {miniContent && <section aria-label={t('courseMini')}><button type="button" onClick={() => setMiniContent(undefined)}>{t('courseMiniClose')}</button><MiniLessonPlayer html={miniContent.html} title={t('courseMini')} /></section>}
     {sendError && <p role="alert">{sendError}</p>}
-    {syncStatus && <p role="status">{t(syncStatus === 'queued' ? 'feedbackSyncQueued' : syncStatus === 'coalesced' ? 'feedbackSyncCoalesced' : syncStatus === 'paused' ? 'feedbackSyncPaused' : 'feedbackSyncUnavailable')}</p>}
+    {syncStatus && <p role="status">{t(syncStatus === 'saved' ? 'contentSynced' : syncStatus === 'queued' ? 'feedbackSyncQueued' : syncStatus === 'coalesced' ? 'feedbackSyncCoalesced' : syncStatus === 'paused' ? 'feedbackSyncPaused' : 'feedbackSyncUnavailable')}</p>}
     {!data ? workspace.loadNeeded ? <section><p>{t('continueSavedLearning')}</p><button type="button" disabled={sending || running} onClick={() => { void tutor(loadLearningPrompt).catch(() => {}) }}>{t('continueLearning')}</button></section> : workspace.value?.status === 'missing' ? <section><p>{t('setupFirst')}</p><button disabled={sending} onClick={() => { void tutor(t('setupIntent')).catch(() => {}) }}>{t('setupConversation')}</button></section> : workspace.value ? <section><p>{t(workspace.value.status === 'legacy' ? 'legacyFilesHelp' : 'unavailableFilesHelp')}</p></section> : !workspace.error && <div className={css.empty} aria-busy="true" aria-label={t('busy')}><span className={css.spinner} /></div> : !study && tab === 'today' ? <section><p>{t('setupFirst')}</p><button disabled={sending} onClick={() => { void tutor(t('setupIntent')).catch(() => {}) }}>{t('setupConversation')}</button></section> : <>
       {study && tab === 'today' && daily && scene === 'home' && <DailyHome daily={daily} subject={homeSubject} extra={adding} disabled={disabled || !workspace.contextReady || running || nativePending} t={t} onStart={suggestion => { void dailyChoice(adding ? 'extra' : 'start', suggestion).catch(() => {}) }} onResume={() => { if (daily.phase !== 'learning') void dailyChoice('continue').catch(() => {}); else setViewAt(undefined) }} onSummary={() => setViewAt({ identity: flowIdentity, scene: 'summary' })} />}
       {study && tab === 'today' && daily && scene === 'summary' && <DailySummary daily={daily} disabled={disabled || !workspace.contextReady || running || nativePending} t={t} onContinue={() => { void dailyChoice('continue').catch(() => {}) }} onExtra={() => home(true)} onHome={() => home()} />}

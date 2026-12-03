@@ -14,7 +14,7 @@ const verdictSchema = z.object({
     stages: z.object(Object.fromEntries(Object.keys(stages).map(key => [key, text.nullable()]))).catchall(text.nullable()),
     issues: z.array(text).max(12),
 }).strip();
-const resultSchema = z.object({ policy: z.literal(POLICY), inputHash: z.string(), reviewId: z.string(), model: z.string(), status: z.enum(['passed', 'rejected']), checkedAt: z.number(), issues: z.array(text), verdict: verdictSchema, quality: courseReviewSchema.optional() }).strict();
+const resultSchema = z.object({ policy: z.literal(POLICY), inputHash: z.string(), reviewId: z.string(), model: z.string(), status: z.enum(['passed', 'rejected']), checkedAt: z.number(), issues: z.array(text), verdict: verdictSchema.optional(), quality: courseReviewSchema.optional() }).strict().refine(result => result.status === 'rejected' || result.verdict !== undefined, 'Passing review requires an independent verdict.');
 const hash = (value) => createHash('sha256').update(canonical(value)).digest('hex');
 function semanticQuestion(value) {
     const q = officialQuestionSchema.parse(value);
@@ -100,36 +100,42 @@ export class CourseReviewer {
         const rows = questionRows(input);
         if (!rows.length || rows.length > input.teaching.maxAssessmentQuestions)
             throw new Error('Review requires one to three actual assessment questions within the saved allowance.');
-        const user = JSON.stringify({ phase: input.content ? 'generated' : 'plan', subject: input.subject, target: input.plan.target, requirement: input.requirement, teaching: input.teaching, source: input.source, questionRows: rows, scenes: input.content?.scenes });
-        if (Buffer.byteLength(user) > 196608)
-            throw new Error('Course review exceeds the complete-content limit. Shorten or split the lesson; omitted content cannot pass.');
-        const bounded = AbortSignal.any([signal, AbortSignal.timeout(120000)]);
-        const verdict = verdictSchema.parse(JSON.parse(await generate(SYSTEM, user, bounded)));
-        bounded.throwIfAborted();
-        if (verdict.questions.length !== rows.length || new Set(verdict.questions.map(q => q.key)).size !== rows.length || rows.some(q => !verdict.questions.some(v => v.key === q.key)))
-            throw new Error('Independent review omitted or replaced a question. Keep review pending.');
-        if (rows.some(row => verdict.questions.find(q => q.key === row.key).analysisCheck.text !== row.analysis))
-            throw new Error('Independent review did not check the exact original explanation. Keep review pending.');
-        const issues = [...mismatches(input), ...verdict.issues];
-        for (const q of verdict.questions)
-            if (q.solvedAnswer === null || [q.grammar, q.facts, q.uniqueAnswer, q.criterion, q.source, q.analysisCheck.correct].some(value => value !== true))
-                issues.push(q.analysisCheck.correct !== true ? q.analysisCheck.reason || q.reason || '原解析未通过独立事实核查。' : q.reason || '题目未通过独立检查。');
-        for (const row of rows) {
-            const solved = verdict.questions.find(q => q.key === row.key).solvedAnswer;
-            const values = (answer) => answer == null ? [] : typeof answer === 'string' ? [answer] : answer;
-            if (row.type !== 'short_answer' && canonical(values(solved).sort()) !== canonical(values(row.answer).sort()))
-                issues.push('独立解题结果与原题标准答案不一致。');
+        const issues = mismatches(input);
+        let verdict;
+        // Exact contract mismatches cannot pass semantic review; avoid a model call for them.
+        if (!issues.length) {
+            const user = JSON.stringify({ phase: input.content ? 'generated' : 'plan', subject: input.subject, target: input.plan.target, requirement: input.requirement, teaching: input.teaching, source: input.source, questionRows: rows, scenes: input.content?.scenes });
+            if (Buffer.byteLength(user) > 196608)
+                throw new Error('Course review exceeds the complete-content limit. Shorten or split the lesson; omitted content cannot pass.');
+            const bounded = AbortSignal.any([signal, AbortSignal.timeout(120000)]);
+            const checked = verdictSchema.parse(JSON.parse(await generate(SYSTEM, user, bounded)));
+            bounded.throwIfAborted();
+            if (checked.questions.length !== rows.length || new Set(checked.questions.map(q => q.key)).size !== rows.length || rows.some(q => !checked.questions.some(v => v.key === q.key)))
+                throw new Error('Independent review omitted or replaced a question. Keep review pending.');
+            if (rows.some(row => checked.questions.find(q => q.key === row.key).analysisCheck.text !== row.analysis))
+                throw new Error('Independent review did not check the exact original explanation. Keep review pending.');
+            issues.push(...checked.issues);
+            for (const q of checked.questions)
+                if (q.solvedAnswer === null || [q.grammar, q.facts, q.uniqueAnswer, q.criterion, q.source, q.analysisCheck.correct].some(value => value !== true))
+                    issues.push(q.analysisCheck.correct !== true ? q.analysisCheck.reason || q.reason || '原解析未通过独立事实核查。' : q.reason || '题目未通过独立检查。');
+            for (const row of rows) {
+                const solved = checked.questions.find(q => q.key === row.key).solvedAnswer;
+                const values = (answer) => answer == null ? [] : typeof answer === 'string' ? [answer] : answer;
+                if (row.type !== 'short_answer' && canonical(values(solved).sort()) !== canonical(values(row.answer).sort()))
+                    issues.push('独立解题结果与原题标准答案不一致。');
+            }
+            if ([checked.scope, checked.teaching, checked.contentCorrect].some(value => value !== true))
+                issues.push('课程范围、教学环节或内容正确性未通过独立复核。');
+            if (input.content && Object.keys(stages).some(key => !input.content.scenes.some(scene => scene.id === checked.stages[key])))
+                issues.push('生成课缺少可核验的完整教学环节。');
+            verdict = checked;
         }
-        if ([verdict.scope, verdict.teaching, verdict.contentCorrect].some(value => value !== true))
-            issues.push('课程范围、教学环节或内容正确性未通过独立复核。');
-        if (input.content && Object.keys(stages).some(key => !input.content.scenes.some(scene => scene.id === verdict.stages[key])))
-            issues.push('生成课缺少可核验的完整教学环节。');
         const status = issues.length ? 'rejected' : 'passed';
         const checkedAt = Date.now();
         const quality = input.content ? courseReviewSchema.parse({ reviewId, status, checkedAt, contentHash: input.content.contentHash,
-            stages: Object.fromEntries(Object.keys(stages).map(key => [key, verdict.stages[key] ?? 'missing'])),
-            questions: input.questions.map(q => ({ sceneId: q.sceneId, questionId: q.questionId, purpose: 'assessment', rationale: verdict.questions.find(v => v.key === JSON.stringify([q.sceneId, q.questionId])).reason || '逐项检查结果见课程审查记录。' })),
-            scopeChecked: true, criterionChecked: true, notes: (issues.length ? [...new Set(issues)].join('；') : '材料、题目及完整课堂已通过独立内容复核。').slice(0, 2000), }) : undefined;
+            stages: Object.fromEntries(Object.keys(stages).map(key => [key, verdict?.stages[key] ?? 'missing'])),
+            questions: input.questions.map(q => ({ sceneId: q.sceneId, questionId: q.questionId, purpose: 'assessment', rationale: verdict?.questions.find(v => v.key === JSON.stringify([q.sceneId, q.questionId]))?.reason || issues[0] || '逐项检查结果见课程审查记录。' })),
+            scopeChecked: verdict !== undefined, criterionChecked: true, notes: (issues.length ? [...new Set(issues)].join('；') : '材料、题目及完整课堂已通过独立内容复核。').slice(0, 2000), }) : undefined;
         const result = resultSchema.parse({ policy: POLICY, inputHash, reviewId, model, status, checkedAt, issues: [...new Set(issues)], verdict, ...(quality ? { quality } : {}) });
         await this.store.save(reviewId, result);
         return result;
@@ -145,23 +151,31 @@ export function courseReviewModel(ctx, exec) {
     if (!route)
         throw new Error('Resolve the current model before independent course review.');
     return { model: canonical(route), async generate(system, user, signal) {
-            let result = '', stopped = false;
-            // Reasoning models count deliberation and the structured verdict against the same budget.
-            for await (const chunk of ctx.llm.stream({ ...route, system, messages: [{ role: 'user', content: [{ type: 'text', text: user }] }], maxTokens: 16000, signal })) {
-                signal.throwIfAborted();
-                if (chunk.type === 'text-delta')
-                    result += chunk.text;
-                if (result.length > 32768)
-                    throw new Error('Independent review exceeded its output limit.');
-                if (chunk.type === 'finish') {
-                    if (chunk.reason.kind !== 'stop')
-                        throw new Error(`Independent review did not finish completely (${chunk.reason.kind}${'failure' in chunk.reason ? `: ${chunk.reason.failure.code}` : ''}).`);
-                    stopped = true;
+            for (let attempt = 0;; attempt++) {
+                try {
+                    let result = '', stopped = false;
+                    // Reasoning models count deliberation and the structured verdict against the same budget.
+                    for await (const chunk of ctx.get('llm').stream({ ...route, system, messages: [{ role: 'user', content: [{ type: 'text', text: user }] }], maxTokens: 16000, signal })) {
+                        signal.throwIfAborted();
+                        if (chunk.type === 'text-delta')
+                            result += chunk.text;
+                        if (result.length > 32768)
+                            throw new Error('Independent review exceeded its output limit.');
+                        if (chunk.type === 'finish') {
+                            if (chunk.reason.kind !== 'stop')
+                                throw new Error(`Independent review did not finish completely (${chunk.reason.kind}${'failure' in chunk.reason ? `: ${chunk.reason.failure.code}` : ''}).`);
+                            stopped = true;
+                        }
+                    }
+                    if (!stopped)
+                        throw new Error('Independent review ended without a completed response.');
+                    return result;
+                }
+                catch (error) {
+                    if (signal.aborted || attempt === 1 || !(error instanceof Error) || !/upstream_error|rate_limit|temporar|timeout|service.unavailable/iu.test(error.message))
+                        throw error;
                 }
             }
-            if (!stopped)
-                throw new Error('Independent review ended without a completed response.');
-            return result;
         } };
 }
 //# sourceMappingURL=review.js.map

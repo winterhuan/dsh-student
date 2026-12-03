@@ -27,6 +27,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         mode: "review" | "foundation" | "diagnose" | "school" | "explore";
         startedAt: number;
         intensity?: "light" | "standard" | "deep" | undefined;
+        courseSessionId?: string | undefined;
         endedAt?: number | undefined;
         spentMs?: number | undefined;
         materialId?: string | undefined;
@@ -92,7 +93,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         choices?: string[] | undefined;
         steps?: string[] | undefined;
         phase?: "demo" | "try" | "vary" | "guide" | undefined;
-        variant?: "numeric" | "context" | "reasoning" | undefined;
+        variant?: "reasoning" | "numeric" | "context" | undefined;
         mistakeId?: string | undefined;
         objectiveId?: string | undefined;
         figure?: {
@@ -295,7 +296,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         stuck?: boolean | undefined;
     } | null;
     feedback: {
-        result: "correct" | "incorrect" | "partial" | "unassessed" | "stuck";
+        result: "correct" | "partial" | "incorrect" | "unassessed" | "stuck";
         assistance: "unknown" | "independent" | "hint" | "worked-example";
         id: string;
         sessionId: string;
@@ -308,7 +309,7 @@ export declare function studyStatus(state: StudyState, now: number): {
         at: number;
         mistakeId?: string | undefined;
         objectiveId?: string | undefined;
-        variant?: "numeric" | "context" | "reasoning" | undefined;
+        variant?: "reasoning" | "numeric" | "context" | undefined;
         figure?: {
             kind: "bar-model";
             bars: {

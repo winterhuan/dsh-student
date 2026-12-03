@@ -1,3 +1,5 @@
+import type { StudyFiles } from '../src/files/read.ts'
+import type { FsVersion, FsTargetKey } from '@deepseek-ai/dsh-fs'
 import { describe, expect, it } from 'vitest'
 import { updateStudy } from '../src/learning/update/index.ts'
 import { studyStatus } from '../src/learning/status.ts'
@@ -55,23 +57,20 @@ describe('OpenMAIC base and lesson log', () => {
     expect(parseInteractiveLessons(JSON.stringify({ format: 2, lessons: [] })).lessons).toEqual([])
   })
 
-  it('reads a lesson file inside the workspace and ignores one outside it', async () => {
+  it('reads the active storage and reports missing or denied records', async () => {
     const signal = new AbortController().signal
     const text = JSON.stringify({ format: 1, lessons: [ready] })
-    const fs = {
-      resolve: async (path: string) => path,
-      contains: (_root: string, target: string) => target === '.study/openmaic-lessons.json',
-      stat: async () => ({ type: 'file' }),
-      readBytes: async () => new TextEncoder().encode(text),
+    const fs: StudyFiles = {
+      stat: async () => ({ type: 'file', version: '1' as FsVersion, targetKey: 'lesson' as FsTargetKey }),
+      list: async () => [],
+      read: async () => new TextEncoder().encode(text),
     }
-    const agent = { ctx: { get: (name: string) => name === 'fs' ? fs : undefined }, session: { header: { cwd: '/learning' } } }
-    const found = await readInteractiveLessons(agent, signal, undefined)
+    const found = await readInteractiveLessons(fs, signal, undefined)
     expect(found.lessons[0]).toMatchObject({ id: 'om-1', url: ready.url })
     expect(found.error).toBeUndefined()
-    const missing = await readInteractiveLessons({ ...agent, ctx: { get: () => ({ ...fs, stat: async () => undefined }) } }, signal, undefined)
+    const missing = await readInteractiveLessons({ ...fs, stat: async () => undefined }, signal, undefined)
     expect(missing.lessons).toEqual([])
-    const outside = await readInteractiveLessons({ ...agent, ctx: { get: () => ({ ...fs, contains: () => false }) } }, signal, undefined)
-    expect(outside.error).toContain('工作区内')
-    expect(await readInteractiveLessons({ session: { header: { cwd: '/learning' } } }, signal, undefined)).toMatchObject({ lessons: [] })
+    const outside = await readInteractiveLessons({ ...fs, stat: async () => { throw new Error('Denied') } }, signal, undefined)
+    expect(outside.error).toBeDefined()
   })
 })

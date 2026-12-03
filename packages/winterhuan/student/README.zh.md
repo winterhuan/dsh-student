@@ -132,7 +132,9 @@ Host 入口负责已验证工作区读取、类型化手动保存和配置。`./
 
 `study_course action=validate` 验证当前正式记录。`action=backup` 返回本工作区的备份身份；`action=restore id=备份身份` 恢复缺少记录并报告冲突。恢复不覆盖已有回答。原生 Agent 使用这个工具，不读取管理凭据。
 
-CLI 使用 `--url` 指定 Host、`--session` 指定受授权原生会话，业务动作与 `study_course` 相同。操作者通过 `STUDENT_HOST_COOKIE` 提供现有认证 Cookie；HTTP 只允许本机回环，远程需 HTTPS。不带 `--url` 的 `validate` 仅检查旧工作区 JSON，不能验证当前 SQLite；`schema` 和 `example` 仍提供只读历史格式资料。
+CLI 使用 `--url` 指定 Host、`--session` 指定受授权原生会话，业务动作与 `study_course` 相同。操作者通过 `STUDENT_HOST_COOKIE` 提供现有认证 Cookie；HTTP 只允许本机回环，远程需 HTTPS。不带 `--url` 的 `validate` 仅检查旧工作区 JSON。`schema` 和 `example` 仍提供只读格式资料。
+
+从可信的工作区文件恢复已确认的学习档案和课本时，先停止 Student Host，再运行 `node <installed-package>/lib/cli.js import-library --workspace <root>`。目标 v2 数据库须为空。命令用一个事务写入学生、学期、课本及与正文匹配的章节目录，Markdown 和图片沿用原路径。导入后启动 Host，重新打开学习知识库。
 
 构建与类型检查在子模块运行 `pnpm run typecheck`、`pnpm run build`，共享合同变更运行 `pnpm test`。原始回答保留、重复同步、评分变更、来源变化和恢复冲突由[业务测试](tests/records.spec.ts)覆盖，事务回滚和备份由[存储测试](tests/record-store.spec.ts)覆盖。真实界面必须使用独立 DSH profile 验证。
 

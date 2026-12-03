@@ -90,15 +90,16 @@ export class TextbookStore {
     }
     /** Read a page, verifying its stored ownership matches the requested path. */
     async page(bookId, pageId) {
-        if (!this.replacing)
-            await this.recover(bookId, pageId);
-        const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse);
+        const path = `${pagePath(bookId, pageId)}/page.json`;
+        const record = await this.load(path, pageSchema.parse);
         if (!record || record.value.id !== pageId || record.value.bookId !== bookId)
             throw new TextbookError('missing', '课本页面不存在。');
         const owned = `${pagePath(bookId, pageId)}/`;
         for (const path of [record.value.original, ...[record.value.content, record.value.candidate].flatMap(content => content ? [content.path, ...content.assets.map(asset => asset.path)] : [])])
             if (!path.startsWith(owned) || path.split('/').includes('..'))
                 throw new TextbookError('invalid', '页面引用了不属于它的文件。');
+        if (!this.replacing && record.value.content)
+            await this.recover(record.value.content.path, path);
         return record.value;
     }
     /** List committed books; temporary/orphaned files are not records. */
@@ -344,10 +345,10 @@ export class TextbookStore {
             return { page: await this.savePage({ ...page, status: 'queued', job: { id: command.requestId ?? randomUUID(), model }, error: undefined }, page.revision) };
         }
         const previous = command.useCandidate ? page.candidate : page.content;
-        if (!previous)
+        if (!previous || !page.content)
             throw new TextbookError('invalid', '页面尚无可校对的解析结果。');
         this.validateMarkdown(command.markdown, previous.assets);
-        const content = { ...previous, path: `${pagePath(book.id, page.id)}/content/current.md`, source: 'manual', issues: command.confirm ? [] : previous.issues };
+        const content = { ...previous, path: page.content.path, source: 'manual', issues: command.confirm ? [] : previous.issues };
         const next = { ...page, content, candidate: undefined, position: command.position, printedPage: command.printedPage, status: command.confirm ? 'confirmed' : 'review', error: undefined };
         const target = await this.binaryPath(content.path, true), journal = `${target}.recovery.json`, previousPath = `${target}.previous`, pendingPath = `${target}.pending`;
         if (replacements.has(target))
@@ -380,7 +381,7 @@ export class TextbookStore {
         finally {
             this.replacing = false;
             replacements.delete(target);
-            await this.recover(book.id, page.id);
+            await this.page(book.id, page.id);
             for (const path of [previousPath, pendingPath])
                 await unlink(path).catch(error => { if (error.code !== 'ENOENT')
                     throw error; });
@@ -397,8 +398,7 @@ export class TextbookStore {
             await directory.close();
         }
     }
-    async recover(bookId, pageId) {
-        const relativePath = `${pagePath(bookId, pageId)}/content/current.md`;
+    async recover(relativePath, recordPath) {
         let target;
         try {
             target = await this.binaryPath(relativePath, false);
@@ -421,7 +421,7 @@ export class TextbookStore {
             throw error;
         }
         const receipt = z.object({ revision: z.number(), sha256: z.string(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes));
-        const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse);
+        const record = await this.load(recordPath, pageSchema.parse);
         const committed = record && record.value.revision >= receipt.revision && JSON.stringify(record.value.content) === JSON.stringify(receipt.content) && hash(await this.bytes(relativePath)) === receipt.sha256;
         if (!committed) {
             if (record && record.value.revision >= receipt.revision)

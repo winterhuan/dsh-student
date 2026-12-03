@@ -1,11 +1,10 @@
-import { Ot as blockSchema, Rt as termSettingsSchema, Zt as officialQuestionSchema, ct as lessonFileSchema, lt as lessonSchema, pt as courseQuestionPlanSchema, rt as StudyReadCache } from "./read-DLlsrgAj.js";
+import { Ot as blockSchema, Rt as termSettingsSchema, Zt as officialQuestionSchema, ct as lessonFileSchema, lt as lessonSchema, pt as courseQuestionPlanSchema } from "./read-DLlsrgAj.js";
 import { fileURLToPath } from "node:url";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { DatabaseSync, backup } from "node:sqlite";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
-import { Service } from "@deepseek-ai/cordis";
 //#region lib/types/textbooks/schema.js
 /** Validated textbook files and commands shared by the desktop and phone. */
 const textbookId = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
@@ -360,10 +359,12 @@ var TextbookRecords = class {
 		}
 		if (path.endsWith("/page.json")) {
 			const page = pageSchema.parse(raw);
-			if (path !== `.study/textbooks/${page.bookId}/pages/${page.id}/page.json`) throw new Error("Page path and identity differ.");
+			const directory = `.study/textbooks/${page.bookId}/pages/${page.id}/`;
+			if (path !== `${directory}page.json`) throw new Error("Page path and identity differ.");
+			if ([page.original, ...[page.content, page.candidate].flatMap((content) => content ? [content.path, ...content.assets.map((asset) => asset.path)] : [])].some((path) => !path.startsWith(directory) || !/^[a-zA-Z0-9_./-]+$/u.test(path) || path.split("/").some((part) => !part || part === "." || part === ".."))) throw new Error("Page material must belong to its page.");
 			const original = this.register(page.original, page.mediaType);
 			if (this.db.prepare("SELECT sha256 FROM files WHERE file_id=?").get(original)?.sha256 !== page.sha256) throw new Error("Original photo hash differs.");
-			const current = page.content?.path.endsWith("/content/current.md") ? this.register(page.content.path, "text/markdown") : null;
+			const current = page.content ? this.register(page.content.path, "text/markdown") : null;
 			const confirmed = page.status === "confirmed" ? page.updatedAt : null;
 			const { id, bookId, position, printedPage, original: _original, sha256: _sha, mediaType: _media, revision, excluded, duplicateOf, format: _format, ...metadata } = page;
 			this.db.prepare("INSERT INTO pages(page_id,book_id,position,printed_page,original_file_id,excluded,duplicate_of,markdown_file_id,confirmed_at,row_revision,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET position=excluded.position,printed_page=excluded.printed_page,excluded=excluded.excluded,duplicate_of=excluded.duplicate_of,markdown_file_id=excluded.markdown_file_id,confirmed_at=excluded.confirmed_at,row_revision=excluded.row_revision,metadata_json=excluded.metadata_json").run(id, bookId, position, printedPage, original, excluded ? 1 : 0, duplicateOf ?? null, current, confirmed, revision, page.updatedAt, json$2(metadata));
@@ -937,133 +938,4 @@ function formalRecordPath(path) {
 	return /^\.study\/(?:settings\.json|openmaic-lessons\.json|(?:blocks|requests|activity-context)\/.*|textbooks\/[^/]+\/(?:(?:book|knowledge|processing)\.json|pages\/[^/]+\/page\.json|(?:processing|reviews)\/[a-zA-Z0-9_./-]+\.json))$/u.test(path);
 }
 //#endregion
-//#region lib/types/files/backup-retention.js
-/** Host-lifetime serialization keeps independently observed backup versions within shared bounds. */
-/** Serializes retention and waits for all owned operations during Host teardown. */
-var StudyBackupRetention = class extends Service {
-	tails = /* @__PURE__ */ new Map();
-	lifetime = new AbortController();
-	/** @param ctx - Host context whose lifetime owns all backup operations. */
-	constructor(ctx) {
-		super(ctx, "studentBackups");
-		ctx.effect(() => async () => {
-			this.lifetime.abort();
-			await Promise.all(this.tails.values());
-		}, "student: backup retention");
-	}
-	async run(identity, operation, signal) {
-		this.lifetime.signal.throwIfAborted();
-		const combined = AbortSignal.any([signal, this.lifetime.signal]);
-		combined.throwIfAborted();
-		const operationResult = (this.tails.get(identity) ?? Promise.resolve()).then(() => {
-			combined.throwIfAborted();
-			return operation(combined);
-		});
-		const completed = operationResult.then(() => {}, () => {});
-		this.tails.set(identity, completed);
-		completed.then(() => {
-			if (this.tails.get(identity) === completed) this.tails.delete(identity);
-		});
-		return new Promise((resolve, reject) => {
-			const abort = () => reject(combined.reason);
-			combined.addEventListener("abort", abort, { once: true });
-			operationResult.then(resolve, reject).finally(() => combined.removeEventListener("abort", abort));
-			if (combined.aborted) abort();
-		});
-	}
-};
-//#endregion
-//#region lib/types/files/cache-owner.js
-/** Host lifetime for validated observations; read-only adapters use the independent cache. */
-/** Teardown releases source bytes; another Host starts without this Host's validation history. */
-var StudyReadCacheOwner = class extends Service {
-	cache = new StudyReadCache();
-	/** @param ctx - Host context owning the cached observations. */
-	constructor(ctx) {
-		super(ctx, "studentReadCache");
-		ctx.effect(() => () => this.cache.clear(), "student: validated read cache");
-	}
-};
-//#endregion
-//#region lib/types/files/application.js
-/**
-* Bind official-file reads and guarded manual writes to the calling execution world.
-* @param exec - current registered agent and cancellation signal.
-* @returns filesystem adapter that preserves DSH containment and write policy.
-*/
-function workspaceStudyFiles(exec) {
-	const agent = exec.agent;
-	if (!agent?.session.header.cwd) throw new Error("Open a Student workspace before reading its files.");
-	const availableFs = agent.ctx.get("fs");
-	const policy = agent.ctx.get("sandboxPolicy");
-	if (!availableFs || !policy) throw new Error("Student requires the DSH filesystem and sandbox policy services.");
-	const fs = availableFs;
-	const cwd = agent.session.header.cwd;
-	const retention = agent.ctx.root.get("studentBackups") ?? new StudyBackupRetention(agent.ctx.root);
-	const cache = agent.ctx.root.get("studentReadCache") ?? new StudyReadCacheOwner(agent.ctx.root);
-	async function target(path, signal) {
-		const root = await fs.resolve(cwd, { signal });
-		const resolved = await fs.resolve(path, {
-			cwd,
-			signal
-		});
-		if (!fs.contains(root, resolved)) throw new Error("学习档案必须位于当前工作区内。");
-		return resolved;
-	}
-	return {
-		cache: cache.cache,
-		backupRetention: retention,
-		async stat(path, signal) {
-			const resolved = await target(path, signal);
-			const info = await fs.stat(resolved, signal);
-			return info ? {
-				...info,
-				targetKey: resolved.targetKey
-			} : void 0;
-		},
-		async list(path, signal) {
-			const resolved = await target(path, signal);
-			if (!await fs.stat(resolved, signal)) return [];
-			return (await fs.listDir(resolved, signal)).map((entry) => ({
-				name: entry.name,
-				type: entry.type
-			}));
-		},
-		async read(path, signal, limit) {
-			return fs.readBytes(await target(path, signal), signal, limit);
-		},
-		async write(path, content, intent, signal) {
-			if (formalRecordPath(path)) agent.ctx.get("studentRecords")?.assertLegacyWrite(cwd);
-			return (await fs.writeText(await target(path, signal), content, intent, signal, policy.resolve({ session: agent.session }))).version;
-		},
-		async remove(path, version, signal) {
-			if (formalRecordPath(path)) agent.ctx.get("studentRecords")?.assertLegacyWrite(cwd);
-			await fs.deleteFile(await target(path, signal), { version }, signal, policy.resolve({ session: agent.session }));
-		}
-	};
-}
-/** Read migrated records through the Host; pre-migration workspaces remain readable.
-* @param exec - Calling Agent and cancellation signal.
-* @returns Validated Host writes and the active storage reader.
-*/
-function applicationStudyFiles(exec) {
-	const source = workspaceStudyFiles(exec);
-	const store = exec.agent?.ctx.get("studentRecords")?.current(exec.agent.session.header.cwd);
-	if (!store) return source;
-	const records = exec.agent.ctx.get("studentRecords");
-	return {
-		...store.files(source),
-		async write(path, body, intent, signal) {
-			if (!formalRecordPath(path)) return source.write(path, body, intent, signal);
-			records.assertProtected(exec);
-			await records.commit(store, source, [{
-				path,
-				body,
-				expected: "version" in intent ? String(intent.version) : null
-			}], signal);
-			return String(store.read(path).revision);
-		}
-	};
-}
-//#endregion
-export { uploadSchema as _, StudentRecordStore as a, knowledgeGenerationSchema as c, TextbookError as d, bookSchema as f, textbookId as g, textbookCommand as h, StudyBackupRetention as i, knowledgeIndexSchema as l, processingSchema as m, workspaceStudyFiles as n, recordHash as o, pageSchema as p, StudyReadCacheOwner as r, materialBytes as s, applicationStudyFiles as t, knowledgeLessonSelectionSchema as u };
+export { knowledgeGenerationSchema as a, TextbookError as c, processingSchema as d, textbookCommand as f, materialBytes as i, bookSchema as l, uploadSchema as m, formalRecordPath as n, knowledgeIndexSchema as o, textbookId as p, recordHash as r, knowledgeLessonSelectionSchema as s, StudentRecordStore as t, pageSchema as u };

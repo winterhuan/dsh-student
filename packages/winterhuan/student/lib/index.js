@@ -1,9 +1,10 @@
-import { c as selectedGenerationScope, l as selectedKnowledgeLesson, n as courseOperation, r as courseRequests, s as readKnowledge, t as admitCourse, u as TextbookStore } from "./courses-W22vAv7k.js";
+import { c as selectedGenerationScope, l as selectedKnowledgeLesson, n as courseOperation, r as courseRequests, s as readKnowledge, t as admitCourse, u as TextbookStore } from "./courses-DnoxmzSl.js";
 import { _t as hasCourseWorkspace, dt as readInteractiveLessons, ft as readLessonFile, j as canonical, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
-import { _ as uploadSchema, a as StudentRecordStore, d as TextbookError, g as textbookId, h as textbookCommand, i as StudyBackupRetention, l as knowledgeIndexSchema, o as recordHash, r as StudyReadCacheOwner, s as materialBytes, t as applicationStudyFiles } from "./application-Cd1Tlpjw.js";
-import { _ as panelDisplay, f as readStudentWorkspace, v as panelIntentSchema } from "./generation-CpMDRPf9.js";
+import { c as TextbookError, f as textbookCommand, i as materialBytes, m as uploadSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, t as StudentRecordStore } from "./store-BXLOPQxd.js";
+import { i as StudyBackupRetention, r as StudyReadCacheOwner, t as applicationStudyFiles } from "./application-DuZbgruu.js";
+import { _ as panelDisplay, f as readStudentWorkspace, v as panelIntentSchema } from "./generation-Ccv1Jhs5.js";
 import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-CAQxcT5q.js";
-import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-BYPZk5Q0.js";
+import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-Cbr_pfR2.js";
 import { n as saveManual, t as manualFields } from "./manual-XV7ulyv4.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";

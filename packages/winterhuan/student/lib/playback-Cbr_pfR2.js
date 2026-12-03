@@ -1,6 +1,6 @@
 import { _t as hasCourseWorkspace, ct as lessonFileSchema, ft as readLessonFile, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
-import { t as applicationStudyFiles } from "./application-Cd1Tlpjw.js";
-import { a as courseReviewResultSchema, f as readStudentWorkspace, l as OpenmaicFeedback, m as OpenmaicError, o as courseReviewInput, p as OpenmaicConnection, r as CourseReviewer, s as reviewQuestionsCurrent, t as OpenmaicGeneration } from "./generation-CpMDRPf9.js";
+import { t as applicationStudyFiles } from "./application-DuZbgruu.js";
+import { a as courseReviewResultSchema, f as readStudentWorkspace, l as OpenmaicFeedback, m as OpenmaicError, o as courseReviewInput, p as OpenmaicConnection, r as CourseReviewer, s as reviewQuestionsCurrent, t as OpenmaicGeneration } from "./generation-Ccv1Jhs5.js";
 import { chmod, lstat, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { z } from "zod";

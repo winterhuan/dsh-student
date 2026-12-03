@@ -1,6 +1,7 @@
 import { Et as assessmentSchema, F as matchChoice, It as responseSchema, O as openmaicAcademicQuestion, Ot as blockSchema, Pt as questionSchema, Rt as termSettingsSchema, Zt as officialQuestionSchema, _t as hasCourseWorkspace, at as OPENMAIC_LESSONS_PATH, ct as lessonFileSchema, ft as readLessonFile, gt as teachingPlanSchema, ht as sectionReadiness, j as canonical, lt as lessonSchema, pt as courseQuestionPlanSchema, t as readWorkspace, vt as validateCourseWorkspace, zt as worksheetSchema } from "./read-DLlsrgAj.js";
-import { c as knowledgeGenerationSchema, d as TextbookError, f as bookSchema, g as textbookId, l as knowledgeIndexSchema, m as processingSchema, n as workspaceStudyFiles, o as recordHash, p as pageSchema, t as applicationStudyFiles } from "./application-Cd1Tlpjw.js";
-import { c as reviewedCourseRequirement, d as openmaicEntityId, f as readStudentWorkspace, i as courseReviewModel, n as generationRequestSchema, o as courseReviewInput, s as reviewQuestionsCurrent } from "./generation-CpMDRPf9.js";
+import { a as knowledgeGenerationSchema, c as TextbookError, d as processingSchema, l as bookSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, u as pageSchema } from "./store-BXLOPQxd.js";
+import { n as workspaceStudyFiles, t as applicationStudyFiles } from "./application-DuZbgruu.js";
+import { c as reviewedCourseRequirement, d as openmaicEntityId, f as readStudentWorkspace, i as courseReviewModel, n as generationRequestSchema, o as courseReviewInput, s as reviewQuestionsCurrent } from "./generation-Ccv1Jhs5.js";
 import "node:module";
 import { link, lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
 import { defineTool } from "@deepseek-ai/dsh-tools";
@@ -115,11 +116,12 @@ var TextbookStore = class {
 	}
 	/** Read a page, verifying its stored ownership matches the requested path. */
 	async page(bookId, pageId) {
-		if (!this.replacing) await this.recover(bookId, pageId);
-		const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse);
+		const path = `${pagePath(bookId, pageId)}/page.json`;
+		const record = await this.load(path, pageSchema.parse);
 		if (!record || record.value.id !== pageId || record.value.bookId !== bookId) throw new TextbookError("missing", "课本页面不存在。");
 		const owned = `${pagePath(bookId, pageId)}/`;
 		for (const path of [record.value.original, ...[record.value.content, record.value.candidate].flatMap((content) => content ? [content.path, ...content.assets.map((asset) => asset.path)] : [])]) if (!path.startsWith(owned) || path.split("/").includes("..")) throw new TextbookError("invalid", "页面引用了不属于它的文件。");
+		if (!this.replacing && record.value.content) await this.recover(record.value.content.path, path);
 		return record.value;
 	}
 	/** List committed books; temporary/orphaned files are not records. */
@@ -412,11 +414,11 @@ var TextbookStore = class {
 			}, page.revision) };
 		}
 		const previous = command.useCandidate ? page.candidate : page.content;
-		if (!previous) throw new TextbookError("invalid", "页面尚无可校对的解析结果。");
+		if (!previous || !page.content) throw new TextbookError("invalid", "页面尚无可校对的解析结果。");
 		this.validateMarkdown(command.markdown, previous.assets);
 		const content = {
 			...previous,
-			path: `${pagePath(book.id, page.id)}/content/current.md`,
+			path: page.content.path,
 			source: "manual",
 			issues: command.confirm ? [] : previous.issues
 		};
@@ -465,7 +467,7 @@ var TextbookStore = class {
 		} finally {
 			this.replacing = false;
 			replacements.delete(target);
-			await this.recover(book.id, page.id);
+			await this.page(book.id, page.id);
 			for (const path of [previousPath, pendingPath]) await unlink(path).catch((error) => {
 				if (error.code !== "ENOENT") throw error;
 			});
@@ -480,8 +482,7 @@ var TextbookStore = class {
 			await directory.close();
 		}
 	}
-	async recover(bookId, pageId) {
-		const relativePath = `${pagePath(bookId, pageId)}/content/current.md`;
+	async recover(relativePath, recordPath) {
 		let target;
 		try {
 			target = await this.binaryPath(relativePath, false);
@@ -506,7 +507,7 @@ var TextbookStore = class {
 			position: z.number(),
 			printedPage: z.string()
 		}).parse(JSON.parse(bytes));
-		const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse);
+		const record = await this.load(recordPath, pageSchema.parse);
 		if (!(record && record.value.revision >= receipt.revision && JSON.stringify(record.value.content) === JSON.stringify(receipt.content) && hash$1(await this.bytes(relativePath)) === receipt.sha256)) {
 			if (record && record.value.revision >= receipt.revision) throw new TextbookError("conflict", "正文恢复与已保存记录不一致，请保留恢复文件并核对。");
 			await this.bytes(`${relativePath}.previous`);

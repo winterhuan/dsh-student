@@ -132,7 +132,9 @@ New workspaces start with an empty v2 database; earlier Student databases are re
 
 `study_course action=validate` checks active formal records. `action=backup` returns a workspace backup identity; `action=restore id=backup-identity` restores missing records and reports conflicts without overwriting answers. Native agents use this tool without reading management credentials.
 
-The CLI accepts a Host through `--url` and an authorized native session through `--session`, using the same actions as `study_course`. Operators supply an existing authenticated cookie through `STUDENT_HOST_COOKIE`. HTTP is limited to loopback; remote origins require HTTPS. Without `--url`, `validate` checks legacy workspace JSON only, never active SQLite; `schema` and `example` retain read-only historical format resources.
+The CLI accepts a Host through `--url` and an authorized native session through `--session`, using the same actions as `study_course`. Operators supply an existing authenticated cookie through `STUDENT_HOST_COOKIE`. HTTP is limited to loopback; remote origins require HTTPS. Without `--url`, `validate` checks legacy workspace JSON only, never active SQLite. The `schema` and `example` commands retain read-only format resources.
+
+To recover an existing confirmed profile and textbooks from trusted workspace files, stop the Student Host and run `node <installed-package>/lib/cli.js import-library --workspace <root>`. The destination v2 database must be empty. The command records the learner, term, textbooks and matching chapter directories in one transaction. It references Markdown and images at their existing paths. Resume the Host and reopen the knowledge library.
 
 Run `pnpm run typecheck` and `pnpm run build` in the submodule, plus `pnpm test` for shared-contract changes. [Business tests](tests/records.spec.ts) cover original-answer retention, duplicate sync, changed grading, changed sources and restore conflicts; [storage tests](tests/record-store.spec.ts) cover transactional rollback and backups. Validate the actual client in a separate DSH profile.
 

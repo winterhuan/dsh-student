@@ -82,11 +82,12 @@ export class TextbookStore {
 
   /** Read a page, verifying its stored ownership matches the requested path. */
   async page(bookId: string, pageId: string): Promise<TextbookPage> {
-    if (!this.replacing) await this.recover(bookId, pageId)
-    const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse)
+    const path = `${pagePath(bookId, pageId)}/page.json`
+    const record = await this.load(path, pageSchema.parse)
     if (!record || record.value.id !== pageId || record.value.bookId !== bookId) throw new TextbookError('missing', '课本页面不存在。')
     const owned = `${pagePath(bookId, pageId)}/`
     for (const path of [record.value.original, ...[record.value.content, record.value.candidate].flatMap(content => content ? [content.path, ...content.assets.map(asset => asset.path)] : [])]) if (!path.startsWith(owned) || path.split('/').includes('..')) throw new TextbookError('invalid', '页面引用了不属于它的文件。')
+    if (!this.replacing && record.value.content) await this.recover(record.value.content.path, path)
     return record.value
   }
 
@@ -274,9 +275,9 @@ export class TextbookStore {
       return { page: await this.savePage({ ...page, status: 'queued', job: { id: command.requestId ?? randomUUID(), model }, error: undefined }, page.revision) }
     }
     const previous = command.useCandidate ? page.candidate : page.content
-    if (!previous) throw new TextbookError('invalid', '页面尚无可校对的解析结果。')
+    if (!previous || !page.content) throw new TextbookError('invalid', '页面尚无可校对的解析结果。')
     this.validateMarkdown(command.markdown, previous.assets)
-    const content = { ...previous, path: `${pagePath(book.id, page.id)}/content/current.md`, source: 'manual' as const, issues: command.confirm ? [] : previous.issues }
+    const content = { ...previous, path: page.content.path, source: 'manual' as const, issues: command.confirm ? [] : previous.issues }
     const next = { ...page, content, candidate: undefined, position: command.position, printedPage: command.printedPage, status: command.confirm ? 'confirmed' as const : 'review' as const, error: undefined }
     const target = await this.binaryPath(content.path, true), journal = `${target}.recovery.json`, previousPath = `${target}.previous`, pendingPath = `${target}.pending`
     if (replacements.has(target)) throw new TextbookError('conflict', '页面正在保存，请稍后重试。')
@@ -294,7 +295,7 @@ export class TextbookStore {
       return { page: saved, markdown: command.markdown }
     } finally {
       this.replacing = false; replacements.delete(target)
-      await this.recover(book.id, page.id)
+      await this.page(book.id, page.id)
       for (const path of [previousPath, pendingPath]) await unlink(path).catch(error => { if (error.code !== 'ENOENT') throw error })
     }
   }
@@ -305,8 +306,7 @@ export class TextbookStore {
     try { await directory.sync() } finally { await directory.close() }
   }
 
-  private async recover(bookId: string, pageId: string): Promise<void> {
-    const relativePath = `${pagePath(bookId, pageId)}/content/current.md`
+  private async recover(relativePath: string, recordPath: string): Promise<void> {
     let target: string
     try { target = await this.binaryPath(relativePath, false) } catch (error) { if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return; throw error }
     if (replacements.has(target)) throw new TextbookError('conflict', '页面正在保存，请稍后重试。')
@@ -314,7 +314,7 @@ export class TextbookStore {
     let bytes: string
     try { bytes = (await this.bytes(`${relativePath}.recovery.json`)).toString('utf8') } catch (error) { if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return; throw error }
     const receipt = z.object({ revision: z.number(), sha256: z.string(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes))
-    const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse)
+    const record = await this.load(recordPath, pageSchema.parse)
     const committed = record && record.value.revision >= receipt.revision && JSON.stringify(record.value.content) === JSON.stringify(receipt.content) && hash(await this.bytes(relativePath)) === receipt.sha256
     if (!committed) {
       if (record && record.value.revision >= receipt.revision) throw new TextbookError('conflict', '正文恢复与已保存记录不一致，请保留恢复文件并核对。')

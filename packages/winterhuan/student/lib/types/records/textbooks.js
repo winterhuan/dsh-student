@@ -88,12 +88,16 @@ export class TextbookRecords {
         }
         if (path.endsWith('/page.json')) {
             const page = pageSchema.parse(raw);
-            if (path !== `.study/textbooks/${page.bookId}/pages/${page.id}/page.json`)
+            const directory = `.study/textbooks/${page.bookId}/pages/${page.id}/`;
+            if (path !== `${directory}page.json`)
                 throw new Error('Page path and identity differ.');
+            const materials = [page.original, ...[page.content, page.candidate].flatMap(content => content ? [content.path, ...content.assets.map(asset => asset.path)] : [])];
+            if (materials.some(path => !path.startsWith(directory) || !/^[a-zA-Z0-9_./-]+$/u.test(path) || path.split('/').some(part => !part || part === '.' || part === '..')))
+                throw new Error('Page material must belong to its page.');
             const original = this.register(page.original, page.mediaType);
             if (this.db.prepare('SELECT sha256 FROM files WHERE file_id=?').get(original)?.sha256 !== page.sha256)
                 throw new Error('Original photo hash differs.');
-            const current = page.content?.path.endsWith('/content/current.md') ? this.register(page.content.path, 'text/markdown') : null;
+            const current = page.content ? this.register(page.content.path, 'text/markdown') : null;
             const confirmed = page.status === 'confirmed' ? page.updatedAt : null;
             const { id, bookId, position, printedPage, original: _original, sha256: _sha, mediaType: _media, revision, excluded, duplicateOf, format: _format, ...metadata } = page;
             this.db.prepare('INSERT INTO pages(page_id,book_id,position,printed_page,original_file_id,excluded,duplicate_of,markdown_file_id,confirmed_at,row_revision,created_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET position=excluded.position,printed_page=excluded.printed_page,excluded=excluded.excluded,duplicate_of=excluded.duplicate_of,markdown_file_id=excluded.markdown_file_id,confirmed_at=excluded.confirmed_at,row_revision=excluded.row_revision,metadata_json=excluded.metadata_json').run(id, bookId, position, printedPage, original, excluded ? 1 : 0, duplicateOf ?? null, current, confirmed, revision, page.updatedAt, json(metadata));

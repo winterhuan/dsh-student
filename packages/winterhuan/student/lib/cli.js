@@ -1,8 +1,12 @@
 #!/usr/bin/env node
-import { Ht as figureSchema, Nt as officialFileSchemas, Ut as stateSchema, ct as lessonFileSchema, dn as questionFamilySchema, ft as readLessonFile, jt as dailyTaskSchema, l as readBackups, ln as knowledgeExtensionSchema, r as backupVersions, sn as capabilityGoalSchema, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
+import { Ht as figureSchema, Nt as officialFileSchemas, Rt as termSettingsSchema, Ut as stateSchema, ct as lessonFileSchema, dn as questionFamilySchema, ft as readLessonFile, jt as dailyTaskSchema, l as readBackups, ln as knowledgeExtensionSchema, r as backupVersions, sn as capabilityGoalSchema, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
+import { i as materialBytes, l as bookSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, t as StudentRecordStore, u as pageSchema } from "./store-BXLOPQxd.js";
 import { t as nodeStudyFiles } from "./node-sZCrHR59.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { readdirSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 //#region lib/types/records/cli.js
 /** Authenticated CLI transport to the same session-authorized Host operations as the Client. */
@@ -152,8 +156,105 @@ function authoringKind(name) {
 	return name;
 }
 //#endregion
+//#region lib/types/records/import-library.js
+/** Offline import of trusted profile and textbook documents into an empty v2 workspace. */
+/** Preserve reviewed source paths and commit the profile and library together.
+* @param store - Empty database for a workspace whose previous Student files the operator trusts.
+* @returns Counts of imported textbooks, pages and chapters.
+*/
+function importLibrary(store) {
+	if (store.rows().length) throw new Error("Library import requires an empty Student database.");
+	const { workspace } = store;
+	const read = (path) => {
+		try {
+			return JSON.parse(materialBytes(workspace, path).toString("utf8"));
+		} catch (error) {
+			if (error instanceof Error && "code" in error && error.code === "ENOENT") return void 0;
+			throw new Error(`Cannot read ${path}.`, { cause: error });
+		}
+	};
+	const directories = (path) => {
+		try {
+			return readdirSync(join(workspace, path), { withFileTypes: true }).filter((entry) => entry.isDirectory() && textbookId.safeParse(entry.name).success).map((entry) => entry.name);
+		} catch (error) {
+			if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+			throw error;
+		}
+	};
+	const settingsPath = ".study/settings.json";
+	const settings = termSettingsSchema.parse(read(settingsPath));
+	if (!settings.learnerId || settings.archivedAt !== void 0) throw new Error("Import requires an active, confirmed learner profile.");
+	const { format, termId, learnerId, kind, revision, updatedAt, profile, materials } = settings;
+	const changes = [];
+	const add = (path, value) => changes.push({
+		path,
+		body: JSON.stringify(value),
+		expected: null
+	});
+	add(settingsPath, {
+		format,
+		termId,
+		learnerId,
+		kind,
+		revision,
+		updatedAt,
+		profile,
+		materials,
+		courses: []
+	});
+	const counts = {
+		books: 0,
+		pages: 0,
+		chapters: 0
+	};
+	const textbooks = ".study/textbooks";
+	for (const bookId of directories(textbooks)) {
+		const bookPath = `${textbooks}/${bookId}`;
+		const rawBook = read(`${bookPath}/book.json`);
+		if (rawBook === void 0) continue;
+		add(`${bookPath}/book.json`, bookSchema.parse(rawBook));
+		counts.books++;
+		const pages = directories(`${bookPath}/pages`).flatMap((pageId) => {
+			const path = `${bookPath}/pages/${pageId}/page.json`;
+			const rawPage = read(path);
+			if (rawPage === void 0) return [];
+			const { job: _job, status, ...page } = pageSchema.parse(rawPage);
+			for (const file of page.candidate ? [page.candidate.path, ...page.candidate.assets.map((asset) => asset.path)] : []) materialBytes(workspace, file);
+			return [{
+				path,
+				page: {
+					...page,
+					status: status === "queued" || status === "parsing" ? page.content ? "review" : "received" : status
+				}
+			}];
+		});
+		for (const { path, page } of [...pages.filter(({ page }) => !page.duplicateOf), ...pages.filter(({ page }) => page.duplicateOf)]) add(path, page);
+		counts.pages += pages.length;
+		const indexPath = `${bookPath}/knowledge.json`;
+		const rawIndex = read(indexPath);
+		if (rawIndex === void 0) continue;
+		const index = knowledgeIndexSchema.parse(rawIndex);
+		const { pages: sources, lessons, concepts, review } = index;
+		const selected = new Map(pages.filter(({ page }) => !page.excluded).map(({ page }) => [page.id, page]));
+		if (review.candidateSha256 !== recordHash(JSON.stringify({
+			bookId,
+			pages: sources,
+			lessons,
+			concepts
+		})) || selected.size !== sources.length || sources.some((source) => {
+			const page = selected.get(source.id);
+			return !page || page.position !== source.position || page.sha256 !== source.sha256 || page.content?.path !== source.contentPath;
+		})) throw new Error(`Textbook directory differs from its recorded sources: ${bookId}.`);
+		add(indexPath, index);
+		counts.chapters += lessons.length;
+	}
+	store.commit(changes, []);
+	store.verifyIntegrity();
+	return counts;
+}
+//#endregion
 //#region lib/types/cli.js
-/** Legacy file inspection and authenticated Host course operations. */
+/** Local Student maintenance and authenticated Host course operations. */
 try {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
@@ -166,7 +267,7 @@ try {
 			draft: { type: "string" }
 		}
 	});
-	if (values.help) console.log("node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records. Read-only source-derived resources. No writes, revisions, backups or repairs.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|finish|results|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.");
+	if (values.help) console.log("node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records.\nLocal import: import-library --workspace <root>. Stop the Student Host and use only trusted profile and textbook files. The destination v2 database must be empty.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|finish|results|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.");
 	else if (values.url) {
 		const action = positionals[0];
 		if (positionals.length !== 1 || ![
@@ -188,6 +289,19 @@ try {
 			...values.id ? { id: values.id } : {},
 			...values.draft ? { draftPath: values.draft } : {}
 		}, AbortSignal.timeout(3e5))));
+	} else if (positionals.length === 1 && positionals[0] === "import-library") {
+		if (!values.workspace) throw new Error("Use import-library --workspace <root>.");
+		const workspace = realpathSync(values.workspace);
+		const path = join(process.env.DSH_HOME || join(homedir(), ".dsh"), "student-records", recordHash(workspace), "records.sqlite");
+		const store = new StudentRecordStore(path, workspace);
+		try {
+			console.log(JSON.stringify({
+				ok: true,
+				...importLibrary(store)
+			}));
+		} finally {
+			store.close();
+		}
 	} else if (positionals.length === 2 && (positionals[0] === "schema" || positionals[0] === "example")) {
 		const kind = authoringKind(positionals[1]);
 		console.log(JSON.stringify(positionals[0] === "schema" ? authoringSchema(kind) : authoringExample(kind), null, 2));

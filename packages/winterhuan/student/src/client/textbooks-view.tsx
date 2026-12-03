@@ -1,13 +1,12 @@
 /** Workspace textbook library with durable remote saves and retained local proofreading drafts. */
 import { useEffect, useRef, useState } from 'react'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { Textbook, TextbookPage, TextbookCommand, TextbookReply, TextbookDevice, TextbookPairing, TextbookProcessing } from '../types.ts'
+import type { Textbook, TextbookPage, TextbookCommand, TextbookReply, TextbookDevice, TextbookProcessing } from '../types.ts'
 import type { Translate } from './locales.ts'
 
 /** Session-bound callbacks; the view never receives management credentials or filesystem paths to mutate. */
 export interface TextbookActions {
   command(input: TextbookCommand): Promise<TextbookReply>
-  pair(): Promise<TextbookPairing>
   devices(revoke?: string): Promise<TextbookDevice[]>
   upload(input: { bookId: string; pageId: string; position: number; printedPage: string; data: string }): Promise<TextbookReply>
   image(bookId: string, pageId: string, kind: 'original' | 'asset', index: number, candidate: boolean, revision: number): Promise<{ data: string; mediaType: string }>
@@ -16,9 +15,8 @@ export interface TextbookActions {
 const statusKeys = { received: 'tbReceived', queued: 'tbQueued', parsing: 'tbParsing', review: 'tbReview', confirmed: 'tbConfirmed', failed: 'tbFailed' } as const
 const processingKeys = { queued: 'tbQueued', reviewing: 'tbReviewing', generating: 'tbGenerating', checking: 'tbChecking', ready: 'tbReady', 'needs-correction': 'tbNeedsCorrection', budget: 'tbBudget', uncertain: 'tbUncertain', failed: 'tbProcessFailed', stale: 'tbStale' } as const
 
-/** Phone pairing, image import, reading and proofreading inside the existing Student workbench. */
+/** Import pages, proofread text and manage paired devices. */
 export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Translate; scope: string }) {
-  const [open, setOpen] = useState(false)
   const [books, setBooks] = useState<Textbook[]>([])
   const [book, setBook] = useState<Textbook>()
   const [pages, setPages] = useState<TextbookPage[]>([])
@@ -31,7 +29,6 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
   const [baseRevision, setBaseRevision] = useState(0)
   const [image, setImage] = useState('')
   const [assets, setAssets] = useState<Record<string, string>>({})
-  const [pairing, setPairing] = useState('')
   const [devices, setDevices] = useState<TextbookDevice[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,14 +50,13 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
     if (bookId) { const reply = await api.command({ action: 'book', bookId }); if (current !== refreshGeneration.current) return; setBook(reply.book); setPages(reply.pages ?? []); setProcessing(reply.processing) }
   }
   useEffect(() => {
-    if (!open) return
     void run(async () => { await refresh(); setDevices(await api.devices()) })
-  }, [open])
+  }, [])
   useEffect(() => {
-    if (!open || busy || !book || !(processing && ['queued', 'reviewing', 'generating', 'checking'].includes(processing.state)) && !pages.some(item => item.status === 'queued' || item.status === 'parsing')) return
+    if (busy || !book || !(processing && ['queued', 'reviewing', 'generating', 'checking'].includes(processing.state)) && !pages.some(item => item.status === 'queued' || item.status === 'parsing')) return
     const timer = window.setInterval(() => { void refresh(book.id).catch(reason => setError(String(reason))) }, 5000)
     return () => window.clearInterval(timer)
-  }, [open, busy, book?.id, pages, processing])
+  }, [busy, book?.id, pages, processing])
   useEffect(() => () => { generation.current += 1; refreshGeneration.current += 1 }, [])
 
   async function choose(item: TextbookPage) {
@@ -93,15 +89,13 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
     await refresh(page.bookId)
   }
 
-  return <details className="student-textbooks" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{t('tbTitle')}</summary>
+  return <section aria-labelledby="student-textbook-import">
+    <h2 id="student-textbook-import">{t('tbTitle')}</h2>
     <p>{t('tbHelp')}</p>
     {error && <p role="alert">{error}</p>}
     <div className="student-toolbar">
       <button type="button" disabled={busy} onClick={() => { void run(() => refresh()) }}>{t('tbRefresh')}</button>
-      <button type="button" disabled={busy} onClick={() => { void run(async () => setPairing(JSON.stringify(await api.pair()))) }}>{t('tbPair')}</button>
     </div>
-    {pairing && <label>{t('tbPairHelp')}<textarea readOnly value={pairing} rows={4} onFocus={event => event.currentTarget.select()} /></label>}
     {devices.map(device => <p key={device.id}>{device.name} <button type="button" disabled={busy} onClick={() => { void run(async () => setDevices(await api.devices(device.id))) }}>{t('tbRevoke')}</button></p>)}
     <form onSubmit={event => {
       event.preventDefault(); const form = event.currentTarget; const data = new FormData(form)
@@ -161,5 +155,5 @@ export function TextbookLibrary({ api, t, scope }: { api: TextbookActions; t: Tr
         {baseRevision !== page.revision && <button type="button" disabled={busy} onClick={() => { setBaseRevision(page.revision); retain(draft, position, printed, candidate, page.revision) }}>{t('tbMerge')}</button>}
       </>}
     </section>}
-  </details>
+  </section>
 }

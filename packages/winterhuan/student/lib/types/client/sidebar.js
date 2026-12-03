@@ -1,10 +1,9 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { registerModeTab } from "./mode.js";
 import { IconPlayOutlineRegular, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NS, zh, en } from "./locales.js";
-import { tutorBridge, studentSessionBridge } from "./bridge.js";
-import { StudyDesk } from "./desk.js";
+import { tutorBridge } from "./bridge.js";
 import { TextbookLibrary } from "./textbooks-view.js";
 import { LearningSidebar, KnowledgeHome } from "./learning-content.js";
 import { KnowledgeShelf, createShelfStore } from "./knowledge/library.js";
@@ -13,6 +12,8 @@ import { registerTeachingAids } from "./teaching-aids.js";
 import { mountStudentResource } from "./resource.js";
 import { createStudentDraftStore } from "./drafts.js";
 import { createStudentManualActions } from "./manual-actions.js";
+import { ParentSettings } from "./forms.js";
+import { useStudy } from "./workspace.js";
 import { knowledgeGenerationPrompt } from "./prompts.js";
 export const name = 'student';
 export const inject = ['slots', 'sessions', 'workspaces', 'uiSession', 'uiWorkspace', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'resources', 'conversation', 'layout'];
@@ -24,8 +25,6 @@ function studentCallbacks(scope) {
         textbookActions: (sessionId) => ({
             async command(request) { const result = await scope.remote.student.textbooks(sessionId, request, new AbortController().signal); if (!result.ok)
                 throw new Error(result.error.message); return result.value; },
-            async pair() { const result = await scope.remote.student.textbookPair(sessionId, new AbortController().signal); if (!result.ok)
-                throw new Error(result.error.message); return result.value; },
             async devices(revoke) { const result = await scope.remote.student.textbookDevices(sessionId, revoke, new AbortController().signal); if (!result.ok)
                 throw new Error(result.error.message); return result.value; },
             async upload(request) { const result = await scope.remote.student.textbookUpload(sessionId, request, new AbortController().signal); if (!result.ok)
@@ -33,21 +32,42 @@ function studentCallbacks(scope) {
             async image(bookId, pageId, kind, index, candidate, revision) { const result = await scope.remote.student.textbookImage(sessionId, bookId, pageId, kind, index, candidate, revision, new AbortController().signal); if (!result.ok)
                 throw new Error(result.error.message); return result.value; },
         }),
-        ...createStudentManualActions(scope.remote.student),
-        sessionActions: (sessionId) => studentSessionBridge(scope, sessionId, t('sessionError')),
-        readMini: async (sessionId, miniId) => { const result = await scope.remote.studentOpenmaicPlayback.mini(sessionId, miniId, new AbortController().signal); if (!result.ok)
-            throw new Error(result.error.message); return result.value; },
+        saveSettings: createStudentManualActions(scope.remote.student).saveSettings,
         pollLesson: async (sessionId, lessonId, signal) => { const result = await scope.remote.studentOpenmaicPlayback.progress(sessionId, lessonId, signal); if (!result.ok)
             throw new Error(result.error.message); return result.value; },
         openLesson: async (sessionId, lessonId) => { const result = await scope.remote.studentOpenmaicPlayback.open(sessionId, lessonId, new AbortController().signal); if (!result.ok)
             throw new Error(result.error.message); return result.value; },
-        askStudent: (sessionId, text, photo) => tutorBridge(scope, sessionId, t('sessionError'), t('sendError'))(text, photo),
+        askStudent: (sessionId, text) => tutorBridge(scope, sessionId, t('sessionError'), t('sendError'))(text),
+        openProfileChat: (sessionId) => scope.uiWorkspace.openSession(sessionId),
     };
 }
 function KnowledgeIcon({ size }) { return _jsx(IconLayersOutlineRegular, { size: size }); }
-function KnowledgeTools({ sessionId, useSessions, useResource, t, useStore, actions, askStudent, saveSettings, saveWorksheet, saveDaily, inspectSubmission, openLesson, pollLesson, readMini, sessionActions, textbookActions }) {
+function KnowledgeTools({ sessionId, useSessions, useResource, t, useStore, actions, askStudent, saveSettings, textbookActions, openProfileChat }) {
     const running = useSessions(state => state.byId[sessionId]?.running ?? false);
-    return _jsxs(_Fragment, { children: [_jsx(TextbookLibrary, { api: textbookActions(sessionId), t: t, scope: sessionId }, `textbooks:${sessionId}`), _jsx(StudyDesk, { surface: "library", sessionId: sessionId, visible: true, running: running, ...sessionActions(sessionId), ask: (text, photo) => askStudent(sessionId, text, photo), t: t, useResource: (useResource), readMini: miniId => readMini(sessionId, miniId), openLesson: lessonId => openLesson(sessionId, lessonId), pollLesson: (lessonId, signal) => pollLesson(sessionId, lessonId, signal), useStore, actions, saveSettings, saveWorksheet, saveDaily, inspectSubmission }, sessionId)] });
+    const workspace = useStudy(sessionId, true, t('networkError'), { tab: 'parent', offset: 0, subject: 'math', status: 'all' }, (useResource));
+    const { data, termId, learnerId, stale, value } = workspace;
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState('');
+    const draftScope = `student:draft:${learnerId ?? sessionId}:${termId ?? 'setup'}`;
+    async function ask(text) {
+        setSending(true);
+        setError('');
+        try {
+            await askStudent(sessionId, text);
+            openProfileChat(sessionId);
+        }
+        catch (reason) {
+            setError(reason instanceof Error ? reason.message : t('sendError'));
+        }
+        finally {
+            setSending(false);
+        }
+    }
+    return _jsxs("div", { className: "student-desk", children: [_jsx(TextbookLibrary, { api: textbookActions(sessionId), t: t, scope: sessionId }), _jsxs("section", { "aria-label": t('parentProfile'), children: [_jsx("h2", { children: t('parentProfile') }), stale && _jsx("p", { role: "alert", children: t(workspace.invalidRecords ? 'recordsNeedCheck' : 'staleData') }), error && _jsx("p", { role: "alert", children: error }), value && _jsx("button", { type: "button", disabled: running || sending || stale || value.status === 'legacy', onClick: () => void ask(t('setupIntent')), children: t(data?.study ? 'profileConversation' : 'setupConversation') }), data?.study && _jsx("fieldset", { disabled: stale || value?.status === 'legacy' || !termId, children: _jsx(ParentSettings, { data, t, useStore, actions, draftScope, library: true, observation: value?.versions.find(file => file.path === '.study/settings.json')?.version, onArchive: () => void ask(t('archiveConversation')), change: (command, _revision, baseline) => {
+                                if (!termId || stale || value?.status === 'legacy')
+                                    throw new Error(t('manualInvalid'));
+                                return saveSettings(sessionId, command, data, termId, baseline, t);
+                            } }, draftScope) })] })] });
 }
 function Sidebar({ sessionId, useTabInfo, useSession, useSessions, renderSlot }) {
     const preset = useSessions(state => state.byId[sessionId]?.projectionValues?.agentPreset);
@@ -91,10 +111,13 @@ export async function apply(context) {
                 scope.uiWorkspace.openSession(sessionId);
             },
         };
-        const { openLesson, pollLesson, textbookActions, openKnowledge, askStudent } = studentCallbacks(scope);
+        const { openLesson, pollLesson, openKnowledge, askStudent } = studentCallbacks(scope);
         scope.slots.inject('main', () => scope.slots.register({ name: 'main', key: knowledgePanel, locale: NS, children: { 'student.knowledge.textbooks': { kind: 'single', scope: 'root' } } }, KnowledgeHome));
         scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfStore(), inject: () => ({ embedded: true, generation, async pairPhone(id) {
-                    return textbookActions(id).pair();
+                    const result = await scope.remote.student.textbookPair(id, new AbortController().signal);
+                    if (!result.ok)
+                        throw new Error(result.error.message);
+                    return result.value;
                 } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeShelf));
         scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, inject: () => ({ openLesson, pollLesson, openKnowledge, finishLesson: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'finish', id }, new AbortController().signal); if (!result.ok)
                     throw new Error(result.error.message); }, readResult: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'results', id }, new AbortController().signal); if (!result.ok)

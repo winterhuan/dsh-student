@@ -2,7 +2,7 @@
 
 [English](knowledge-library.md) | 中文
 
-本实现对应已确认的 D 方案：书架总览 → 单元与整课阅读 ↔ 知识地图。主入口为 `student-knowledge`，复用原生 main slot、Session 授权与 resource 生命周期；旧辅导侧栏保留学习行为，课本管理和知识进度迁至主页面底部。
+从书架打开课本后，可浏览单元、整课正文和知识地图。主入口为 `student-knowledge`，复用原生 main slot、Session 授权与 resource 生命周期。「课本管理」页提供课本录入、校对、手机配对和学习档案设置。互动课程进度在学习侧栏查看。
 
 ## 索引约定
 

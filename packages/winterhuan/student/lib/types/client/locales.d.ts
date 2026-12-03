@@ -52,8 +52,6 @@ export declare const zh: {
     tbTitle: string;
     tbHelp: string;
     tbRefresh: string;
-    tbPair: string;
-    tbPairHelp: string;
     tbRevoke: string;
     tbBookName: string;
     tbPageCount: string;

@@ -1,9 +1,8 @@
-import type { TextbookCommand, TextbookReply, TextbookDevice, TextbookPairing } from '../types.ts';
+import type { TextbookCommand, TextbookReply, TextbookDevice } from '../types.ts';
 import type { Translate } from './locales.ts';
 /** Session-bound callbacks; the view never receives management credentials or filesystem paths to mutate. */
 export interface TextbookActions {
     command(input: TextbookCommand): Promise<TextbookReply>;
-    pair(): Promise<TextbookPairing>;
     devices(revoke?: string): Promise<TextbookDevice[]>;
     upload(input: {
         bookId: string;
@@ -17,7 +16,7 @@ export interface TextbookActions {
         mediaType: string;
     }>;
 }
-/** Phone pairing, image import, reading and proofreading inside the existing Student workbench. */
+/** Import pages, proofread text and manage paired devices. */
 export declare function TextbookLibrary({ api, t, scope }: {
     api: TextbookActions;
     t: Translate;

@@ -365,19 +365,18 @@ export function KnowledgeLibrary({ t, useSessions, useResource, renderSlot, star
   const sessions = useSessions(state => state.ids.map(id => state.byId[id]!).filter(item => item.cwd && !item.parentId && item.origin !== 'subagent' && (!item.projectionValues?.agentPreset || item.projectionValues.agentPreset === 'student')), (a, b) => a.length === b.length && a.every((item, index) => item === b[index]))
   const { session, workspaces, selectWorkspace } = useLibraryWorkspace(sessions, workspaceSessionId)
   const [refresh, setRefresh] = useState(0)
-  const [toolsOpen, setToolsOpen] = useState(false)
   const catalog = useResource<'student-knowledge'>(session ? knowledgeAddress(session.id, { kind: 'catalog' }, refresh) : '')
   const books = catalog.value?.kind === 'catalog' ? catalog.value.books.filter(item => !subject || subject === 'all' || item.book.subject === subject) : undefined
   const activeBooks = shelf ? books?.filter(item => !shelf.disabled.includes(item.book.id)) : books
   const retry = () => setRefresh(value => value + 1)
   const Container = embedded ? 'section' : 'main'
   return <Container className={embedded ? css.root + ' ' + css.embedded : css.root} aria-label={t('title')}>
-    {(!embedded || !books?.length) && <div className={css.workspace}>{!workspaceSessionId && <label>{t('workspace')}<select value={session?.cwd ?? ''} onChange={event => { selectWorkspace(event.target.value); setToolsOpen(false) }}>{workspaces.map(item => <option key={item.id} value={item.cwd}>{item.cwd}</option>)}</select></label>}<Button variant="outline" size="sm" onClick={retry}>{t('refresh')}</Button></div>}
+    {(!embedded || !books?.length) && <div className={css.workspace}>{!workspaceSessionId && <label>{t('workspace')}<select value={session?.cwd ?? ''} onChange={event => selectWorkspace(event.target.value)}>{workspaces.map(item => <option key={item.id} value={item.cwd}>{item.cwd}</option>)}</select></label>}<Button variant="outline" size="sm" onClick={retry}>{t('refresh')}</Button></div>}
     {!session ? <p>{t('noWorkspace')}</p> : <>
       {catalog.status === 'failed' && <Failure t={t} retry={retry} message={catalog.failure?.message} />}
       {!books || !activeBooks ? catalog.status !== 'failed' && <Loading t={t} /> : <><div hidden={!!shelf && maintenance}>{activeBooks.length ? <KnowledgeContent key={session.cwd} {...(embedded ? { embedded } : {})} books={activeBooks} generation={generation} useResource={useResource<'student-knowledge'>} {...{ sessionId: session.id, t, refresh, retry }} startLesson={session.projectionValues?.agentPreset === 'student' ? startLesson : undefined} /> : <p className={css.notice}>{t(books.length ? 'noneEnabled' : 'empty')}</p>}</div>
         {shelf && maintenance && <ManageShelf key={session.cwd} books={books} shelf={shelf} t={t} retry={retry} />}</>}
-      {(!embedded || maintenance) && <details className={css.tools} open={toolsOpen} onToggle={event => setToolsOpen(event.currentTarget.open)}><summary>{t('manage')} · {t('progress')}</summary><div><p className={css.note}>{t('managementHelp')}</p>{toolsOpen && renderSlot('student.knowledge.tools', { sessionId: session.id })}</div></details>}
+      {maintenance && <div className={css.tools} key={session.id}>{renderSlot('student.knowledge.tools', { sessionId: session.id })}</div>}
     </>}
   </Container>
 }

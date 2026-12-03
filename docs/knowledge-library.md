@@ -2,7 +2,7 @@
 
 English | [中文](knowledge-library.zh.md)
 
-This implementation follows the approved D design: bookshelf overview → units and whole-lesson reading ↔ concept map. The `student-knowledge` primary entry reuses the native main slot, Session authorization and resource lifecycle. The tutoring sidebar retains learning actions; textbook management and knowledge progress move to the bottom of the primary page.
+The bookshelf opens each textbook's units, whole-lesson reading and concept map. The `student-knowledge` primary entry reuses the native main slot, Session authorization and resource lifecycle. The **Manage textbooks** tab contains textbook import, proofreading, phone pairing and learner settings. Interactive course progress appears in the learning sidebar.
 
 ## Index contract
 

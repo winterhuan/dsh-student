@@ -86,9 +86,6 @@ export declare const zh: {
     phonePair: string;
     phoneHint: string;
     pairInfo: string;
-    manage: string;
-    progress: string;
-    managementHelp: string;
     copy: string;
     copied: string;
 };

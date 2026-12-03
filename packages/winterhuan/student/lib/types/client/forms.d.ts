@@ -47,7 +47,7 @@ export declare function SaveForm({ revision, baseline, submit, children, t, disa
     observation?: string | undefined;
 }): import("react/jsx-runtime").JSX.Element;
 /** Parent-confirmed setup or in-place profile update, plus an atomic textbook/course update. */
-export declare function ParentSettings({ data, change, t, curriculum, subject, onSubject, onArchive, draftScope, observation, useStore, actions }: DraftProps & {
+export declare function ParentSettings({ data, change, t, curriculum, subject, onSubject, onArchive, draftScope, observation, useStore, actions, library }: DraftProps & {
     data: Dashboard;
     change: ChangeStudy;
     t: Translate;
@@ -57,6 +57,7 @@ export declare function ParentSettings({ data, change, t, curriculum, subject, o
     onArchive?: () => void;
     draftScope?: string | undefined;
     observation?: string | undefined;
+    library?: boolean;
 }): import("react/jsx-runtime").JSX.Element;
 /** Confirmation retains the unedited image transcription until a user explicitly saves it. */
 export declare function MistakeConfirmation({ mistake, revision, change, t, useStore, actions }: DraftProps & {

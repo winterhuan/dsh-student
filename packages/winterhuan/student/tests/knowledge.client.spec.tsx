@@ -5,7 +5,7 @@ import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { KnowledgeBook } from '../src/knowledge/schema.ts'
 import type { KnowledgeResource } from '../src/client/resource.ts'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
-import { KnowledgeContent, readingText } from '../src/client/knowledge/library.tsx'
+import { KnowledgeContent, KnowledgeLibrary, readingText } from '../src/client/knowledge/library.tsx'
 import { en } from '../src/client/knowledge/copy.ts'
 import { KnowledgeHome } from '../src/client/learning-content.tsx'
 import { en as deskEn } from '../src/client/locales.ts'
@@ -107,6 +107,24 @@ it('searches across books and keeps input arrow keys and empty results ordinary'
   expect(screen.getByText(en.searchEmpty)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: en.clear }))
   expect((search as HTMLInputElement).value).toBe('')
+})
+
+it('renders textbook tools directly in management and keeps them out of the shelf', () => {
+  const sessionId = SessionId('library-test')
+  const props = {
+    t: (key: keyof typeof en) => en[key],
+    useSessions: () => [{ id: sessionId, cwd: '/books' }],
+    useResource: () => ({ status: 'live', value: { kind: 'catalog', books } }),
+    renderSlot: vi.fn(() => <button>Create textbook</button>),
+    embedded: true,
+    workspaceSessionId: sessionId,
+    shelf: { disabled: [], toggle: vi.fn(), pair: vi.fn() },
+  }
+  const { rerender } = render(<KnowledgeLibrary {...props} />)
+  expect(props.renderSlot).not.toHaveBeenCalled()
+  rerender(<KnowledgeLibrary {...props} maintenance />)
+  expect(props.renderSlot).toHaveBeenCalledWith('student.knowledge.tools', { sessionId })
+  expect(screen.getByRole('button', { name: 'Create textbook' }).closest('details')).toBeNull()
 })
 
 it('suspends stale relationships while keeping original pages accessible', () => {

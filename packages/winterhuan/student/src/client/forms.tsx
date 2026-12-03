@@ -124,7 +124,7 @@ export function SaveForm({ revision, baseline, submit, children, t, disabled = f
 }
 
 /** Parent-confirmed setup or in-place profile update, plus an atomic textbook/course update. */
-export function ParentSettings({ data, change, t, curriculum = null, subject = 'math', onSubject, onArchive, draftScope, observation, useStore, actions }: DraftProps & {
+export function ParentSettings({ data, change, t, curriculum = null, subject = 'math', onSubject, onArchive, draftScope, observation, useStore, actions, library = false }: DraftProps & {
   data: Dashboard
   change: ChangeStudy
   t: Translate
@@ -134,6 +134,7 @@ export function ParentSettings({ data, change, t, curriculum = null, subject = '
   onArchive?: () => void
   draftScope?: string | undefined
   observation?: string | undefined
+  library?: boolean
 }) {
   const [progressError, setProgressError] = useState('')
   const draft = { useStore, actions }
@@ -176,7 +177,7 @@ export function ParentSettings({ data, change, t, curriculum = null, subject = '
     </SaveForm>
     </details>
     {profile && <>
-      <details className="student-fold"><summary>{t('curriculum')} · {t(subject)}</summary><p>{t('materialHelp')}</p>
+      {!library && <details className="student-fold"><summary>{t('curriculum')} · {t(subject)}</summary><p>{t('materialHelp')}</p>
       {study.courses.map(course => <p key={course.subject}>{t(course.subject)} · {study.materials.find(item => item.id === course.materialId)?.title} · {course.unit}</p>)}
       <SaveForm {...draft} observation={observation} draftScope={draftScope} entity={`course:${subject}`} currentValues={{ subject, unitId: study.courses.find(item => item.subject === subject)?.progress?.unitId ?? '', unit: study.courses.find(item => item.subject === subject)?.unit ?? '' }} revision={data.revision} baseline={courseBaseline} t={t} submit={async (form, revision, original) => {
         const materialId = crypto.randomUUID()
@@ -219,7 +220,7 @@ export function ParentSettings({ data, change, t, curriculum = null, subject = '
           </div>
         </SaveForm> : <p>{t('schoolProgressNeedsCourse')}</p>}
       </>}
-      </details>
+      </details>}
       <details className="student-fold"><summary>{t('interestsTitle')}</summary><InterestsForm {...draft} tags={study.interests} revision={data.revision} change={change} t={t} draftScope={draftScope} observation={observation} /></details>
       <details className="student-fold"><summary>{t('openmaicTitle')}</summary>
       <p className="student-muted">{t('openmaicBaseHelp')}</p>
@@ -232,10 +233,10 @@ export function ParentSettings({ data, change, t, curriculum = null, subject = '
       {data.study && <details className="student-fold"><summary>{t('archiveTerm')}</summary>
         {onArchive && <button type="button" onClick={onArchive}>{t('archiveConversation')}</button>}
         <p className="student-muted">{t('archiveTermHelp')}</p>
-        <button type="button" disabled={!!study.active} onClick={() => {
+        {!library && <button type="button" disabled={!!study.active} onClick={() => {
           if (!window.confirm(t('archiveTermConfirm'))) return
           void change({ action: 'archive-term', parentConfirmation: t('archiveTermConfirmation') }, data.revision).catch(() => {})
-        }}>{t('archiveTerm')}</button>
+        }}>{t('archiveTerm')}</button>}
       </details>}
     </>}
   </section>

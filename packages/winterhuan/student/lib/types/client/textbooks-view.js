@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives';
 const statusKeys = { received: 'tbReceived', queued: 'tbQueued', parsing: 'tbParsing', review: 'tbReview', confirmed: 'tbConfirmed', failed: 'tbFailed' };
 const processingKeys = { queued: 'tbQueued', reviewing: 'tbReviewing', generating: 'tbGenerating', checking: 'tbChecking', ready: 'tbReady', 'needs-correction': 'tbNeedsCorrection', budget: 'tbBudget', uncertain: 'tbUncertain', failed: 'tbProcessFailed', stale: 'tbStale' };
-/** Phone pairing, image import, reading and proofreading inside the existing Student workbench. */
+/** Import pages, proofread text and manage paired devices. */
 export function TextbookLibrary({ api, t, scope }) {
-    const [open, setOpen] = useState(false);
     const [books, setBooks] = useState([]);
     const [book, setBook] = useState();
     const [pages, setPages] = useState([]);
@@ -19,7 +18,6 @@ export function TextbookLibrary({ api, t, scope }) {
     const [baseRevision, setBaseRevision] = useState(0);
     const [image, setImage] = useState('');
     const [assets, setAssets] = useState({});
-    const [pairing, setPairing] = useState('');
     const [devices, setDevices] = useState([]);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -56,16 +54,14 @@ export function TextbookLibrary({ api, t, scope }) {
         }
     }
     useEffect(() => {
-        if (!open)
-            return;
         void run(async () => { await refresh(); setDevices(await api.devices()); });
-    }, [open]);
+    }, []);
     useEffect(() => {
-        if (!open || busy || !book || !(processing && ['queued', 'reviewing', 'generating', 'checking'].includes(processing.state)) && !pages.some(item => item.status === 'queued' || item.status === 'parsing'))
+        if (busy || !book || !(processing && ['queued', 'reviewing', 'generating', 'checking'].includes(processing.state)) && !pages.some(item => item.status === 'queued' || item.status === 'parsing'))
             return;
         const timer = window.setInterval(() => { void refresh(book.id).catch(reason => setError(String(reason))); }, 5000);
         return () => window.clearInterval(timer);
-    }, [open, busy, book?.id, pages, processing]);
+    }, [busy, book?.id, pages, processing]);
     useEffect(() => () => { generation.current += 1; refreshGeneration.current += 1; }, []);
     async function choose(item) {
         const current = ++generation.current;
@@ -110,7 +106,7 @@ export function TextbookLibrary({ api, t, scope }) {
         setBaseRevision(reply.page.revision);
         await refresh(page.bookId);
     }
-    return _jsxs("details", { className: "student-textbooks", open: open, onToggle: event => setOpen(event.currentTarget.open), children: [_jsx("summary", { children: t('tbTitle') }), _jsx("p", { children: t('tbHelp') }), error && _jsx("p", { role: "alert", children: error }), _jsxs("div", { className: "student-toolbar", children: [_jsx("button", { type: "button", disabled: busy, onClick: () => { void run(() => refresh()); }, children: t('tbRefresh') }), _jsx("button", { type: "button", disabled: busy, onClick: () => { void run(async () => setPairing(JSON.stringify(await api.pair()))); }, children: t('tbPair') })] }), pairing && _jsxs("label", { children: [t('tbPairHelp'), _jsx("textarea", { readOnly: true, value: pairing, rows: 4, onFocus: event => event.currentTarget.select() })] }), devices.map(device => _jsxs("p", { children: [device.name, " ", _jsx("button", { type: "button", disabled: busy, onClick: () => { void run(async () => setDevices(await api.devices(device.id))); }, children: t('tbRevoke') })] }, device.id)), _jsxs("form", { onSubmit: event => {
+    return _jsxs("section", { "aria-labelledby": "student-textbook-import", children: [_jsx("h2", { id: "student-textbook-import", children: t('tbTitle') }), _jsx("p", { children: t('tbHelp') }), error && _jsx("p", { role: "alert", children: error }), _jsx("div", { className: "student-toolbar", children: _jsx("button", { type: "button", disabled: busy, onClick: () => { void run(() => refresh()); }, children: t('tbRefresh') }) }), devices.map(device => _jsxs("p", { children: [device.name, " ", _jsx("button", { type: "button", disabled: busy, onClick: () => { void run(async () => setDevices(await api.devices(device.id))); }, children: t('tbRevoke') })] }, device.id)), _jsxs("form", { onSubmit: event => {
                     event.preventDefault();
                     const form = event.currentTarget;
                     const data = new FormData(form);

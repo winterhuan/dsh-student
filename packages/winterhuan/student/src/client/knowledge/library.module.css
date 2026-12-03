@@ -104,8 +104,7 @@
 .spinner { width: 20px; height: 20px; border: 2px solid var(--dsw-alias-border-l2); border-top-color: var(--dsw-alias-state-business-primary); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .tools { margin-top: 32px; border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 20px; }
-.tools summary { cursor: pointer; }
-.tools > div { margin-top: 16px; }
+.tools > :global(.student-desk) { height: auto; padding: 0; overflow: visible; background: transparent; }
 .root { overflow-wrap: anywhere; }
 .graphBranches { min-width: 0; }
 .graphBranches button { min-width: 0; }

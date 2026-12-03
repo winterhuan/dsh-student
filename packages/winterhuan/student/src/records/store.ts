@@ -20,6 +20,7 @@ export interface StudyResult { attempt_id: string; course_id: string; state: str
 /** Original answers and every assessment revision for one learning attempt. */
 export interface StudyDetail { attempt: StudyResult; answers: { responseId: string; question: string; rawAnswer: string | string[]; assessments: { revision: number; result: string; state: string; feedback: string }[] }[] }
 const json = JSON.stringify
+const legacyRecordPath = /^\.study\/(?:state\.json$|collections\.json$|(?:worksheets|plans|archives|backups)(?:\/|$))/u
 /** Fresh v2 database; prior versions are rejected without changing their records. */
 export class StudentRecordStore {
   private readonly db: DatabaseSync
@@ -203,19 +204,24 @@ export class StudentRecordStore {
       ...uncached, courseRecords: true,
       stat: async (path, signal) => {
         signal.throwIfAborted()
+        if (legacyRecordPath.test(path)) return undefined
         if (!formalRecordPath(path) && !path.startsWith('.study/course-sources/')) return source.stat(path, signal)
         const row = this.read(path)
         return row ? { type: 'file', size: Buffer.byteLength(row.body), targetKey: `${this.path}:${path}` as FsTargetKey, version: String(row.revision) as FsVersion } : undefined
       },
       list: async (path, signal) => {
         signal.throwIfAborted()
+        if (legacyRecordPath.test(path)) return []
         const entries = new Map<string, 'file' | 'directory'>()
-        if (!formalRecordPath(`${path}/`)) for (const entry of await source.list(path, signal)) entries.set(entry.name, entry.type === 'directory' ? 'directory' : 'file')
+        if (!formalRecordPath(`${path}/`)) for (const entry of await source.list(path, signal)) {
+          if (!legacyRecordPath.test(`${path}/${entry.name}`)) entries.set(entry.name, entry.type === 'directory' ? 'directory' : 'file')
+        }
         for (const row of this.rows(`${path}/`)) { const tail = row.path.slice(path.length + 1); entries.set(tail.split('/')[0]!, tail.includes('/') ? 'directory' : 'file') }
         return [...entries].map(([name, type]) => ({ name, type }))
       },
       read: async (path, signal, limit) => {
         signal.throwIfAborted()
+        if (legacyRecordPath.test(path)) throw new Error('Legacy Student records are available through the offline validator.')
         if (!formalRecordPath(path) && !path.startsWith('.study/course-sources/')) return source.read(path, signal, limit)
         const row = this.read(path)
         if (!row || Buffer.byteLength(row.body) > limit) throw new Error('Missing or oversized Student record.')
@@ -223,6 +229,7 @@ export class StudentRecordStore {
       },
       write: async (path, body, intent, signal) => {
         signal.throwIfAborted()
+        if (legacyRecordPath.test(path)) throw new Error('Use Student Host operations to save records.')
         if (!formalRecordPath(path)) { if (!source.write) throw new Error('Workspace writes are unavailable.'); return source.write(path, body, intent, signal) }
         this.commit([{ path, body, expected: 'version' in intent ? String(intent.version) : null }])
         return String(this.read(path)!.revision) as FsVersion

@@ -39,7 +39,7 @@ export function workspaceStudyFiles(exec: Pick<ToolExecution, 'agent' | 'signal'
   }
 }
 
-/** Read migrated records through the Host; pre-migration workspaces remain readable.
+/** Use the protected database for active Student records when the Host is mounted.
  * @param exec - Calling Agent and cancellation signal.
  * @returns Validated Host writes and the active storage reader.
  */
@@ -50,7 +50,7 @@ export function applicationStudyFiles(exec: Pick<ToolExecution, 'agent' | 'signa
   const records = exec.agent!.ctx.get('studentRecords')!
   const files = store.files(source)
   return { ...files, async write(path, body, intent, signal) {
-    if (!formalRecordPath(path)) return source.write!(path, body, intent, signal)
+    if (!formalRecordPath(path)) return files.write!(path, body, intent, signal)
     records.assertProtected(exec)
     await records.commit(store, source, [{ path, body, expected: 'version' in intent ? String(intent.version) : null }], signal)
     return String(store.read(path)!.revision) as import('@deepseek-ai/dsh-fs').FsVersion

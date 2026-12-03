@@ -159,7 +159,7 @@ ORDER BY question.position;
 
 ## Backup and recovery
 
-Student starts from an empty v2 database. Earlier Student databases are refused unchanged. An operator can [import a trusted profile and textbook library](../packages/winterhuan/student/README.md) from workspace files into an empty v2 database.
+Student starts from an empty v2 database. Earlier Student databases are refused unchanged. An operator can [import a trusted profile and textbook library](../packages/winterhuan/student/README.md) from workspace files into an empty v2 database. The active database reader leaves legacy worksheets, plans, collections and historical backups in the workspace for offline inspection.
 
 A backup consists of a consistent SQLite backup plus every registered file at the same relative path. Under a write pause, take the database snapshot, enumerate its files, verify lengths/hashes and copy them, then publish the backup manifest last. Restore copies the backup into a new sibling workspace, verifies every file hash and runs `integrity_check`/`foreign_key_check`; the current workspace and its newer responses are never overwritten. Credentials are reauthorized separately; review receipts, original event history and response-to-study associations travel with the database.
 

@@ -1,7 +1,7 @@
 import { Et as assessmentSchema, F as matchChoice, It as responseSchema, O as openmaicAcademicQuestion, Ot as blockSchema, Pt as questionSchema, Rt as termSettingsSchema, Zt as officialQuestionSchema, _t as hasCourseWorkspace, at as OPENMAIC_LESSONS_PATH, ct as lessonFileSchema, ft as readLessonFile, gt as teachingPlanSchema, ht as sectionReadiness, j as canonical, lt as lessonSchema, pt as courseQuestionPlanSchema, t as readWorkspace, vt as validateCourseWorkspace, zt as worksheetSchema } from "./read-DLlsrgAj.js";
-import { a as knowledgeGenerationSchema, c as TextbookError, d as processingSchema, l as bookSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, u as pageSchema } from "./store-BXLOPQxd.js";
-import { n as workspaceStudyFiles, t as applicationStudyFiles } from "./application-DuZbgruu.js";
-import { c as reviewedCourseRequirement, d as openmaicEntityId, f as readStudentWorkspace, i as courseReviewModel, n as generationRequestSchema, o as courseReviewInput, s as reviewQuestionsCurrent } from "./generation-Ccv1Jhs5.js";
+import { a as knowledgeGenerationSchema, c as TextbookError, d as processingSchema, l as bookSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, u as pageSchema } from "./store-BJVpW76U.js";
+import { n as workspaceStudyFiles, t as applicationStudyFiles } from "./application-DHnfvsk7.js";
+import { c as reviewedCourseRequirement, d as openmaicEntityId, f as readStudentWorkspace, i as courseReviewModel, n as generationRequestSchema, o as courseReviewInput, s as reviewQuestionsCurrent } from "./generation-C46oWb-k.js";
 import "node:module";
 import { link, lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
 import { defineTool } from "@deepseek-ai/dsh-tools";

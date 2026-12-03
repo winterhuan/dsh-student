@@ -1,5 +1,5 @@
 import { rt as StudyReadCache } from "./read-DLlsrgAj.js";
-import { n as formalRecordPath } from "./store-BXLOPQxd.js";
+import { n as formalRecordPath } from "./store-BJVpW76U.js";
 import { Service } from "@deepseek-ai/cordis";
 //#region lib/types/files/backup-retention.js
 /** Host-lifetime serialization keeps independently observed backup versions within shared bounds. */
@@ -106,7 +106,7 @@ function workspaceStudyFiles(exec) {
 		}
 	};
 }
-/** Read migrated records through the Host; pre-migration workspaces remain readable.
+/** Use the protected database for active Student records when the Host is mounted.
 * @param exec - Calling Agent and cancellation signal.
 * @returns Validated Host writes and the active storage reader.
 */
@@ -115,10 +115,11 @@ function applicationStudyFiles(exec) {
 	const store = exec.agent?.ctx.get("studentRecords")?.current(exec.agent.session.header.cwd);
 	if (!store) return source;
 	const records = exec.agent.ctx.get("studentRecords");
+	const files = store.files(source);
 	return {
-		...store.files(source),
+		...files,
 		async write(path, body, intent, signal) {
-			if (!formalRecordPath(path)) return source.write(path, body, intent, signal);
+			if (!formalRecordPath(path)) return files.write(path, body, intent, signal);
 			records.assertProtected(exec);
 			await records.commit(store, source, [{
 				path,

@@ -6,7 +6,7 @@ import type { StudyFiles } from './read.ts';
  * @returns filesystem adapter that preserves DSH containment and write policy.
  */
 export declare function workspaceStudyFiles(exec: Pick<ToolExecution, 'agent' | 'signal'>): StudyFiles;
-/** Read migrated records through the Host; pre-migration workspaces remain readable.
+/** Use the protected database for active Student records when the Host is mounted.
  * @param exec - Calling Agent and cancellation signal.
  * @returns Validated Host writes and the active storage reader.
  */

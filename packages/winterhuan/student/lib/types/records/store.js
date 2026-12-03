@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { StudentDocuments } from "./documents.js";
 import { materialBytes } from "./textbooks.js";
 const json = JSON.stringify;
+const legacyRecordPath = /^\.study\/(?:state\.json$|collections\.json$|(?:worksheets|plans|archives|backups)(?:\/|$))/u;
 /** Fresh v2 database; prior versions are rejected without changing their records. */
 export class StudentRecordStore {
     path;
@@ -231,6 +232,8 @@ export class StudentRecordStore {
             ...uncached, courseRecords: true,
             stat: async (path, signal) => {
                 signal.throwIfAborted();
+                if (legacyRecordPath.test(path))
+                    return undefined;
                 if (!formalRecordPath(path) && !path.startsWith('.study/course-sources/'))
                     return source.stat(path, signal);
                 const row = this.read(path);
@@ -238,10 +241,14 @@ export class StudentRecordStore {
             },
             list: async (path, signal) => {
                 signal.throwIfAborted();
+                if (legacyRecordPath.test(path))
+                    return [];
                 const entries = new Map();
                 if (!formalRecordPath(`${path}/`))
-                    for (const entry of await source.list(path, signal))
-                        entries.set(entry.name, entry.type === 'directory' ? 'directory' : 'file');
+                    for (const entry of await source.list(path, signal)) {
+                        if (!legacyRecordPath.test(`${path}/${entry.name}`))
+                            entries.set(entry.name, entry.type === 'directory' ? 'directory' : 'file');
+                    }
                 for (const row of this.rows(`${path}/`)) {
                     const tail = row.path.slice(path.length + 1);
                     entries.set(tail.split('/')[0], tail.includes('/') ? 'directory' : 'file');
@@ -250,6 +257,8 @@ export class StudentRecordStore {
             },
             read: async (path, signal, limit) => {
                 signal.throwIfAborted();
+                if (legacyRecordPath.test(path))
+                    throw new Error('Legacy Student records are available through the offline validator.');
                 if (!formalRecordPath(path) && !path.startsWith('.study/course-sources/'))
                     return source.read(path, signal, limit);
                 const row = this.read(path);
@@ -259,6 +268,8 @@ export class StudentRecordStore {
             },
             write: async (path, body, intent, signal) => {
                 signal.throwIfAborted();
+                if (legacyRecordPath.test(path))
+                    throw new Error('Use Student Host operations to save records.');
                 if (!formalRecordPath(path)) {
                     if (!source.write)
                         throw new Error('Workspace writes are unavailable.');

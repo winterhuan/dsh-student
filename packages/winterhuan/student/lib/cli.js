@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Ht as figureSchema, Nt as officialFileSchemas, Rt as termSettingsSchema, Ut as stateSchema, ct as lessonFileSchema, dn as questionFamilySchema, ft as readLessonFile, jt as dailyTaskSchema, l as readBackups, ln as knowledgeExtensionSchema, r as backupVersions, sn as capabilityGoalSchema, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
-import { i as materialBytes, l as bookSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, t as StudentRecordStore, u as pageSchema } from "./store-BXLOPQxd.js";
+import { i as materialBytes, l as bookSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, t as StudentRecordStore, u as pageSchema } from "./store-BJVpW76U.js";
 import { t as nodeStudyFiles } from "./node-sZCrHR59.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";

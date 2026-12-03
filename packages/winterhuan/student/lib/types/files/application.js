@@ -38,7 +38,7 @@ export function workspaceStudyFiles(exec) {
             agent.ctx.get('studentRecords')?.assertLegacyWrite(cwd); await fs.deleteFile(await target(path, signal), { version }, signal, policy.resolve({ session: agent.session })); },
     };
 }
-/** Read migrated records through the Host; pre-migration workspaces remain readable.
+/** Use the protected database for active Student records when the Host is mounted.
  * @param exec - Calling Agent and cancellation signal.
  * @returns Validated Host writes and the active storage reader.
  */
@@ -51,7 +51,7 @@ export function applicationStudyFiles(exec) {
     const files = store.files(source);
     return { ...files, async write(path, body, intent, signal) {
             if (!formalRecordPath(path))
-                return source.write(path, body, intent, signal);
+                return files.write(path, body, intent, signal);
             records.assertProtected(exec);
             await records.commit(store, source, [{ path, body, expected: 'version' in intent ? String(intent.version) : null }], signal);
             return String(store.read(path).revision);

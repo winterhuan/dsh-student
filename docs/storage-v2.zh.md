@@ -159,7 +159,7 @@ ORDER BY question.position;
 
 ## 备份与恢复
 
-Student 从空的 v2 数据库开始。更早的 Student 数据库会被拒绝且保持原样。操作者可将工作区内[可信的档案与课本](../packages/winterhuan/student/README.zh.md)导入空的 v2 数据库。
+Student 从空的 v2 数据库开始。更早的 Student 数据库会被拒绝且保持原样。操作者可将工作区内[可信的档案与课本](../packages/winterhuan/student/README.zh.md)导入空的 v2 数据库。 当前数据库读取器将旧练习单、计划、集合和历史备份留在工作区，供离线检查。
 
 一份备份包含一致的 SQLite 备份，以及按原相对路径保存的全部登记文件。在停写窗口取得数据库快照、枚举所引用文件、校验字节数和摘要并复制，最后发布备份清单。恢复会把备份复制到新的同级工作区，校验全部文件摘要并运行 `integrity_check`、`foreign_key_check`；当前工作区及其较新的回答不会被覆盖。账号凭据另外重新授权；复核凭证、原始事件历史和回答所属学习记录随数据库一起恢复。
 

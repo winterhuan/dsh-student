@@ -171,7 +171,7 @@ export interface InteractiveLessons {
 }
 
 /** Retained learning content for the current learner and term, independent of daily arrangements. */
-export interface LearningContent { learnerId: string | null; termId: string; catalog: InteractiveLessons; requests?: import('./records/courses.ts').CourseRequest[] }
+export interface LearningContent { learnerId: string | null; termId: string; catalog: InteractiveLessons; requests?: import('./records/courses.ts').CourseRequest[]; attempts?: import('./records/store.ts').StudyResult[] }
 
 /**
  * Build the settings half of the projection before a file read.

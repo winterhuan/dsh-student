@@ -83,7 +83,21 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
       ? records.run(agent.session.header.cwd, () => this.openLesson(agent, sessionId, lessonId, signal))
       : this.openLesson(agent, sessionId, lessonId, signal)
   }
-  private async openLesson(agent: Agent, sessionId: StudentSessionId, lessonId: string, signal: AbortSignal): Promise<OpenmaicPlaybackResult> {
+  /**
+   * Start a new local study of the same classroom with the same provider account.
+   * @param sessionId - Registered main Student conversation identity.
+   * @param lessonId - Original agent-authored lesson-log entry.
+   * @param signal - Cancellation for independent reads and browser opening.
+   * @returns Safe playback for the new study, unresolved ownership or recovery outcome.
+   */
+  @Remote({ resources: { session: sessionId => sessionId } })
+  async repeat(sessionId: StudentSessionId, lessonId: string, signal: AbortSignal): Promise<OpenmaicPlaybackResult> {
+    const agent = this.ctx.agents.get(sessionId)
+    const records = agent?.ctx.get('studentRecords')
+    if (!agent?.session.header.cwd || !records || agent.session.header.parentSession || agent.session.header.origin === 'subagent') return { status: 'unavailable', reason: 'Open the original Student conversation.' }
+    return records.run(agent.session.header.cwd, () => this.openLesson(agent, sessionId, lessonId, signal, true))
+  }
+  private async openLesson(agent: Agent, sessionId: StudentSessionId, lessonId: string, signal: AbortSignal, repeat = false): Promise<OpenmaicPlaybackResult> {
     const { read } = await readStudentWorkspace({ agent, signal }, this.ctx)
     if (!hasCourseWorkspace(read)) return { status: 'unavailable', reason: 'Restore valid Student files before opening this classroom.' }
     const settings = z.object({ learnerId: z.string(), termId: z.string() }).safeParse(read.workspace.settings)
@@ -106,11 +120,16 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
     if (requiresReview) {
       const content = await this.ctx.studentOpenmaic.feedback(agent.session.header.cwd!).content({ learnerId: lesson.learnerId, termId: lesson.termId, blockId: lesson.blockId, classroomId: lesson.classroomId, base: lesson.base, learnerKey: lesson.learnerKey }, signal)
       const quality = lesson.quality
-      const input = await courseReviewInput(files, agent.session.header.cwd!, lesson, lessons.file!, signal)
-      if (!await this.ctx.studentOpenmaic.reviewer.approvedPlan(input, approvedReview)) return { status: 'unavailable', reason: 'The saved plan differs from the approved original submission.' }
-      input.content = content
-      input.questions = prepared.questions
-      if (!quality || !reviewQuestionsCurrent(input) || !await this.ctx.studentOpenmaic.reviewer.accepts(input, quality)) return { status: 'unavailable', reason: 'This exact material, question plan and classroom need an independent content review before playback.' }
+      const published = agent.ctx.get('studentRecords')?.current(agent.session.header.cwd!).published(lessonId)
+      if (published) {
+        if (published.contentHash !== content.contentHash) return { status: 'unavailable', reason: 'The published classroom has changed.' }
+      } else {
+        const input = await courseReviewInput(files, agent.session.header.cwd!, lesson, lessons.file!, signal)
+        if (!await this.ctx.studentOpenmaic.reviewer(agent.session.header.cwd!).approvedPlan(input, approvedReview)) return { status: 'unavailable', reason: 'The saved plan differs from the approved original submission.' }
+        input.content = content
+        input.questions = prepared.questions
+        if (!quality || !reviewQuestionsCurrent(input) || !await this.ctx.studentOpenmaic.reviewer(agent.session.header.cwd!).accepts(input, quality)) return { status: 'unavailable', reason: 'This exact material, question plan and classroom need an independent content review before playback.' }
+      }
       const reviewKeys = quality?.questions.map(question => JSON.stringify([question.sceneId, question.questionId])) ?? []
       if (!quality || content.contentHash !== quality.contentHash || Object.values(quality.stages).some(sceneId => !content.scenes.some(scene => scene.id === sceneId)) || prepared.questions.length > (lesson.teaching?.maxAssessmentQuestions ?? 3) || reviewKeys.length !== prepared.questions.length || new Set(reviewKeys).size !== reviewKeys.length || prepared.questions.some(question => !reviewKeys.includes(JSON.stringify([question.sceneId, question.questionId])))) return { status: 'unavailable', reason: 'The classroom content, teaching stages or question allowance differs from its reviewed source.' }
     }
@@ -122,8 +141,15 @@ export class StudentOpenmaicPlayback extends TypertRemoteService {
     const records = agent.ctx.get('studentRecords')
     const store = records?.current(agent.session.header.cwd!)
     if (store) records!.assertProtected({ agent, signal })
+    let attemptId: string | undefined
+    if (store) {
+      const original = await this.ctx.studentOpenmaic.feedback(agent.session.header.cwd!).read({ learnerId: lesson.learnerId, termId: lesson.termId, blockId: lesson.blockId, classroomId: lesson.classroomId, base: lesson.base, learnerKey: lesson.learnerKey }, lesson.feedback, signal)
+      store.capture(lessonId, original)
+      attemptId = store.start(lessonId, repeat, original.checkpoint)
+    }
     const result = await this.ctx.studentOpenmaic.browser.open(lesson.classroomId, signal)
     if (result.status === 'opened' && records && store) {
+      if (attemptId) store.opened(attemptId)
       const path = '.study/openmaic-lessons.json', saved = store.read(path)!
       const log = lessonFileSchema.parse(JSON.parse(saved.body))
       const contextPath = `.study/activity-context/${createHash('sha256').update(sessionId).digest('hex')}.json`

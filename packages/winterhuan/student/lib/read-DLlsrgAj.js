@@ -1,63 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { readFileSync } from "node:fs";
-//#region lib/types/files/cache.js
-/** Read-only adapters retain their own observations; application adapters share a disposable Host owner. */
-var StudyReadCache = class {
-	files = /* @__PURE__ */ new Map();
-	backups = /* @__PURE__ */ new Map();
-	queries = /* @__PURE__ */ new Map();
-	legacy = /* @__PURE__ */ new Map();
-	entities = /* @__PURE__ */ new Map();
-	/** Release retained source bytes and every derived projection together. */
-	clear() {
-		this.files.clear();
-		this.backups.clear();
-		this.queries.clear();
-		this.legacy.clear();
-		this.entities.clear();
-	}
-};
-//#endregion
-//#region lib/types/files/cleanup.js
-/**
-* Decide whether an ended block contains no learning or pending question evidence.
-* @param block - Complete original record before deletion.
-* @returns Whether this empty activity can be selected for explicit retirement.
-*/
-function emptyRetiredBlock(block) {
-	return block.endedAt !== void 0 && block.questions.length === 0 && block.responses.length === 0 && block.assessments.length === 0 && block.hints.length === 0 && !block.stuckSignals?.length && !block.rounds?.length;
-}
-/**
-* Remove only tasks owned by explicitly retired empty blocks and their local choice references.
-* @param plan - Original plan; the caller retains an exact backup and verifies versions.
-* @param removed - Stable retired block identities.
-* @returns Repaired tasks and choices; no learning outcome is created.
-*/
-function pruneRetiredPlan(plan, removed) {
-	const ids = new Set(plan.tasks.filter((task) => task.activity && removed.has(task.activity.blockId)).map((task) => task.id));
-	if (!ids.size) return plan;
-	if (plan.tasks.some((task) => ids.has(task.id) && (task.basis.length || task.outcomes.length || task.state === "completed"))) throw new Error("An activity with evidence or completion cannot be retired.");
-	return {
-		...plan,
-		state: plan.tasks.every((task) => ids.has(task.id)) ? "stopped" : plan.state,
-		tasks: plan.tasks.filter((task) => !ids.has(task.id)),
-		choices: plan.choices.map((choice) => ({
-			...choice,
-			taskIds: choice.taskIds.filter((id) => !ids.has(id)),
-			replacedTaskIds: choice.replacedTaskIds.filter((id) => !ids.has(id))
-		}))
-	};
-}
-/**
-* Identify explicit retired blocks; independent reading verifies every preserved empty source.
-* @param settings - Current formal settings.
-* @returns IDs used solely for cleanup reference reconciliation.
-*/
-function retiredBlockIds(settings) {
-	return new Set(settings.retiredEmptyBlocks?.map((item) => item.id) ?? []);
-}
-//#endregion
 //#region lib/types/capability-schema.js
 /** Capability contracts shared by the browser and Host. Packaged content is loaded by the Host. */
 /** Stable capability, family and source IDs admit dots; entity filenames retain their existing alphabet. */
@@ -142,6 +85,132 @@ const knowledgeExtensionSchema = z.object({
 	goals: z.array(capabilityGoalSchema).max(1e3),
 	families: z.array(questionFamilySchema).max(1e3)
 }).strict();
+//#endregion
+//#region lib/types/openmaic/feedback-schema.js
+/** Official source identities and frozen snapshots shared by files and authorized readers. */
+const sourceId = z.string().min(1).max(500).refine((value) => value !== "." && value !== ".." && !/[\u0000-\u001f]/u.test(value), "Use one opaque source identifier.");
+const stamp$1 = z.string().min(1).max(80).refine((value) => Number.isFinite(Date.parse(value)), "Preserve a valid source timestamp.");
+const sourceJsonSchema = z.json();
+/** Quiz answer representation is preserved without label or option substitution. */
+const officialAnswerSchema = z.union([z.string().max(2e3), z.array(z.string().max(2e3)).max(100)]);
+/** Original official browser grading, separate from Student effective grading. */
+const officialResultSchema = z.object({
+	questionId: sourceId,
+	correct: z.boolean().nullable(),
+	status: z.enum(["correct", "incorrect"]),
+	earned: z.number().finite().nonnegative(),
+	aiComment: z.string().max(2e3).optional()
+}).catchall(sourceJsonSchema);
+/** Current official grading record; a correction retains the original response identity. */
+const officialReviewSchema = z.object({
+	recordId: sourceId,
+	seq: z.number().int().nonnegative(),
+	createdAt: stamp$1,
+	result: officialResultSchema.nullable()
+}).strict();
+/** An immutable submitted answer; reviewed records belong to its assessment. */
+const openmaicResponseSourceSchema = z.object({
+	kind: z.literal("openmaic"),
+	bindingId: sourceId,
+	attemptId: sourceId,
+	sceneId: sourceId,
+	questionId: sourceId,
+	submission: z.object({
+		id: sourceId,
+		seq: z.number().int().nonnegative(),
+		createdAt: stamp$1
+	}).strict(),
+	submittedAnswer: officialAnswerSchema
+}).strict();
+/** Original runtime payload and extension fields retained for unresolved source associations. */
+const officialRuntimePayloadSchema = z.object({
+	payloadVersion: z.literal(1),
+	phase: z.enum([
+		"draft",
+		"submitted",
+		"reviewed"
+	]),
+	answers: z.record(sourceId, officialAnswerSchema),
+	results: z.array(officialResultSchema).max(200).optional()
+}).catchall(z.json());
+/** Complete source event; its ID identifies an event, never a Student answer. */
+const officialRuntimeRecordSchema = z.object({
+	id: sourceId,
+	sessionId: sourceId,
+	seq: z.number().int().nonnegative(),
+	createdAt: stamp$1,
+	sceneId: sourceId.optional(),
+	payload: officialRuntimePayloadSchema
+}).catchall(z.json());
+/** Content freshness is a revision observation, never an answer date. */
+const snapshotRevisionSchema = z.discriminatedUnion("kind", [z.object({
+	kind: z.literal("manifest"),
+	stageRev: z.number().int().nonnegative(),
+	sceneRev: z.number().int().nonnegative()
+}).strict(), z.object({ kind: z.literal("unavailable") }).strict()]);
+/** Exact source question bytes remain frozen when today's content changes. */
+const openmaicQuestionSchema = z.object({
+	bindingId: sourceId,
+	sceneId: sourceId,
+	questionId: sourceId,
+	snapshot: z.json(),
+	snapshotHash: z.string().regex(/^[a-f0-9]{64}$/u),
+	revision: snapshotRevisionSchema
+}).strict();
+/** Original explicit Student ownership returned by the protected source preparation. */
+const feedbackBindingSchema = z.object({
+	bindingId: sourceId,
+	learnerId: knowledgeIdSchema,
+	termId: knowledgeIdSchema,
+	blockId: knowledgeIdSchema,
+	goalId: knowledgeIdSchema,
+	familyId: knowledgeIdSchema,
+	scope: capabilityScopeSchema
+}).strict();
+/** Unassociated source facts stay within their original academic owner and never become response evidence. */
+const pendingOpenmaicSchema = z.object({
+	binding: feedbackBindingSchema,
+	record: officialRuntimeRecordSchema,
+	reason: z.enum([
+		"missing-submission",
+		"conflicting-submissions",
+		"ambiguous-session",
+		"unresolved-question"
+	])
+}).strict();
+/** Host advances this capture checkpoint atomically with saved original answers; it does not grant assessed evidence. */
+const feedbackCheckpointSchema = z.object({
+	bindingId: sourceId,
+	attempts: z.array(z.object({
+		attemptId: sourceId,
+		seq: z.number().int().min(-1)
+	}).strict()).max(100)
+}).strict().superRefine((checkpoint, ctx) => {
+	if (new Set(checkpoint.attempts.map((attempt) => attempt.attemptId)).size !== checkpoint.attempts.length) ctx.addIssue({
+		code: "custom",
+		path: ["attempts"],
+		message: "Keep one checkpoint head per original attempt."
+	});
+});
+/** Parsed frozen official quiz question; passthrough retains source extension fields. */
+const officialQuestionSchema = z.object({
+	id: sourceId,
+	type: z.enum([
+		"single",
+		"multiple",
+		"short_answer"
+	]),
+	question: z.string().min(1).max(2e3),
+	options: z.array(z.object({
+		value: z.string().max(2e3),
+		label: z.string().max(2e3)
+	}).passthrough()).max(100).optional(),
+	answer: officialAnswerSchema.optional(),
+	analysis: z.string().max(2e3).optional(),
+	commentPrompt: z.string().max(2e3).optional(),
+	hasAnswer: z.boolean().optional(),
+	points: z.number().finite().nonnegative().optional()
+}).passthrough();
 //#endregion
 //#region lib/types/interests.js
 /** Example tags used when a profile has not saved its own list. */
@@ -1228,58 +1297,541 @@ z.object({
 	parentConfirmation: z.string().trim().min(1).max(2e3).default("家长确认归档本学期")
 }).strict();
 //#endregion
+//#region lib/types/files/schema.js
+/** Strict official Student files. Entity identity is independent of file observation and business revision. */
+const id$1 = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
+const text$3 = z.string().min(1).max(2e3);
+const time = z.number().int().nonnegative().max(864e13);
+const subject$1 = z.enum([
+	"chinese",
+	"math",
+	"english"
+]);
+const learnerId = id$1.transform((value) => value);
+const termId = id$1.transform((value) => value);
+const blockId = id$1.transform((value) => value);
+const worksheetId = id$1.transform((value) => value);
+const responseId = id$1.transform((value) => value);
+const base = {
+	format: z.literal(2),
+	termId,
+	learnerId: learnerId.optional()
+};
+const scope = stateSchema.shape.sessions.element.shape.scope.unwrap();
+/** Known assistance and unknown assistance remain separate from correctness. */
+const assistanceSchema = z.enum([
+	"independent",
+	"hint",
+	"worked-example",
+	"unknown"
+]);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u).refine((value) => {
+	const parsed = Date.parse(`${value}T00:00:00+08:00`);
+	return Number.isFinite(parsed) && new Date(parsed + 288e5).toISOString().slice(0, 10) === value;
+}, "Use an actual calendar date.");
+/** Actual answer time; parent day precision never supplies a within-day order. */
+const answerDateSchema = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("unknown") }).strict(),
+	z.object({
+		kind: z.literal("day"),
+		day,
+		parentConfirmation: text$3
+	}).strict(),
+	z.object({
+		kind: z.literal("instant"),
+		at: time,
+		basis: z.enum(["native-input", "current-manual"]),
+		sourceVersion: text$3
+	}).strict()
+]);
+/** Native input version or preserved source; missing receipt matching is explicitly unknown. */
+const responseSourceSchema = z.discriminatedUnion("kind", [
+	openmaicResponseSourceSchema,
+	z.object({ kind: z.literal("unknown") }).strict(),
+	z.object({
+		kind: z.literal("native"),
+		sessionId: text$3,
+		messageId: text$3,
+		inputVersion: text$3,
+		receiptAt: time.optional(),
+		attachments: z.array(text$3).max(8).optional()
+	}).strict(),
+	z.object({
+		kind: z.literal("paper"),
+		imagePaths: z.array(text$3).max(8),
+		parentConfirmation: text$3
+	}).strict(),
+	z.object({
+		kind: z.literal("manual"),
+		entry: z.enum(["current", "historical"]),
+		parentConfirmation: text$3
+	}).strict(),
+	z.object({
+		kind: z.literal("legacy"),
+		sourcePath: text$3,
+		row: text$3
+	}).strict()
+]);
+const target = z.union([knowledgeIdSchema, z.object({
+	kind: z.literal("pending"),
+	reason: text$3
+}).strict()]);
+/** Published question source, including unresolved legacy material. */
+const questionSourceSchema = z.discriminatedUnion("kind", [
+	z.object({
+		kind: z.literal("authored"),
+		description: text$3
+	}).strict(),
+	z.object({
+		kind: z.literal("exercise"),
+		exerciseId: id$1,
+		description: text$3
+	}).strict(),
+	z.object({
+		kind: z.literal("mistake"),
+		mistakeId: id$1,
+		description: text$3
+	}).strict(),
+	z.object({
+		kind: z.literal("legacy"),
+		sourcePath: text$3,
+		row: text$3
+	}).strict()
+]);
+/** A persisted allowance counts entered mothers and presented instances, independently of answer evidence. */
+const learningRoundSchema = z.object({
+	id: id$1,
+	kind: z.enum(["check", "review"]),
+	startedAt: time,
+	members: z.array(capabilityBindingSchema.extend({ mistakeId: id$1.optional() })).min(1).max(3),
+	enteredFamilyIds: z.array(knowledgeIdSchema).max(3),
+	familyEntries: z.array(z.object({
+		familyId: knowledgeIdSchema,
+		at: time
+	}).strict()).max(3).optional(),
+	presentedQuestionIds: z.array(id$1).max(200),
+	endedAt: time.optional(),
+	endReason: z.enum([
+		"complete",
+		"budget-exhausted",
+		"stopped"
+	]).optional(),
+	moreReview: z.object({
+		afterRoundId: id$1,
+		request: text$3
+	}).strict().optional()
+}).strict();
+/** References reuse original archived responses without copying or changing their dates. */
+const archiveEvidenceReferenceSchema = z.object({
+	learnerId,
+	termId,
+	ownerKind: z.enum(["block", "worksheet"]),
+	ownerId: id$1,
+	responseId,
+	goalId: knowledgeIdSchema,
+	scope: capabilityScopeSchema,
+	review: z.object({
+		mistakeId: id$1,
+		stage: z.number().int().min(0).max(4),
+		dueAt: time,
+		independentDays: z.array(day).max(1e3)
+	}).strict().optional()
+}).strict();
+/** Published question content reused by blocks and worksheets, including every supported figure. */
+const questionSchema = z.object({
+	id: id$1,
+	objectiveId: target,
+	capability: capabilityBindingSchema.optional(),
+	mistakeId: id$1.optional(),
+	source: questionSourceSchema,
+	topic: text$3,
+	prompt: text$3,
+	answer: text$3,
+	explanation: text$3,
+	answerEvidence: text$3,
+	openmaic: openmaicQuestionSchema.optional(),
+	basisStatus: z.literal("legacy-pending").optional(),
+	legacyRecord: z.json().optional(),
+	choices: z.array(text$3).min(2).max(4).optional(),
+	steps: z.array(text$3.max(240)).min(2).max(5).optional(),
+	figure: figureSchema.optional(),
+	phase: phaseSchema.optional(),
+	variant: variantSchema.optional(),
+	space: z.enum([
+		"none",
+		"line",
+		"lines",
+		"box"
+	]).optional()
+}).strict();
+/** Original learner wording and its actual date; assessments cannot replace these fields. */
+const responseSchema = z.object({
+	id: responseId,
+	questionId: id$1,
+	rawResponse: text$3,
+	response: text$3.optional(),
+	legacyRecord: z.json().optional(),
+	assistance: assistanceSchema,
+	assistanceConfirmation: text$3.optional(),
+	answerDateConfirmation: text$3.optional(),
+	answerDate: answerDateSchema.optional(),
+	source: responseSourceSchema
+}).strict();
+/** The current assessment of one response. A correction replaces this entry under the same response identity. */
+const assessmentSchema = z.object({
+	id: id$1,
+	responseId,
+	result: z.enum([
+		"correct",
+		"partial",
+		"incorrect",
+		"unassessed",
+		"stuck"
+	]),
+	contentReviewId: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
+	assistance: assistanceSchema,
+	feedback: text$3,
+	answerEvidence: text$3,
+	assessedAt: time,
+	correctedAt: time.optional(),
+	criteria: z.array(z.enum([
+		"basic",
+		"method",
+		"variation"
+	])).min(1).max(3).optional(),
+	criterionCorrection: z.object({
+		sessionId: text$3,
+		messageId: text$3,
+		inputVersion: text$3,
+		rawResponse: text$3
+	}).strict().optional(),
+	userConfirmation: text$3.optional(),
+	errorType: errorTypeSchema.optional(),
+	official: officialReviewSchema.optional(),
+	officialHistory: z.array(officialReviewSchema).max(2e3).optional(),
+	grading: z.enum([
+		"aligned",
+		"equivalent",
+		"conflict",
+		"pending"
+	]).optional()
+}).strict();
+const pending = z.object({
+	sourcePath: text$3,
+	row: text$3,
+	fields: z.array(text$3).min(1).max(20),
+	reason: text$3
+}).strict();
+/** One term owns profile, material, course and compound school-progress settings. */
+const termSettingsSchema = z.object({
+	...base,
+	kind: z.literal("term-settings"),
+	revision: time,
+	updatedAt: time,
+	profile: stateSchema.shape.profile.extend({ parentConfirmation: text$3 }),
+	materials: stateSchema.shape.materials,
+	courses: z.array(stateSchema.shape.courses.element.extend({ parentConfirmation: text$3 })).max(3),
+	learningScopes: z.array(z.object({
+		subject: subject$1,
+		goalIds: z.array(knowledgeIdSchema).min(1).max(100).optional(),
+		scope: capabilityScopeSchema,
+		parentConfirmation: text$3
+	}).strict()).max(30).optional(),
+	interests: stateSchema.shape.interests,
+	openmaic: stateSchema.shape.openmaic,
+	archivedAt: time.optional(),
+	evidenceReferences: z.array(archiveEvidenceReferenceSchema).max(2e4).optional(),
+	retiredEmptyBlocks: z.array(z.object({
+		id: blockId,
+		backupPath: z.string().regex(/^\.study\/cleanup\/[a-f0-9]{64}\.json$/u),
+		sha256: z.string().regex(/^[a-f0-9]{64}$/u),
+		reason: text$3
+	}).strict()).max(1e3).optional(),
+	migration: z.object({
+		sourcePath: text$3,
+		sourceSha256: z.string().regex(/^[a-f0-9]{64}$/u),
+		backupPath: text$3
+	}).strict().optional()
+}).strict();
+/** One block owns its historical course context, questions, responses, hints and assessments. */
+const blockSchema = z.object({
+	...base,
+	kind: z.literal("block"),
+	id: blockId,
+	subject: subject$1,
+	courseSessionId: z.string().min(1).max(200).optional(),
+	mode: stateSchema.shape.sessions.element.shape.mode,
+	intensity: stateSchema.shape.sessions.element.shape.intensity,
+	startedAt: time,
+	endedAt: time.optional(),
+	pausedAt: time.optional(),
+	spentMs: time.optional(),
+	reflection: z.string().max(2e3).optional(),
+	context: z.object({
+		profile: stateSchema.shape.profile.optional(),
+		pendingProfile: text$3.optional(),
+		scope: scope.optional(),
+		material: stateSchema.shape.materials.element.optional()
+	}).strict(),
+	plan: z.object({
+		day,
+		taskId: id$1
+	}).strict().optional(),
+	currentQuestionId: id$1.optional(),
+	questions: z.array(questionSchema).max(200),
+	responses: z.array(responseSchema).max(500),
+	currentResponseId: responseId.optional(),
+	rounds: z.array(learningRoundSchema).max(100).optional(),
+	answerReveals: z.array(z.object({
+		questionId: id$1,
+		at: time
+	}).strict()).max(200).optional(),
+	hints: z.array(z.object({
+		questionId: id$1,
+		responseId: responseId.optional(),
+		level: z.number().int().min(1).max(3),
+		at: time
+	}).strict()).max(500),
+	stuckSignals: z.array(z.object({
+		questionId: id$1,
+		at: time
+	}).strict()).max(200).optional(),
+	assessments: z.array(assessmentSchema).max(500),
+	pendingLegacy: z.array(pending).max(500).optional(),
+	pendingOpenmaic: z.array(pendingOpenmaicSchema).max(2e3).optional()
+}).strict();
+/** One worksheet owns frozen question targets, photo drafts and all confirmed workbook outcomes. */
+const worksheetSchema = z.object({
+	...base,
+	kind: z.literal("worksheet"),
+	id: worksheetId,
+	subject: subject$1,
+	worksheetKind: sheetKindSchema.optional(),
+	origin: z.enum(["prepared", "workbook"]),
+	createdAt: time,
+	discardedAt: time.optional(),
+	archivedAt: time.optional(),
+	context: z.object({
+		profile: stateSchema.shape.profile.optional(),
+		pendingProfile: text$3.optional(),
+		scope: scope.optional()
+	}).strict(),
+	answerDate: answerDateSchema.optional(),
+	items: z.array(questionSchema).min(1).max(8),
+	responses: z.array(responseSchema).max(500),
+	assessments: z.array(assessmentSchema).max(500),
+	drafts: z.array(z.object({
+		id: id$1,
+		questionId: id$1,
+		response: text$3,
+		result: assessmentSchema.shape.result,
+		assistance: assistanceSchema,
+		confidence: z.enum(["high", "low"]),
+		uncertainties: z.string().max(2e3),
+		imagePaths: z.array(text$3).max(8),
+		receivedAt: time
+	}).strict()).max(500),
+	pendingLegacy: z.array(pending).max(500).optional()
+}).strict();
+/** Bounded non-block collections with explicit ownership; rewards have one calendar day/reason identity. */
+const collectionsSchema = z.object({
+	...base,
+	kind: z.literal("collections"),
+	knowledge: knowledgeExtensionSchema.optional(),
+	legacyHistory: z.array(z.object({
+		sourcePath: text$3,
+		row: text$3,
+		record: z.json()
+	}).strict()).max(2e4).optional(),
+	legacyReferences: z.array(z.object({
+		kind: z.enum(["objective", "exercise"]),
+		oldId: knowledgeIdSchema,
+		status: z.enum(["pending", "review-required"]),
+		candidateGoalIds: z.array(knowledgeIdSchema).max(100),
+		routes: z.array(z.object({
+			goalId: knowledgeIdSchema,
+			familyId: knowledgeIdSchema
+		}).strict()).max(100),
+		reason: text$3
+	}).strict()).max(5e3).optional(),
+	mistakes: z.array(stateSchema.shape.mistakes.element.omit({
+		stage: true,
+		independentDays: true,
+		dueAt: true
+	})).max(5e3),
+	exercises: stateSchema.shape.exercises,
+	concepts: stateSchema.shape.concepts,
+	objectives: stateSchema.shape.objectives,
+	relations: stateSchema.shape.relations,
+	teachingQueue: stateSchema.shape.teachingQueue,
+	rewards: z.array(stateSchema.shape.rewards.element.extend({ day })).max(1e3),
+	pendingLegacy: z.array(pending).max(5e3).optional()
+}).strict();
+/** Arrangements reference original evidence; they never store answers or mastery. */
+const planTaskReference = z.object({
+	day,
+	taskId: id$1
+}).strict();
+const planEvidenceReference = z.object({
+	termId,
+	ownerKind: z.enum(["block", "worksheet"]),
+	ownerId: id$1,
+	responseId
+}).strict();
+/** One daily learning arrangement with activity, evidence and carry-forward references. */
+const dailyTaskSchema = z.object({
+	id: id$1,
+	subject: subject$1,
+	purpose: z.enum([
+		"resume",
+		"teaching",
+		"diagnostic",
+		"learning",
+		"review"
+	]),
+	goalId: knowledgeIdSchema.optional(),
+	scope: capabilityScopeSchema.optional(),
+	familyIds: z.array(knowledgeIdSchema).max(2),
+	reason: text$3,
+	basis: z.array(planEvidenceReference).max(20),
+	ending: z.enum([
+		"short-check",
+		"review-attempts",
+		"original-activity"
+	]),
+	state: z.enum([
+		"ready",
+		"active",
+		"paused",
+		"completed",
+		"deferred",
+		"skipped",
+		"carried-forward"
+	]),
+	activity: z.object({
+		blockId,
+		roundId: id$1.optional(),
+		questionId: id$1.optional(),
+		responseId: responseId.optional()
+	}).strict().optional(),
+	original: planTaskReference.optional(),
+	carriedTo: planTaskReference.optional(),
+	optional: z.boolean().optional(),
+	outcomes: z.array(planEvidenceReference).max(200)
+}).strict();
+/** One learner's explicit choices for one Shanghai calendar day. */
+const dailyPlanSchema = z.object({
+	...base,
+	kind: z.literal("daily-plan"),
+	learnerId,
+	id: id$1,
+	day,
+	timezone: z.literal("Asia/Shanghai"),
+	revision: time,
+	createdAt: time,
+	updatedAt: time,
+	policyVersion: z.literal(1),
+	settingsVersion: text$3,
+	subjects: z.array(subject$1).min(1).max(3),
+	state: z.enum([
+		"ready",
+		"active",
+		"paused",
+		"completed",
+		"stopped"
+	]),
+	completedAt: time.optional(),
+	tasks: z.array(dailyTaskSchema).max(100),
+	choices: z.array(z.object({
+		id: id$1,
+		at: time,
+		revision: time,
+		action: z.enum([
+			"start",
+			"continue",
+			"pause",
+			"stop",
+			"defer",
+			"skip",
+			"adjust",
+			"carry",
+			"extra"
+		]),
+		reason: text$3,
+		taskIds: z.array(id$1).max(100),
+		replacedTaskIds: z.array(id$1).max(100)
+	}).strict()).min(1).max(500)
+}).strict();
+/** Machine-readable file definitions shared by CLI, application reads and manual saves. */
+const officialFileSchemas = {
+	"term-settings": termSettingsSchema,
+	block: blockSchema,
+	worksheet: worksheetSchema,
+	collections: collectionsSchema,
+	"daily-plan": dailyPlanSchema
+};
+/**
+* Locate an original archived entity using validated identities; response selection remains explicit.
+* @param reference - same-learner earlier-term reference.
+* @returns controlled workspace-relative original owner path, without copying evidence.
+*/
+function archiveEvidencePath(reference) {
+	const valid = archiveEvidenceReferenceSchema.parse(reference);
+	return `.study/archives/${valid.termId}/${valid.ownerKind === "block" ? "blocks" : "worksheets"}/${valid.ownerId}.json`;
+}
+//#endregion
 //#region lib/types/capabilities.js
 /** Learning content and legacy reference routing; learner responses never belong to this catalog. */
-const text$3 = z.string().trim().min(1).max(4e3);
+const text$2 = z.string().trim().min(1).max(4e3);
 const ids = z.array(knowledgeIdSchema).max(500);
-const subject$1 = z.enum([
+const subject = z.enum([
 	"chinese",
 	"math",
 	"english"
 ]);
 const catalogSchema = knowledgeExtensionSchema.extend({
 	formatVersion: z.literal(1),
-	status: text$3,
-	reconstructedOn: text$3,
-	subjects: z.array(subject$1),
+	status: text$2,
+	reconstructedOn: text$2,
+	subjects: z.array(subject),
 	gradeScope: z.array(z.number().int()),
 	termScope: z.array(z.enum(["first", "second"]))
 }).strict();
 const routeSchema = z.object({
 	goalId: knowledgeIdSchema,
 	familyId: knowledgeIdSchema,
-	evidenceGates: z.array(text$3),
-	creditPolicy: text$3,
-	evidenceUse: text$3
+	evidenceGates: z.array(text$2),
+	creditPolicy: text$2,
+	evidenceUse: text$2
 }).strict();
 const legacySchema = z.object({
-	status: text$3,
-	workspaceBanks: text$3,
+	status: text$2,
+	workspaceBanks: text$2,
 	objectives: z.array(z.object({
 		oldObjectiveId: knowledgeIdSchema,
-		oldTitle: text$3,
-		subject: subject$1,
+		oldTitle: text$2,
+		subject,
 		grade: z.number().int(),
 		term: z.enum(["first", "second"]),
 		unitIds: ids,
-		classification: text$3,
+		classification: text$2,
 		candidateGoalIds: ids,
-		scopeStatus: text$3,
-		inheritance: text$3
+		scopeStatus: text$2,
+		inheritance: text$2
 	}).strict()),
 	exercises: z.array(z.object({
 		oldExerciseId: knowledgeIdSchema,
 		oldObjectiveId: knowledgeIdSchema,
-		subject: subject$1,
-		originalPrompt: text$3,
-		originalRecordPolicy: text$3,
+		subject,
+		originalPrompt: text$2,
+		originalRecordPolicy: text$2,
 		routes: z.array(routeSchema),
-		pendingReasons: z.array(text$3),
-		automationStatus: text$3,
-		routePolicy: text$3.optional()
+		pendingReasons: z.array(text$2),
+		automationStatus: text$2,
+		routePolicy: text$2.optional()
 	}).strict()),
 	sourceFingerprints: z.array(z.object({
-		path: text$3,
+		path: text$2,
 		sha256: z.string().regex(/^[a-f0-9]{64}$/u)
 	}).strict())
 }).strict();
@@ -1421,20 +1973,20 @@ function scopeSupports(tested, requested) {
 	return requested.numberMax !== void 0 || requested.vocabulary !== void 0 || tested.id === requested.id && tested.description === requested.description;
 }
 const sources = immutable(z.object({
-	retrievedOn: text$3,
+	retrievedOn: text$2,
 	sources: z.array(z.object({
 		id: knowledgeIdSchema,
-		label: text$3,
-		url: text$3.optional(),
-		sha256: text$3.optional(),
+		label: text$2,
+		url: text$2.optional(),
+		sha256: text$2.optional(),
 		pdfPages: z.number().int().positive().optional(),
-		retrievedOn: text$3.optional(),
-		paths: z.array(text$3).optional(),
-		status: text$3.optional()
+		retrievedOn: text$2.optional(),
+		paths: z.array(text$2).optional(),
+		status: text$2.optional()
 	}).strict()),
 	coverage: z.array(z.json()),
 	quantitativeCoverageLedgers: z.array(z.json()),
-	scopeCaveats: z.array(text$3)
+	scopeCaveats: z.array(text$2)
 }).strict().parse(read("sources")));
 const legacy = immutable(legacySchema.parse(read("legacy-map")));
 const shipped = immutable(catalogSchema.parse(read("catalog")));
@@ -1484,179 +2036,53 @@ function validateCourseWorkspace(file, workspace) {
 	return issues;
 }
 //#endregion
-//#region lib/types/openmaic/feedback-schema.js
-/** Official source identities and frozen snapshots shared by files and authorized readers. */
-const sourceId = z.string().min(1).max(500).refine((value) => value !== "." && value !== ".." && !/[\u0000-\u001f]/u.test(value), "Use one opaque source identifier.");
-const stamp$1 = z.string().min(1).max(80).refine((value) => Number.isFinite(Date.parse(value)), "Preserve a valid source timestamp.");
-const sourceJsonSchema = z.json();
-/** Quiz answer representation is preserved without label or option substitution. */
-const officialAnswerSchema = z.union([z.string().max(2e3), z.array(z.string().max(2e3)).max(100)]);
-/** Original official browser grading, separate from Student effective grading. */
-const officialResultSchema = z.object({
-	questionId: sourceId,
-	correct: z.boolean().nullable(),
-	status: z.enum(["correct", "incorrect"]),
-	earned: z.number().finite().nonnegative(),
-	aiComment: z.string().max(2e3).optional()
-}).catchall(sourceJsonSchema);
-/** Current official grading record; a correction retains the original response identity. */
-const officialReviewSchema = z.object({
-	recordId: sourceId,
-	seq: z.number().int().nonnegative(),
-	createdAt: stamp$1,
-	result: officialResultSchema.nullable()
-}).strict();
-/** An immutable submitted answer; reviewed records belong to its assessment. */
-const openmaicResponseSourceSchema = z.object({
-	kind: z.literal("openmaic"),
-	bindingId: sourceId,
-	attemptId: sourceId,
-	sceneId: sourceId,
-	questionId: sourceId,
-	submission: z.object({
-		id: sourceId,
-		seq: z.number().int().nonnegative(),
-		createdAt: stamp$1
-	}).strict(),
-	submittedAnswer: officialAnswerSchema
-}).strict();
-/** Original runtime payload and extension fields retained for unresolved source associations. */
-const officialRuntimePayloadSchema = z.object({
-	payloadVersion: z.literal(1),
-	phase: z.enum([
-		"draft",
-		"submitted",
-		"reviewed"
-	]),
-	answers: z.record(sourceId, officialAnswerSchema),
-	results: z.array(officialResultSchema).max(200).optional()
-}).catchall(z.json());
-/** Complete source event; its ID identifies an event, never a Student answer. */
-const officialRuntimeRecordSchema = z.object({
-	id: sourceId,
-	sessionId: sourceId,
-	seq: z.number().int().nonnegative(),
-	createdAt: stamp$1,
-	sceneId: sourceId.optional(),
-	payload: officialRuntimePayloadSchema
-}).catchall(z.json());
-/** Content freshness is a revision observation, never an answer date. */
-const snapshotRevisionSchema = z.discriminatedUnion("kind", [z.object({
-	kind: z.literal("manifest"),
-	stageRev: z.number().int().nonnegative(),
-	sceneRev: z.number().int().nonnegative()
-}).strict(), z.object({ kind: z.literal("unavailable") }).strict()]);
-/** Exact source question bytes remain frozen when today's content changes. */
-const openmaicQuestionSchema = z.object({
-	bindingId: sourceId,
-	sceneId: sourceId,
-	questionId: sourceId,
-	snapshot: z.json(),
-	snapshotHash: z.string().regex(/^[a-f0-9]{64}$/u),
-	revision: snapshotRevisionSchema
-}).strict();
-/** Original explicit Student ownership returned by the protected source preparation. */
-const feedbackBindingSchema = z.object({
-	bindingId: sourceId,
-	learnerId: knowledgeIdSchema,
-	termId: knowledgeIdSchema,
-	blockId: knowledgeIdSchema,
-	goalId: knowledgeIdSchema,
-	familyId: knowledgeIdSchema,
-	scope: capabilityScopeSchema
-}).strict();
-/** Unassociated source facts stay within their original academic owner and never become response evidence. */
-const pendingOpenmaicSchema = z.object({
-	binding: feedbackBindingSchema,
-	record: officialRuntimeRecordSchema,
-	reason: z.enum([
-		"missing-submission",
-		"conflicting-submissions",
-		"ambiguous-session",
-		"unresolved-question"
-	])
-}).strict();
-/** Host advances this capture checkpoint atomically with saved original answers; it does not grant assessed evidence. */
-const feedbackCheckpointSchema = z.object({
-	bindingId: sourceId,
-	attempts: z.array(z.object({
-		attemptId: sourceId,
-		seq: z.number().int().min(-1)
-	}).strict()).max(100)
-}).strict().superRefine((checkpoint, ctx) => {
-	if (new Set(checkpoint.attempts.map((attempt) => attempt.attemptId)).size !== checkpoint.attempts.length) ctx.addIssue({
-		code: "custom",
-		path: ["attempts"],
-		message: "Keep one checkpoint head per original attempt."
-	});
-});
-/** Parsed frozen official quiz question; passthrough retains source extension fields. */
-const officialQuestionSchema = z.object({
-	id: sourceId,
-	type: z.enum([
-		"single",
-		"multiple",
-		"short_answer"
-	]),
-	question: z.string().min(1).max(2e3),
-	options: z.array(z.object({
-		value: z.string().max(2e3),
-		label: z.string().max(2e3)
-	}).passthrough()).max(100).optional(),
-	answer: officialAnswerSchema.optional(),
-	analysis: z.string().max(2e3).optional(),
-	commentPrompt: z.string().max(2e3).optional(),
-	hasAnswer: z.boolean().optional(),
-	points: z.number().finite().nonnegative().optional()
-}).passthrough();
-//#endregion
 //#region lib/types/courses.js
 /** Unit organization and reusable teaching content never grant learning evidence. */
-const id$1 = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
-const text$2 = z.string().trim().min(1).max(2e3);
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
+const text$1 = z.string().trim().min(1).max(2e3);
 const path = z.string().min(1).max(500).refine((value) => !value.startsWith("/") && !value.includes("\\") && !value.split("/").includes("..") && !value.includes(":"), "Use a workspace-relative material path.");
 const confirmation = z.object({
-	quote: text$2,
+	quote: text$1,
 	at: z.number().int().nonnegative()
 }).strict();
 /** A retained source revision, including the confirmed within-unit school position. */
 const courseMaterialSchema = z.object({
-	revision: id$1,
-	edition: text$2,
+	revision: id,
+	edition: text$1,
 	sourcePath: path,
-	sourceRevision: text$2,
-	directory: z.array(text$2).min(1).max(80),
+	sourceRevision: text$1,
+	directory: z.array(text$1).min(1).max(80),
 	position: z.enum([
 		"entering",
 		"studying",
 		"finished"
 	]),
-	currentSectionId: id$1.optional(),
+	currentSectionId: id.optional(),
 	confirmation
 }).strict();
 /** Stable sections are ordered by their array position; classroom versions retain their own original ownership. */
 const unitCourseSchema = z.object({
-	id: id$1,
-	learnerId: id$1,
-	termId: id$1,
+	id,
+	learnerId: id,
+	termId: id,
 	subject: z.enum([
 		"chinese",
 		"math",
 		"english"
 	]),
-	unit: text$2,
+	unit: text$1,
 	revision: z.number().int().positive(),
 	materials: z.array(courseMaterialSchema).max(20),
-	currentMaterialRevision: id$1.optional(),
+	currentMaterialRevision: id.optional(),
 	sections: z.array(z.object({
-		id: id$1,
-		title: text$2,
+		id,
+		title: text$1,
 		goalIds: z.array(knowledgeIdSchema).min(1).max(8),
 		scope: capabilityScopeSchema,
 		kind: z.enum(["lesson", "synthesis"]),
-		materialRevision: id$1.optional(),
-		lessonId: id$1.optional(),
-		prerequisiteIds: z.array(id$1).max(40),
+		materialRevision: id.optional(),
+		lessonId: id.optional(),
+		prerequisiteIds: z.array(id).max(40),
 		testPreparation: confirmation.optional(),
 		advanceConfirmation: confirmation.optional()
 	}).strict()).max(80)
@@ -1699,21 +2125,21 @@ const unitCourseSchema = z.object({
 });
 /** Required full-classroom pedagogy, checked before submission and against content before playback. */
 const teachingPlanSchema = z.object({
-	revision: id$1,
-	goal: text$2,
-	scope: text$2,
-	materialLimitations: text$2,
-	introduction: text$2,
-	explanation: text$2,
-	demonstration: text$2,
-	guidedPractice: text$2,
-	independentPractice: text$2,
-	summary: text$2,
+	revision: id,
+	goal: text$1,
+	scope: text$1,
+	materialLimitations: text$1,
+	introduction: text$1,
+	explanation: text$1,
+	demonstration: text$1,
+	guidedPractice: text$1,
+	independentPractice: text$1,
+	summary: text$1,
 	maxAssessmentQuestions: z.number().int().min(1).max(3)
 }).strict();
 /** Authored assessment plan grounded in a retained local source, independently checked before generation. */
 const courseQuestionPlanSchema = z.object({
-	revision: id$1,
+	revision: id,
 	source: z.object({
 		path,
 		sha256: z.string().regex(/^[a-f0-9]{64}$/u)
@@ -1724,21 +2150,21 @@ const courseQuestionPlanSchema = z.object({
 		scope: true
 	}),
 	questions: z.array(z.object({
-		id: id$1,
+		id,
 		type: z.enum([
 			"single",
 			"multiple",
 			"short_answer"
 		]),
-		question: text$2,
+		question: text$1,
 		options: z.array(z.object({
-			value: text$2,
-			label: text$2
+			value: text$1,
+			label: text$1
 		}).strict()).max(8),
-		answer: z.union([text$2, z.array(text$2).min(1).max(8)]),
-		analysis: text$2,
-		sourceQuote: text$2,
-		completedAnswer: text$2
+		answer: z.union([text$1, z.array(text$1).min(1).max(8)]),
+		analysis: text$1,
+		sourceQuote: text$1,
+		completedAnswer: text$1
 	}).strict()).min(1).max(3)
 }).strict().superRefine((plan, ctx) => {
 	if (new Set(plan.questions.map((q) => q.id)).size !== plan.questions.length) ctx.addIssue({
@@ -1761,38 +2187,38 @@ const courseReviewSchema = z.object({
 	checkedAt: z.number().int().nonnegative(),
 	contentHash: z.string().regex(/^[a-f0-9]{64}$/u),
 	stages: z.object({
-		introduction: text$2,
-		explanation: text$2,
-		demonstration: text$2,
-		guidedPractice: text$2,
-		independentPractice: text$2,
-		summary: text$2
+		introduction: text$1,
+		explanation: text$1,
+		demonstration: text$1,
+		guidedPractice: text$1,
+		independentPractice: text$1,
+		summary: text$1
 	}).strict(),
 	questions: z.array(z.object({
-		sceneId: text$2,
-		questionId: text$2,
+		sceneId: text$1,
+		questionId: text$1,
 		purpose: z.enum([
 			"example",
 			"guided",
 			"assessment"
 		]),
-		rationale: text$2
+		rationale: text$1
 	}).strict()).max(200),
 	scopeChecked: z.boolean(),
 	criterionChecked: z.boolean(),
-	notes: text$2
+	notes: text$1
 }).strict().refine((review) => review.status !== "passed" || review.scopeChecked && review.criterionChecked, "Passing content requires scope and criterion checks.");
 /** Content can be reused by a later activity without replacing original generation ownership. */
 const miniLessonSchema = z.object({
-	id: id$1,
-	learnerId: id$1,
-	termId: id$1,
+	id,
+	learnerId: id,
+	termId: id,
 	subject: z.enum([
 		"chinese",
 		"math",
 		"english"
 	]),
-	revision: id$1,
+	revision: id,
 	goalIds: z.array(knowledgeIdSchema).min(1).max(8),
 	scope: capabilityScopeSchema,
 	purpose: z.enum([
@@ -1800,7 +2226,7 @@ const miniLessonSchema = z.object({
 		"explanation",
 		"temporary"
 	]),
-	sourceLessonId: id$1.optional(),
+	sourceLessonId: id.optional(),
 	contentPath: path,
 	contentHash: z.string().regex(/^[a-f0-9]{64}$/u),
 	createdAt: z.number().int().nonnegative()
@@ -1817,6 +2243,72 @@ function sectionReadiness(course, sectionId) {
 	if (!section || !material) return "materials";
 	if (section.kind === "synthesis") return material.position === "finished" || section.testPreparation ? "ready" : "synthesis-confirmation";
 	return course.sections.indexOf(section) <= (material.position === "finished" ? course.sections.length : material.position === "entering" ? 0 : course.sections.findIndex((item) => item.id === material.currentSectionId)) || section.advanceConfirmation ? "ready" : "school-position";
+}
+//#endregion
+//#region lib/types/files/lessons.js
+/** Consistent complete reads for the independent OpenMAIC file. No classroom URL earns learner evidence. */
+/**
+* Validate every lesson row at one bounded actual file version.
+* @param fs - caller's execution-world adapter.
+* @param signal - cancels bounded version rereads.
+* @returns the complete valid file or explicit failure; performs no repairs or cookie reads.
+*/
+async function readLessonFile(fs, signal) {
+	for (let attempt = 0; attempt < 3; attempt += 1) {
+		const before = await fs.stat(OPENMAIC_LESSONS_PATH, signal);
+		if (!before) return {
+			status: "missing",
+			issues: []
+		};
+		try {
+			if (before.type !== "file") throw new Error("Use a regular lesson JSON file.");
+			const bytes = await fs.read(OPENMAIC_LESSONS_PATH, signal, 524288);
+			const after = await fs.stat(OPENMAIC_LESSONS_PATH, signal);
+			if (before.version !== after?.version || before.targetKey !== after.targetKey) continue;
+			const raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+			const parsed = lessonFileSchema.safeParse(raw);
+			if (!parsed.success) return {
+				status: typeof raw === "object" && raw !== null && "format" in raw && typeof raw.format === "number" && raw.format > 2 ? "future-format" : "invalid",
+				observation: before,
+				bytes,
+				validRows: parseInteractiveLessons(new TextDecoder().decode(bytes)).lessons,
+				issues: parsed.error.issues.slice(0, 100).map((issue) => ({
+					path: OPENMAIC_LESSONS_PATH,
+					field: issue.path.join("."),
+					rule: "lesson-file",
+					correction: issue.message
+				}))
+			};
+			return {
+				status: "valid",
+				file: parsed.data,
+				observation: before,
+				bytes,
+				issues: []
+			};
+		} catch (error) {
+			if (signal.aborted) throw error;
+			return {
+				status: "invalid",
+				observation: before,
+				issues: [{
+					path: OPENMAIC_LESSONS_PATH,
+					field: "",
+					rule: "lesson-file",
+					correction: error instanceof Error ? error.message : "Preserve the original and repair the lesson file explicitly."
+				}]
+			};
+		}
+	}
+	return {
+		status: "changing",
+		issues: [{
+			path: OPENMAIC_LESSONS_PATH,
+			field: "",
+			rule: "changing-read",
+			correction: "Finish the lesson write and read again."
+		}]
+	};
 }
 //#endregion
 //#region lib/types/openmaic.js
@@ -2184,75 +2676,66 @@ async function readInteractiveLessons(files, signal, savedBase, workspace) {
 	}
 }
 //#endregion
-//#region lib/types/files/lessons.js
-/** Consistent complete reads for the independent OpenMAIC file. No classroom URL earns learner evidence. */
-/**
-* Validate every lesson row at one bounded actual file version.
-* @param fs - caller's execution-world adapter.
-* @param signal - cancels bounded version rereads.
-* @returns the complete valid file or explicit failure; performs no repairs or cookie reads.
-*/
-async function readLessonFile(fs, signal) {
-	for (let attempt = 0; attempt < 3; attempt += 1) {
-		const before = await fs.stat(OPENMAIC_LESSONS_PATH, signal);
-		if (!before) return {
-			status: "missing",
-			issues: []
-		};
-		try {
-			if (before.type !== "file") throw new Error("Use a regular lesson JSON file.");
-			const bytes = await fs.read(OPENMAIC_LESSONS_PATH, signal, 524288);
-			const after = await fs.stat(OPENMAIC_LESSONS_PATH, signal);
-			if (before.version !== after?.version || before.targetKey !== after.targetKey) continue;
-			const raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-			const parsed = lessonFileSchema.safeParse(raw);
-			if (!parsed.success) return {
-				status: typeof raw === "object" && raw !== null && "format" in raw && typeof raw.format === "number" && raw.format > 2 ? "future-format" : "invalid",
-				observation: before,
-				bytes,
-				validRows: parseInteractiveLessons(new TextDecoder().decode(bytes)).lessons,
-				issues: parsed.error.issues.slice(0, 100).map((issue) => ({
-					path: OPENMAIC_LESSONS_PATH,
-					field: issue.path.join("."),
-					rule: "lesson-file",
-					correction: issue.message
-				}))
-			};
-			return {
-				status: "valid",
-				file: parsed.data,
-				observation: before,
-				bytes,
-				issues: []
-			};
-		} catch (error) {
-			if (signal.aborted) throw error;
-			return {
-				status: "invalid",
-				observation: before,
-				issues: [{
-					path: OPENMAIC_LESSONS_PATH,
-					field: "",
-					rule: "lesson-file",
-					correction: error instanceof Error ? error.message : "Preserve the original and repair the lesson file explicitly."
-				}]
-			};
-		}
+//#region lib/types/files/cache.js
+/** Read-only adapters retain their own observations; application adapters share a disposable Host owner. */
+var StudyReadCache = class {
+	files = /* @__PURE__ */ new Map();
+	backups = /* @__PURE__ */ new Map();
+	queries = /* @__PURE__ */ new Map();
+	legacy = /* @__PURE__ */ new Map();
+	entities = /* @__PURE__ */ new Map();
+	/** Release retained source bytes and every derived projection together. */
+	clear() {
+		this.files.clear();
+		this.backups.clear();
+		this.queries.clear();
+		this.legacy.clear();
+		this.entities.clear();
 	}
+};
+//#endregion
+//#region lib/types/files/cleanup.js
+/**
+* Decide whether an ended block contains no learning or pending question evidence.
+* @param block - Complete original record before deletion.
+* @returns Whether this empty activity can be selected for explicit retirement.
+*/
+function emptyRetiredBlock(block) {
+	return block.endedAt !== void 0 && block.questions.length === 0 && block.responses.length === 0 && block.assessments.length === 0 && block.hints.length === 0 && !block.stuckSignals?.length && !block.rounds?.length;
+}
+/**
+* Remove only tasks owned by explicitly retired empty blocks and their local choice references.
+* @param plan - Original plan; the caller retains an exact backup and verifies versions.
+* @param removed - Stable retired block identities.
+* @returns Repaired tasks and choices; no learning outcome is created.
+*/
+function pruneRetiredPlan(plan, removed) {
+	const ids = new Set(plan.tasks.filter((task) => task.activity && removed.has(task.activity.blockId)).map((task) => task.id));
+	if (!ids.size) return plan;
+	if (plan.tasks.some((task) => ids.has(task.id) && (task.basis.length || task.outcomes.length || task.state === "completed"))) throw new Error("An activity with evidence or completion cannot be retired.");
 	return {
-		status: "changing",
-		issues: [{
-			path: OPENMAIC_LESSONS_PATH,
-			field: "",
-			rule: "changing-read",
-			correction: "Finish the lesson write and read again."
-		}]
+		...plan,
+		state: plan.tasks.every((task) => ids.has(task.id)) ? "stopped" : plan.state,
+		tasks: plan.tasks.filter((task) => !ids.has(task.id)),
+		choices: plan.choices.map((choice) => ({
+			...choice,
+			taskIds: choice.taskIds.filter((id) => !ids.has(id)),
+			replacedTaskIds: choice.replacedTaskIds.filter((id) => !ids.has(id))
+		}))
 	};
+}
+/**
+* Identify explicit retired blocks; independent reading verifies every preserved empty source.
+* @param settings - Current formal settings.
+* @returns IDs used solely for cleanup reference reconciliation.
+*/
+function retiredBlockIds(settings) {
+	return new Set(settings.retiredEmptyBlocks?.map((item) => item.id) ?? []);
 }
 //#endregion
 //#region lib/types/curriculum.js
 const recordId = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
-const text$1 = z.string().trim().min(1).max(2e3);
+const text = z.string().trim().min(1).max(2e3);
 const fact = z.string().trim().min(1).max(240);
 const subjectSchema = z.enum([
 	"chinese",
@@ -2298,9 +2781,9 @@ const curriculumMethods = {
 };
 const ideaSchema = z.object({
 	id: recordId,
-	name: text$1,
-	definition: text$1,
-	example: text$1
+	name: text,
+	definition: text,
+	example: text
 }).strict();
 /** One subject's concepts. A concept is shared by the subject and is not divided by grade or unit. Its definition states only what is required to identify it, and admits one reading. */
 const ideaCatalogSchema = z.object({
@@ -2318,34 +2801,34 @@ const curriculumSchema = z.object({
 	subject: subjectSchema,
 	grade: z.number().int().min(1).max(2),
 	term: termSchema,
-	title: text$1,
-	basis: text$1,
+	title: text,
+	basis: text,
 	units: z.array(z.object({
 		id: recordId,
-		name: text$1,
-		summary: text$1,
+		name: text,
+		summary: text,
 		focus: unitFocusSchema.optional()
 	}).strict()).min(1).max(20),
 	concepts: z.array(z.object({
 		id: recordId,
-		name: text$1,
+		name: text,
 		unit: recordId,
-		definition: text$1,
-		example: text$1,
-		source: text$1,
+		definition: text,
+		example: text,
+		source: text,
 		ideaIds: z.array(recordId).max(6).optional(),
 		facts: z.array(fact).min(2).max(8).optional(),
-		misconceptions: z.array(text$1).max(3).optional(),
-		examples: z.array(text$1).max(3).optional()
+		misconceptions: z.array(text).max(3).optional(),
+		examples: z.array(text).max(3).optional()
 	}).strict()).min(1).max(80),
 	objectives: z.array(z.object({
 		id: recordId,
-		title: text$1,
-		goal: text$1,
+		title: text,
+		goal: text,
 		conceptIds: z.array(recordId).min(1).max(5),
 		method: methodSchema,
 		errorTypes: z.array(errorTypeSchema).max(4).optional(),
-		questionPoints: z.array(text$1).max(4).optional(),
+		questionPoints: z.array(text).max(4).optional(),
 		variationAxes: z.array(variationAxisSchema).max(4).optional()
 	}).strict()).min(1).max(60),
 	relations: z.array(z.object({
@@ -2353,8 +2836,8 @@ const curriculumSchema = z.object({
 		fromId: recordId,
 		toId: recordId,
 		kind: relationKindSchema,
-		explanation: text$1,
-		source: text$1
+		explanation: text,
+		source: text
 	}).strict()).max(120)
 }).strict().superRefine((file, context) => {
 	const fail = (path, message) => context.addIssue({
@@ -2727,489 +3210,6 @@ function scopeSelects(scope, subject, unit, objectiveId) {
 		grade: scope.grade,
 		term: scope.term
 	}, subject)?.units.some((item) => item.id === unit) ?? false;
-}
-//#endregion
-//#region lib/types/files/schema.js
-/** Strict official Student files. Entity identity is independent of file observation and business revision. */
-const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
-const text = z.string().min(1).max(2e3);
-const time = z.number().int().nonnegative().max(864e13);
-const subject = z.enum([
-	"chinese",
-	"math",
-	"english"
-]);
-const learnerId = id.transform((value) => value);
-const termId = id.transform((value) => value);
-const blockId = id.transform((value) => value);
-const worksheetId = id.transform((value) => value);
-const responseId = id.transform((value) => value);
-const base = {
-	format: z.literal(2),
-	termId,
-	learnerId: learnerId.optional()
-};
-const scope = stateSchema.shape.sessions.element.shape.scope.unwrap();
-/** Known assistance and unknown assistance remain separate from correctness. */
-const assistanceSchema = z.enum([
-	"independent",
-	"hint",
-	"worked-example",
-	"unknown"
-]);
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u).refine((value) => {
-	const parsed = Date.parse(`${value}T00:00:00+08:00`);
-	return Number.isFinite(parsed) && new Date(parsed + 288e5).toISOString().slice(0, 10) === value;
-}, "Use an actual calendar date.");
-/** Actual answer time; parent day precision never supplies a within-day order. */
-const answerDateSchema = z.discriminatedUnion("kind", [
-	z.object({ kind: z.literal("unknown") }).strict(),
-	z.object({
-		kind: z.literal("day"),
-		day,
-		parentConfirmation: text
-	}).strict(),
-	z.object({
-		kind: z.literal("instant"),
-		at: time,
-		basis: z.enum(["native-input", "current-manual"]),
-		sourceVersion: text
-	}).strict()
-]);
-/** Native input version or preserved source; missing receipt matching is explicitly unknown. */
-const responseSourceSchema = z.discriminatedUnion("kind", [
-	openmaicResponseSourceSchema,
-	z.object({ kind: z.literal("unknown") }).strict(),
-	z.object({
-		kind: z.literal("native"),
-		sessionId: text,
-		messageId: text,
-		inputVersion: text,
-		receiptAt: time.optional(),
-		attachments: z.array(text).max(8).optional()
-	}).strict(),
-	z.object({
-		kind: z.literal("paper"),
-		imagePaths: z.array(text).max(8),
-		parentConfirmation: text
-	}).strict(),
-	z.object({
-		kind: z.literal("manual"),
-		entry: z.enum(["current", "historical"]),
-		parentConfirmation: text
-	}).strict(),
-	z.object({
-		kind: z.literal("legacy"),
-		sourcePath: text,
-		row: text
-	}).strict()
-]);
-const target = z.union([knowledgeIdSchema, z.object({
-	kind: z.literal("pending"),
-	reason: text
-}).strict()]);
-/** Published question source, including unresolved legacy material. */
-const questionSourceSchema = z.discriminatedUnion("kind", [
-	z.object({
-		kind: z.literal("authored"),
-		description: text
-	}).strict(),
-	z.object({
-		kind: z.literal("exercise"),
-		exerciseId: id,
-		description: text
-	}).strict(),
-	z.object({
-		kind: z.literal("mistake"),
-		mistakeId: id,
-		description: text
-	}).strict(),
-	z.object({
-		kind: z.literal("legacy"),
-		sourcePath: text,
-		row: text
-	}).strict()
-]);
-/** A persisted allowance counts entered mothers and presented instances, independently of answer evidence. */
-const learningRoundSchema = z.object({
-	id,
-	kind: z.enum(["check", "review"]),
-	startedAt: time,
-	members: z.array(capabilityBindingSchema.extend({ mistakeId: id.optional() })).min(1).max(3),
-	enteredFamilyIds: z.array(knowledgeIdSchema).max(3),
-	familyEntries: z.array(z.object({
-		familyId: knowledgeIdSchema,
-		at: time
-	}).strict()).max(3).optional(),
-	presentedQuestionIds: z.array(id).max(200),
-	endedAt: time.optional(),
-	endReason: z.enum([
-		"complete",
-		"budget-exhausted",
-		"stopped"
-	]).optional(),
-	moreReview: z.object({
-		afterRoundId: id,
-		request: text
-	}).strict().optional()
-}).strict();
-/** References reuse original archived responses without copying or changing their dates. */
-const archiveEvidenceReferenceSchema = z.object({
-	learnerId,
-	termId,
-	ownerKind: z.enum(["block", "worksheet"]),
-	ownerId: id,
-	responseId,
-	goalId: knowledgeIdSchema,
-	scope: capabilityScopeSchema,
-	review: z.object({
-		mistakeId: id,
-		stage: z.number().int().min(0).max(4),
-		dueAt: time,
-		independentDays: z.array(day).max(1e3)
-	}).strict().optional()
-}).strict();
-/** Published question content reused by blocks and worksheets, including every supported figure. */
-const questionSchema = z.object({
-	id,
-	objectiveId: target,
-	capability: capabilityBindingSchema.optional(),
-	mistakeId: id.optional(),
-	source: questionSourceSchema,
-	topic: text,
-	prompt: text,
-	answer: text,
-	explanation: text,
-	answerEvidence: text,
-	openmaic: openmaicQuestionSchema.optional(),
-	basisStatus: z.literal("legacy-pending").optional(),
-	legacyRecord: z.json().optional(),
-	choices: z.array(text).min(2).max(4).optional(),
-	steps: z.array(text.max(240)).min(2).max(5).optional(),
-	figure: figureSchema.optional(),
-	phase: phaseSchema.optional(),
-	variant: variantSchema.optional(),
-	space: z.enum([
-		"none",
-		"line",
-		"lines",
-		"box"
-	]).optional()
-}).strict();
-/** Original learner wording and its actual date; assessments cannot replace these fields. */
-const responseSchema = z.object({
-	id: responseId,
-	questionId: id,
-	rawResponse: text,
-	response: text.optional(),
-	legacyRecord: z.json().optional(),
-	assistance: assistanceSchema,
-	assistanceConfirmation: text.optional(),
-	answerDateConfirmation: text.optional(),
-	answerDate: answerDateSchema.optional(),
-	source: responseSourceSchema
-}).strict();
-/** The current assessment of one response. A correction replaces this entry under the same response identity. */
-const assessmentSchema = z.object({
-	id,
-	responseId,
-	result: z.enum([
-		"correct",
-		"partial",
-		"incorrect",
-		"unassessed",
-		"stuck"
-	]),
-	contentReviewId: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-	assistance: assistanceSchema,
-	feedback: text,
-	answerEvidence: text,
-	assessedAt: time,
-	correctedAt: time.optional(),
-	criteria: z.array(z.enum([
-		"basic",
-		"method",
-		"variation"
-	])).min(1).max(3).optional(),
-	criterionCorrection: z.object({
-		sessionId: text,
-		messageId: text,
-		inputVersion: text,
-		rawResponse: text
-	}).strict().optional(),
-	userConfirmation: text.optional(),
-	errorType: errorTypeSchema.optional(),
-	official: officialReviewSchema.optional(),
-	officialHistory: z.array(officialReviewSchema).max(2e3).optional(),
-	grading: z.enum([
-		"aligned",
-		"equivalent",
-		"conflict",
-		"pending"
-	]).optional()
-}).strict();
-const pending = z.object({
-	sourcePath: text,
-	row: text,
-	fields: z.array(text).min(1).max(20),
-	reason: text
-}).strict();
-/** One term owns profile, material, course and compound school-progress settings. */
-const termSettingsSchema = z.object({
-	...base,
-	kind: z.literal("term-settings"),
-	revision: time,
-	updatedAt: time,
-	profile: stateSchema.shape.profile.extend({ parentConfirmation: text }),
-	materials: stateSchema.shape.materials,
-	courses: z.array(stateSchema.shape.courses.element.extend({ parentConfirmation: text })).max(3),
-	learningScopes: z.array(z.object({
-		subject,
-		goalIds: z.array(knowledgeIdSchema).min(1).max(100).optional(),
-		scope: capabilityScopeSchema,
-		parentConfirmation: text
-	}).strict()).max(30).optional(),
-	interests: stateSchema.shape.interests,
-	openmaic: stateSchema.shape.openmaic,
-	archivedAt: time.optional(),
-	evidenceReferences: z.array(archiveEvidenceReferenceSchema).max(2e4).optional(),
-	retiredEmptyBlocks: z.array(z.object({
-		id: blockId,
-		backupPath: z.string().regex(/^\.study\/cleanup\/[a-f0-9]{64}\.json$/u),
-		sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-		reason: text
-	}).strict()).max(1e3).optional(),
-	migration: z.object({
-		sourcePath: text,
-		sourceSha256: z.string().regex(/^[a-f0-9]{64}$/u),
-		backupPath: text
-	}).strict().optional()
-}).strict();
-/** One block owns its historical course context, questions, responses, hints and assessments. */
-const blockSchema = z.object({
-	...base,
-	kind: z.literal("block"),
-	id: blockId,
-	subject,
-	courseSessionId: z.string().min(1).max(200).optional(),
-	mode: stateSchema.shape.sessions.element.shape.mode,
-	intensity: stateSchema.shape.sessions.element.shape.intensity,
-	startedAt: time,
-	endedAt: time.optional(),
-	pausedAt: time.optional(),
-	spentMs: time.optional(),
-	reflection: z.string().max(2e3).optional(),
-	context: z.object({
-		profile: stateSchema.shape.profile.optional(),
-		pendingProfile: text.optional(),
-		scope: scope.optional(),
-		material: stateSchema.shape.materials.element.optional()
-	}).strict(),
-	plan: z.object({
-		day,
-		taskId: id
-	}).strict().optional(),
-	currentQuestionId: id.optional(),
-	questions: z.array(questionSchema).max(200),
-	responses: z.array(responseSchema).max(500),
-	currentResponseId: responseId.optional(),
-	rounds: z.array(learningRoundSchema).max(100).optional(),
-	answerReveals: z.array(z.object({
-		questionId: id,
-		at: time
-	}).strict()).max(200).optional(),
-	hints: z.array(z.object({
-		questionId: id,
-		responseId: responseId.optional(),
-		level: z.number().int().min(1).max(3),
-		at: time
-	}).strict()).max(500),
-	stuckSignals: z.array(z.object({
-		questionId: id,
-		at: time
-	}).strict()).max(200).optional(),
-	assessments: z.array(assessmentSchema).max(500),
-	pendingLegacy: z.array(pending).max(500).optional(),
-	pendingOpenmaic: z.array(pendingOpenmaicSchema).max(2e3).optional()
-}).strict();
-/** One worksheet owns frozen question targets, photo drafts and all confirmed workbook outcomes. */
-const worksheetSchema = z.object({
-	...base,
-	kind: z.literal("worksheet"),
-	id: worksheetId,
-	subject,
-	worksheetKind: sheetKindSchema.optional(),
-	origin: z.enum(["prepared", "workbook"]),
-	createdAt: time,
-	discardedAt: time.optional(),
-	archivedAt: time.optional(),
-	context: z.object({
-		profile: stateSchema.shape.profile.optional(),
-		pendingProfile: text.optional(),
-		scope: scope.optional()
-	}).strict(),
-	answerDate: answerDateSchema.optional(),
-	items: z.array(questionSchema).min(1).max(8),
-	responses: z.array(responseSchema).max(500),
-	assessments: z.array(assessmentSchema).max(500),
-	drafts: z.array(z.object({
-		id,
-		questionId: id,
-		response: text,
-		result: assessmentSchema.shape.result,
-		assistance: assistanceSchema,
-		confidence: z.enum(["high", "low"]),
-		uncertainties: z.string().max(2e3),
-		imagePaths: z.array(text).max(8),
-		receivedAt: time
-	}).strict()).max(500),
-	pendingLegacy: z.array(pending).max(500).optional()
-}).strict();
-/** Bounded non-block collections with explicit ownership; rewards have one calendar day/reason identity. */
-const collectionsSchema = z.object({
-	...base,
-	kind: z.literal("collections"),
-	knowledge: knowledgeExtensionSchema.optional(),
-	legacyHistory: z.array(z.object({
-		sourcePath: text,
-		row: text,
-		record: z.json()
-	}).strict()).max(2e4).optional(),
-	legacyReferences: z.array(z.object({
-		kind: z.enum(["objective", "exercise"]),
-		oldId: knowledgeIdSchema,
-		status: z.enum(["pending", "review-required"]),
-		candidateGoalIds: z.array(knowledgeIdSchema).max(100),
-		routes: z.array(z.object({
-			goalId: knowledgeIdSchema,
-			familyId: knowledgeIdSchema
-		}).strict()).max(100),
-		reason: text
-	}).strict()).max(5e3).optional(),
-	mistakes: z.array(stateSchema.shape.mistakes.element.omit({
-		stage: true,
-		independentDays: true,
-		dueAt: true
-	})).max(5e3),
-	exercises: stateSchema.shape.exercises,
-	concepts: stateSchema.shape.concepts,
-	objectives: stateSchema.shape.objectives,
-	relations: stateSchema.shape.relations,
-	teachingQueue: stateSchema.shape.teachingQueue,
-	rewards: z.array(stateSchema.shape.rewards.element.extend({ day })).max(1e3),
-	pendingLegacy: z.array(pending).max(5e3).optional()
-}).strict();
-/** Arrangements reference original evidence; they never store answers or mastery. */
-const planTaskReference = z.object({
-	day,
-	taskId: id
-}).strict();
-const planEvidenceReference = z.object({
-	termId,
-	ownerKind: z.enum(["block", "worksheet"]),
-	ownerId: id,
-	responseId
-}).strict();
-/** One daily learning arrangement with activity, evidence and carry-forward references. */
-const dailyTaskSchema = z.object({
-	id,
-	subject,
-	purpose: z.enum([
-		"resume",
-		"teaching",
-		"diagnostic",
-		"learning",
-		"review"
-	]),
-	goalId: knowledgeIdSchema.optional(),
-	scope: capabilityScopeSchema.optional(),
-	familyIds: z.array(knowledgeIdSchema).max(2),
-	reason: text,
-	basis: z.array(planEvidenceReference).max(20),
-	ending: z.enum([
-		"short-check",
-		"review-attempts",
-		"original-activity"
-	]),
-	state: z.enum([
-		"ready",
-		"active",
-		"paused",
-		"completed",
-		"deferred",
-		"skipped",
-		"carried-forward"
-	]),
-	activity: z.object({
-		blockId,
-		roundId: id.optional(),
-		questionId: id.optional(),
-		responseId: responseId.optional()
-	}).strict().optional(),
-	original: planTaskReference.optional(),
-	carriedTo: planTaskReference.optional(),
-	optional: z.boolean().optional(),
-	outcomes: z.array(planEvidenceReference).max(200)
-}).strict();
-/** One learner's explicit choices for one Shanghai calendar day. */
-const dailyPlanSchema = z.object({
-	...base,
-	kind: z.literal("daily-plan"),
-	learnerId,
-	id,
-	day,
-	timezone: z.literal("Asia/Shanghai"),
-	revision: time,
-	createdAt: time,
-	updatedAt: time,
-	policyVersion: z.literal(1),
-	settingsVersion: text,
-	subjects: z.array(subject).min(1).max(3),
-	state: z.enum([
-		"ready",
-		"active",
-		"paused",
-		"completed",
-		"stopped"
-	]),
-	completedAt: time.optional(),
-	tasks: z.array(dailyTaskSchema).max(100),
-	choices: z.array(z.object({
-		id,
-		at: time,
-		revision: time,
-		action: z.enum([
-			"start",
-			"continue",
-			"pause",
-			"stop",
-			"defer",
-			"skip",
-			"adjust",
-			"carry",
-			"extra"
-		]),
-		reason: text,
-		taskIds: z.array(id).max(100),
-		replacedTaskIds: z.array(id).max(100)
-	}).strict()).min(1).max(500)
-}).strict();
-/** Machine-readable file definitions shared by CLI, application reads and manual saves. */
-const officialFileSchemas = {
-	"term-settings": termSettingsSchema,
-	block: blockSchema,
-	worksheet: worksheetSchema,
-	collections: collectionsSchema,
-	"daily-plan": dailyPlanSchema
-};
-/**
-* Locate an original archived entity using validated identities; response selection remains explicit.
-* @param reference - same-learner earlier-term reference.
-* @returns controlled workspace-relative original owner path, without copying evidence.
-*/
-function archiveEvidencePath(reference) {
-	const valid = archiveEvidenceReferenceSchema.parse(reference);
-	return `.study/archives/${valid.termId}/${valid.ownerKind === "block" ? "blocks" : "worksheets"}/${valid.ownerId}.json`;
 }
 //#endregion
 //#region lib/types/openmaic/feedback-consumer.js
@@ -4163,10 +4163,11 @@ function validateStudyFiles(input, prior = [], nativeSources = [], openmaicSourc
 					source.bindingId,
 					source.attemptId,
 					source.sceneId,
-					source.questionId
+					source.questionId,
+					source.submission.id
 				]);
 				if (!file.learnerId || file.kind !== "block" || !question?.openmaic || question.openmaic.bindingId !== source.bindingId || question.openmaic.sceneId !== source.sceneId || question.openmaic.questionId !== source.questionId || response.rawResponse !== JSON.stringify(source.submittedAnswer)) fail(path, `responses.${i}.source`, "official-source-tuple", "Retain the explicit learner and original question tuple with the exact submitted answer JSON.");
-				if (officialSources.has(tuple)) fail(path, `responses.${i}.source`, "duplicate-source-response", "Keep one response per original binding, attempt, scene and question; correct its assessment separately.");
+				if (officialSources.has(tuple)) fail(path, `responses.${i}.source`, "duplicate-source-response", "Keep one response per original submitted event and question; append assessment revisions separately.");
 				officialSources.add(tuple);
 			}
 			if (response.assistance === "independent" && answerWasExposed(file, response)) fail(path, `responses.${i}.assistance`, "answer-revealed", "A repeated frozen instance after answer exposure is not independent; retain help or use a new constrained variant.");
@@ -5785,4 +5786,4 @@ async function readWorkspaceFiles(fs, signal, prior, nativeSources, openmaicSour
 	};
 }
 //#endregion
-export { requireValue as $, errorTypesBySubject as $t, archiveEvidencePath as A, teachingPlanSchema as At, questionSchema as B, openmaicResponseSourceSchema as Bt, evidenceDay as C, lessonFileSchema as Ct, matchOpenmaicResponse as D, courseQuestionPlanSchema as Dt, effectiveOpenmaicAssessment as E, readInteractiveLessons as Et, collectionsSchema as F, officialResultSchema as Ft, worksheetSchema as G, effectiveKnowledge as Gt, responseSchema as H, snapshotRevisionSchema as Ht, dailyPlanSchema as I, officialReviewSchema as It, canonical as J, scopeSupports as Jt, DAY as K, knowledgeSources as Kt, dailyTaskSchema as L, officialRuntimePayloadSchema as Lt, assessmentSchema as M, feedbackCheckpointSchema as Mt, assistanceSchema as N, officialAnswerSchema as Nt, openmaicAcademicQuestion as O, courseReviewSchema as Ot, blockSchema as P, officialQuestionSchema as Pt, matchChoice as Q, stateSchema as Qt, learningRoundSchema as R, officialRuntimeRecordSchema as Rt, evidenceAtCutoff as S, interactiveLessonsView as St, consumeOpenmaicFeedback as T, normalizeOpenmaicBase as Tt, responseSourceSchema as U, hasCourseWorkspace as Ut, questionSourceSchema as V, pendingOpenmaicSchema as Vt, termSettingsSchema as W, validateCourseWorkspace as Wt, foldText as X, customObjectiveMethods as Xt, choiceMismatch as Y, commandSchema as Yt, formatDuration as Z, figureSchema as Zt, replayMistake as _, subjectIdeas as _t, describeKnowledgeMigration as a, capabilityScopeSchema as an, spent as at, demonstrablyAfter as b, OPENMAIC_LESSONS_PATH as bt, migrationOutputPaths as c, questionFamilySchema as cn, todaySpent as ct, sourceSha256 as d, StudyReadCache as dn, builtinObjectiveIn as dt, DEFAULT_INTEREST_TAGS as en, sameSavedAnswer as et, validateStudyFiles as f, builtinObjectives as ft, dayStart as g, subjectExercises as gt, migrateStudyFile as h, exercisesForObjective as ht, describeArchive as i, capabilityGoalSchema as in, showValue as it, archiveEvidenceReferenceSchema as j, feedbackBindingSchema as jt, answerDateSchema as k, sectionReadiness as kt, readBackups as l, emptyRetiredBlock as ln, builtinObjective as lt, effectiveLearningScopes as m, curriculumFor as mt, backupSchema as n, interestTagsOf as nn, schoolGate as nt, describeMigration as o, knowledgeExtensionSchema as on, studyDay as ot, automaticLearningScopes as p, builtinObjectivesIn as pt, activeSession as q, resolveLegacyReference as qt, backupVersions as r, capabilityBindingSchema as rn, scopeSelects as rt, describeRestore as s, knowledgeIdSchema as sn, taughtUnit as st, readWorkspace as t, interestFocus as tn, sameScope as tt, retainObservedBackups as u, pruneRetiredPlan as un, builtinObjectiveAnywhere as ut, scheduleMistakes as v, readLessonFile as vt, evidenceOf as w, lessonSchema as wt, deriveEvidence as x, effectiveOpenmaicBase as xt, attachEvidence as y, OPENMAIC_COOKIE_PATH as yt, officialFileSchemas as z, openmaicQuestionSchema as zt };
+export { subjectExercises as $, officialReviewSchema as $t, activeSession as A, dailyPlanSchema as At, scopeSelects as B, commandSchema as Bt, evidenceDay as C, answerDateSchema as Ct, matchOpenmaicResponse as D, assistanceSchema as Dt, effectiveOpenmaicAssessment as E, assessmentSchema as Et, matchChoice as F, questionSourceSchema as Ft, todaySpent as G, DEFAULT_INTEREST_TAGS as Gt, spent as H, figureSchema as Ht, requireValue as I, responseSchema as It, builtinObjectiveIn as J, feedbackBindingSchema as Jt, builtinObjective as K, interestFocus as Kt, sameSavedAnswer as L, responseSourceSchema as Lt, choiceMismatch as M, learningRoundSchema as Mt, foldText as N, officialFileSchemas as Nt, openmaicAcademicQuestion as O, blockSchema as Ot, formatDuration as P, questionSchema as Pt, exercisesForObjective as Q, officialResultSchema as Qt, sameScope as R, termSettingsSchema as Rt, evidenceAtCutoff as S, scopeSupports as St, consumeOpenmaicFeedback as T, archiveEvidenceReferenceSchema as Tt, studyDay as U, stateSchema as Ut, showValue as V, customObjectiveMethods as Vt, taughtUnit as W, errorTypesBySubject as Wt, builtinObjectivesIn as X, officialAnswerSchema as Xt, builtinObjectives as Y, feedbackCheckpointSchema as Yt, curriculumFor as Z, officialQuestionSchema as Zt, replayMistake as _, hasCourseWorkspace as _t, describeKnowledgeMigration as a, snapshotRevisionSchema as an, OPENMAIC_LESSONS_PATH as at, demonstrablyAfter as b, knowledgeSources as bt, migrationOutputPaths as c, capabilityScopeSchema as cn, lessonFileSchema as ct, sourceSha256 as d, questionFamilySchema as dn, readInteractiveLessons as dt, officialRuntimePayloadSchema as en, subjectIdeas as et, validateStudyFiles as f, readLessonFile as ft, dayStart as g, teachingPlanSchema as gt, migrateStudyFile as h, sectionReadiness as ht, describeArchive as i, pendingOpenmaicSchema as in, OPENMAIC_COOKIE_PATH as it, canonical as j, dailyTaskSchema as jt, DAY as k, collectionsSchema as kt, readBackups as l, knowledgeExtensionSchema as ln, lessonSchema as lt, effectiveLearningScopes as m, courseReviewSchema as mt, backupSchema as n, openmaicQuestionSchema as nn, pruneRetiredPlan as nt, describeMigration as o, capabilityBindingSchema as on, effectiveOpenmaicBase as ot, automaticLearningScopes as p, courseQuestionPlanSchema as pt, builtinObjectiveAnywhere as q, interestTagsOf as qt, backupVersions as r, openmaicResponseSourceSchema as rn, StudyReadCache as rt, describeRestore as s, capabilityGoalSchema as sn, interactiveLessonsView as st, readWorkspace as t, officialRuntimeRecordSchema as tn, emptyRetiredBlock as tt, retainObservedBackups as u, knowledgeIdSchema as un, normalizeOpenmaicBase as ut, scheduleMistakes as v, validateCourseWorkspace as vt, evidenceOf as w, archiveEvidencePath as wt, deriveEvidence as x, resolveLegacyReference as xt, attachEvidence as y, effectiveKnowledge as yt, schoolGate as z, worksheetSchema as zt };

@@ -441,6 +441,35 @@ export declare function localReviewInput(files: StudyFiles, request: {
     }[];
 }>;
 type Input = Awaited<ReturnType<typeof localReviewInput>>;
+/** Validate complete assessment receipts before they enter protected storage. */
+export declare const contentReviewReceiptSchema: z.ZodObject<{
+    policy: z.ZodLiteral<"student-local-content-2">;
+    inputHash: z.ZodString;
+    reviewId: z.ZodString;
+    model: z.ZodString;
+    status: z.ZodEnum<{
+        passed: "passed";
+        rejected: "rejected";
+    }>;
+    checkedAt: z.ZodNumber;
+    verdict: z.ZodObject<{
+        questions: z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            solvedAnswer: z.ZodNullable<z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodString>]>>;
+            answerCorrect: z.ZodNullable<z.ZodBoolean>;
+            explanationCorrect: z.ZodNullable<z.ZodBoolean>;
+            sourceSupported: z.ZodNullable<z.ZodBoolean>;
+            languageClear: z.ZodNullable<z.ZodBoolean>;
+            scopeCorrect: z.ZodNullable<z.ZodBoolean>;
+            reason: z.ZodString;
+        }, z.core.$strict>>;
+        assessments: z.ZodArray<z.ZodObject<{
+            responseId: z.ZodString;
+            correct: z.ZodNullable<z.ZodBoolean>;
+            reason: z.ZodString;
+        }, z.core.$strict>>;
+    }, z.core.$strict>;
+}, z.core.$strict>;
 /** Cached independent semantic review; callers cannot supply passing verdicts. */
 export declare class LocalContentReviewer {
     private readonly store;

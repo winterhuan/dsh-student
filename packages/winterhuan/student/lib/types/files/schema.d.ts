@@ -2284,18 +2284,18 @@ export declare const collectionsSchema: z.ZodObject<{
         reason: z.ZodString;
     }, z.core.$strict>>>;
     mistakes: z.ZodArray<z.ZodObject<{
+        source: z.ZodOptional<z.ZodObject<{
+            worksheetId: z.ZodString;
+            itemId: z.ZodString;
+        }, z.core.$strict>>;
         id: z.ZodString;
         subject: z.ZodEnum<{
             chinese: "chinese";
             math: "math";
             english: "english";
         }>;
-        prompt: z.ZodString;
-        source: z.ZodOptional<z.ZodObject<{
-            worksheetId: z.ZodString;
-            itemId: z.ZodString;
-        }, z.core.$strict>>;
         confirmedAt: z.ZodOptional<z.ZodNumber>;
+        prompt: z.ZodString;
         materialId: z.ZodOptional<z.ZodString>;
         topic: z.ZodString;
         learnerAnswer: z.ZodString;
@@ -4595,18 +4595,18 @@ export declare const officialFileSchemas: {
             reason: z.ZodString;
         }, z.core.$strict>>>;
         mistakes: z.ZodArray<z.ZodObject<{
+            source: z.ZodOptional<z.ZodObject<{
+                worksheetId: z.ZodString;
+                itemId: z.ZodString;
+            }, z.core.$strict>>;
             id: z.ZodString;
             subject: z.ZodEnum<{
                 chinese: "chinese";
                 math: "math";
                 english: "english";
             }>;
-            prompt: z.ZodString;
-            source: z.ZodOptional<z.ZodObject<{
-                worksheetId: z.ZodString;
-                itemId: z.ZodString;
-            }, z.core.$strict>>;
             confirmedAt: z.ZodOptional<z.ZodNumber>;
+            prompt: z.ZodString;
             materialId: z.ZodOptional<z.ZodString>;
             topic: z.ZodString;
             learnerAnswer: z.ZodString;

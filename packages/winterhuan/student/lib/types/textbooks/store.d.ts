@@ -4,6 +4,7 @@ import { type Textbook, type TextbookPage, type TextbookModel, type TextbookUplo
 export declare class TextbookStore {
     readonly workspace: string;
     private readonly files;
+    private replacing;
     constructor(workspace: string, files: StudyFiles);
     /** Read contained processing metadata together with its CAS observation. */
     record<T>(path: string, parse: (input: unknown) => T): Promise<{
@@ -47,5 +48,7 @@ export declare class TextbookStore {
     private validateMarkdown;
     /** Apply a bounded user command; provider failures do not block photo admission. */
     command(command: TextbookCommand, model: TextbookModel): Promise<TextbookReply>;
+    private syncDirectory;
+    private recover;
 }
 //# sourceMappingURL=store.d.ts.map

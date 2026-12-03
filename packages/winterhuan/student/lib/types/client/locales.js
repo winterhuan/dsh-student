@@ -1,6 +1,6 @@
 export const NS = 'studentDesk';
 export const zh = {
-    contentTitle: '学习内容', contentSync: '保存课堂回答', contentSynced: '课堂回答已保存',
+    contentTitle: '学习内容', contentSync: '保存课堂回答', contentSynced: '课堂回答已保存', contentRepeat: '重新学习', contentResult: '答对题数', contentPending: '待评分', contentFinish: '完成本次学习', contentCompleted: '本次已完成', contentAnswers: '查看回答与评分', contentAnswer: '原回答',
     contentChoose: '去知识库',
     contentCourses: '互动课程',
     contentPreparing: '正在准备学习内容，进展会显示在对话中',
@@ -705,7 +705,7 @@ export const zh = {
     "openmaicEffective": "当前使用",
 };
 export const en = {
-    contentTitle: 'Learning content', contentSync: 'Save classroom answers', contentSynced: 'Classroom answers saved',
+    contentTitle: 'Learning content', contentSync: 'Save classroom answers', contentSynced: 'Classroom answers saved', contentRepeat: 'Study again', contentResult: 'Correct answers', contentPending: 'Pending', contentFinish: 'Finish this study', contentCompleted: 'Completed', contentAnswers: 'View answers and grades', contentAnswer: 'Original answer',
     contentChoose: 'Open knowledge library',
     contentCourses: 'Interactive courses',
     contentPreparing: 'Preparing learning content. Follow progress in the conversation.',

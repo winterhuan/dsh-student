@@ -93,6 +93,11 @@ export async function processTextbook(store: TextbookStore, original: TextbookPr
       lesson.pageIds.push(page.id)
       for (const [j, concept] of candidate.concepts.entries()) concepts.push({ id: `concept-${i + 1}-${j + 1}`, name: concept.name, definition: concept.definition, example: concept.example, foundation: concept.foundation, sources: [{ pageId: page.id, lessonId: lesson.id }], related: [] })
     }
+    for (const lesson of lessons) {
+      const previousId = lesson.id
+      lesson.id = `chapter-${digest(JSON.stringify([...lesson.pageIds].sort())).slice(0, 32)}`
+      for (const concept of concepts) for (const source of concept.sources) if (source.lessonId === previousId) source.lessonId = lesson.id
+    }
     for (const [i, candidate] of candidates.entries()) for (const [j, concept] of candidate.concepts.entries()) {
       const entry = concepts.find(item => item.id === `concept-${i + 1}-${j + 1}`)!
       entry.related = [...new Set(concept.relatedNames.flatMap(name => { const other = concepts.find(item => item.id !== entry.id && item.name === name); return other ? [other.id] : [] }))]

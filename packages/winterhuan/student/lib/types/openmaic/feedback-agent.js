@@ -34,7 +34,7 @@ export function registerOpenmaicFeedback(ctx) {
     })), 'student: official feedback');
 }
 /** Read and review original classroom content through the same authorized operation. */
-export async function courseFeedback(ctx, args, exec) {
+export async function courseFeedback(ctx, args, exec, reviewed) {
     const { action, lessonId, offset = 0 } = z.object({ action: z.enum(['prepare', 'read', 'content', 'review']), lessonId: z.string().min(1).max(80), offset: z.number().int().nonnegative().optional() }).parse(args);
     const { read, openmaic } = action === 'read' ? await readStudentWorkspace(exec, undefined, lessonId) : { read: await readWorkspace(applicationStudyFiles(exec), exec.signal), openmaic: [] };
     const lessonRead = await readLessonFile(applicationStudyFiles(exec), exec.signal);
@@ -56,7 +56,7 @@ export async function courseFeedback(ctx, args, exec) {
         const files = applicationStudyFiles(exec);
         const input = await courseReviewInput(files, exec.agent.session.header.cwd, lesson, lessonRead.file, exec.signal);
         const approved = await ctx.get('studentOpenmaic').generation(exec.agent.session.header.cwd).reviewedPlan(input.owner);
-        if (!await ctx.get('studentOpenmaic').reviewer.approvedPlan(input, approved))
+        if (!await ctx.get('studentOpenmaic').reviewer(exec.agent.session.header.cwd).approvedPlan(input, approved))
             throw new Error('This plan does not match the original approved submission. Preserve the old course and generate an explicitly requested replacement.');
         const owner = { learnerId: lesson.learnerId, termId: lesson.termId, blockId: lesson.blockId, base: lesson.base, classroomId: lesson.classroomId, learnerKey: lesson.learnerKey };
         const feedback = ctx.get('studentOpenmaic').feedback(exec.agent.session.header.cwd);
@@ -66,11 +66,12 @@ export async function courseFeedback(ctx, args, exec) {
         if (!reviewQuestionsCurrent(input))
             throw new Error('The current quiz differs from its original frozen capture. Preserve this version and create an explicitly requested replacement.');
         const model = courseReviewModel(ctx, exec);
-        const review = await ctx.get('studentOpenmaic').reviewer.review(input, model.model, model.generate, exec.signal);
+        const review = await ctx.get('studentOpenmaic').reviewer(exec.agent.session.header.cwd).review(input, model.model, model.generate, exec.signal);
         const latest = await readLessonFile(files, exec.signal);
         if (latest.observation?.version !== lessonRead.observation?.version || latest.observation?.targetKey !== lessonRead.observation?.targetKey)
             throw new Error('The lesson changed during review. Read its current version.');
         await courseReviewInput(files, exec.agent.session.header.cwd, lesson, lessonRead.file, exec.signal);
+        reviewed?.(input, review);
         result = { status: 'reviewed', lessonId, quality: review.quality, issues: review.issues, feedback: prepared.binding, questions: prepared.questions.map(question => openmaicAcademicQuestion({ binding: prepared.binding, questionId: openmaicEntityId('q', [prepared.binding.bindingId, question.sceneId, question.questionId]), question })), total: prepared.questions.length, nextOffset: null };
     }
     else if (action === 'content') {
@@ -82,7 +83,7 @@ export async function courseFeedback(ctx, args, exec) {
             if (!lessonRead.file || validateCourseWorkspace(lessonRead.file, workspace).length)
                 throw new Error('Restore valid original course targets before preparing feedback.');
             const plan = await courseReviewInput(applicationStudyFiles(exec), exec.agent.session.header.cwd, lesson, lessonRead.file, exec.signal);
-            if (!await ctx.get('studentOpenmaic').reviewer.approvedPlan(plan, await ctx.get('studentOpenmaic').generation(exec.agent.session.header.cwd).reviewedPlan(plan.owner)))
+            if (!await ctx.get('studentOpenmaic').reviewer(exec.agent.session.header.cwd).approvedPlan(plan, await ctx.get('studentOpenmaic').generation(exec.agent.session.header.cwd).reviewedPlan(plan.owner)))
                 throw new Error('Prepare only the original approved question plan.');
         }
         const target = lesson.questionPlan?.target ?? block.questions.find(question => question.id === block.currentQuestionId)?.capability;

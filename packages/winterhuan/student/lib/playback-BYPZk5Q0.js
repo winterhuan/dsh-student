@@ -1,12 +1,12 @@
-import { t as applicationStudyFiles } from "./application-BGyT-Azc.js";
-import { Ct as lessonFileSchema, Ut as hasCourseWorkspace, Wt as validateCourseWorkspace, t as readWorkspace, vt as readLessonFile } from "./read-B_eiJpyI.js";
-import { a as courseReviewInput, c as OpenmaicFeedback, d as readStudentWorkspace, f as OpenmaicConnection, o as reviewQuestionsCurrent, p as OpenmaicError, r as CourseReviewer, t as OpenmaicGeneration } from "./generation-HJdBN7gc.js";
+import { _t as hasCourseWorkspace, ct as lessonFileSchema, ft as readLessonFile, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
+import { t as applicationStudyFiles } from "./application-Cd1Tlpjw.js";
+import { a as courseReviewResultSchema, f as readStudentWorkspace, l as OpenmaicFeedback, m as OpenmaicError, o as courseReviewInput, p as OpenmaicConnection, r as CourseReviewer, s as reviewQuestionsCurrent, t as OpenmaicGeneration } from "./generation-CpMDRPf9.js";
 import { chmod, lstat, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { credentialKey, credentialRef } from "@deepseek-ai/dsh-credentials";
 import { join, resolve } from "node:path";
 import { Service } from "@deepseek-ai/cordis";
+import { credentialKey, credentialRef } from "@deepseek-ai/dsh-credentials";
 import z$1 from "@deepseek-ai/schemastery";
 import { homedir } from "node:os";
 import { chromium } from "playwright-core";
@@ -268,14 +268,13 @@ const openmaicConfig = z$1.object({
 });
 /** Installed once at Host scope, shared by every Student agent. */
 var StudentOpenmaic = class extends Service {
-	static inject = ["credentials"];
+	static inject = ["credentials", "studentRecords"];
 	static Config = openmaicConfig;
 	/** Verified account transport shared across Student conversations. */
 	connection;
 	/** Dedicated Chrome profile and process owned by this service. */
 	browser;
-	/** Protected content review receipts; academic quality remains agent-authored. */
-	reviewer;
+	reviewers = /* @__PURE__ */ new Map();
 	feedbackReaders = /* @__PURE__ */ new Map();
 	generations = /* @__PURE__ */ new Map();
 	constructor(ctx, config) {
@@ -318,19 +317,27 @@ var StudentOpenmaic = class extends Service {
 				} : void 0;
 			}
 		});
-		this.reviewer = new CourseReviewer({
-			load: async (id) => {
-				const record = await ctx.credentials.readRecord(credentialKey("student-openmaic", `review-${id}`));
-				return record?.kind === "grant" ? record.payload : void 0;
-			},
-			save: async (id, payload) => {
-				await ctx.credentials.modifyRecord(credentialKey("student-openmaic", `review-${id}`), async () => ({
-					kind: "grant",
-					payload
-				}));
-			}
-		});
 		ctx.effect(() => () => this.browser.dispose(), "student-openmaic: browser");
+	}
+	/**
+	* Keep course review receipts in the workspace database they authorize, so backups include them.
+	* @param workspace - Canonical Student workspace that owns the receipts.
+	* @returns Reviewer bound to that workspace's record store.
+	*/
+	reviewer(workspace) {
+		let reviewer = this.reviewers.get(workspace);
+		if (!reviewer) {
+			const store = this.ctx.studentRecords.current(workspace);
+			reviewer = new CourseReviewer({
+				load: async (id) => store.review(id),
+				save: async (_id, payload) => {
+					const review = courseReviewResultSchema.parse(payload);
+					store.receipt(review.quality ? "course" : "plan", review);
+				}
+			});
+			this.reviewers.set(workspace, reviewer);
+		}
+		return reviewer;
 	}
 	/**
 	* Read original authorized feedback with protected capture ownership shared across children.
@@ -340,19 +347,10 @@ var StudentOpenmaic = class extends Service {
 	feedback(workspace) {
 		let reader = this.feedbackReaders.get(workspace);
 		if (!reader) {
-			const key = (partition) => credentialKey("student-openmaic", `capture-${partition}`);
+			const store = this.ctx.studentRecords.current(workspace);
 			reader = new OpenmaicFeedback(this.connection, {
-				load: async (partition) => {
-					const record = await this.ctx.credentials.readRecord(key(partition));
-					return record?.kind === "grant" ? record.payload : void 0;
-				},
-				claim: async (partition, payload) => {
-					const record = await this.ctx.credentials.modifyRecord(key(partition), async (current) => current ?? {
-						kind: "grant",
-						payload
-					});
-					return record?.kind === "grant" ? record.payload : void 0;
-				}
+				load: async (partition) => store.questionCapture(partition),
+				claim: async (partition, payload) => store.questionCapture(partition, payload)
 			}, (owner, stage, signal) => this.generation(workspace).verify(owner, stage, signal));
 			this.feedbackReaders.set(workspace, reader);
 		}
@@ -366,22 +364,11 @@ var StudentOpenmaic = class extends Service {
 	generation(workspace) {
 		let generation = this.generations.get(workspace);
 		if (!generation) {
-			const key = (owner) => credentialKey("student-openmaic", `job-${createHash("sha256").update(JSON.stringify([
-				workspace,
-				owner.learnerId,
-				owner.termId,
-				owner.blockId
-			])).digest("hex")}`);
+			const store = this.ctx.studentRecords.current(workspace);
 			generation = new OpenmaicGeneration(this.connection, {
-				load: async (owner) => {
-					const record = await this.ctx.credentials.readRecord(key(owner));
-					return record?.kind === "grant" ? record.payload : void 0;
-				},
+				load: async (owner) => store.job(owner.blockId),
 				save: async (owner, payload) => {
-					await this.ctx.credentials.modifyRecord(key(owner), async () => ({
-						kind: "grant",
-						payload
-					}));
+					store.job(owner.blockId, payload);
 				}
 			});
 			this.generations.set(workspace, generation);
@@ -439,12 +426,14 @@ let StudentOpenmaicPlayback = (() => {
 	let _mini_decorators;
 	let _progress_decorators;
 	let _open_decorators;
+	let _repeat_decorators;
 	return class StudentOpenmaicPlayback extends _classSuper {
 		static {
 			const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
 			_mini_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_progress_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_open_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
+			_repeat_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			__esDecorate(this, null, _mini_decorators, {
 				kind: "method",
 				name: "mini",
@@ -475,6 +464,17 @@ let StudentOpenmaicPlayback = (() => {
 				access: {
 					has: (obj) => "open" in obj,
 					get: (obj) => obj.open
+				},
+				metadata: _metadata
+			}, null, _instanceExtraInitializers);
+			__esDecorate(this, null, _repeat_decorators, {
+				kind: "method",
+				name: "repeat",
+				static: false,
+				private: false,
+				access: {
+					has: (obj) => "repeat" in obj,
+					get: (obj) => obj.repeat
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
@@ -572,7 +572,23 @@ let StudentOpenmaicPlayback = (() => {
 			const records = agent.ctx.get("studentRecords");
 			return records && agent.session.header.cwd ? records.run(agent.session.header.cwd, () => this.openLesson(agent, sessionId, lessonId, signal)) : this.openLesson(agent, sessionId, lessonId, signal);
 		}
-		async openLesson(agent, sessionId, lessonId, signal) {
+		/**
+		* Start a new local study of the same classroom with the same provider account.
+		* @param sessionId - Registered main Student conversation identity.
+		* @param lessonId - Original agent-authored lesson-log entry.
+		* @param signal - Cancellation for independent reads and browser opening.
+		* @returns Safe playback for the new study, unresolved ownership or recovery outcome.
+		*/
+		async repeat(sessionId, lessonId, signal) {
+			const agent = this.ctx.agents.get(sessionId);
+			const records = agent?.ctx.get("studentRecords");
+			if (!agent?.session.header.cwd || !records || agent.session.header.parentSession || agent.session.header.origin === "subagent") return {
+				status: "unavailable",
+				reason: "Open the original Student conversation."
+			};
+			return records.run(agent.session.header.cwd, () => this.openLesson(agent, sessionId, lessonId, signal, true));
+		}
+		async openLesson(agent, sessionId, lessonId, signal, repeat = false) {
 			const { read } = await readStudentWorkspace({
 				agent,
 				signal
@@ -654,17 +670,25 @@ let StudentOpenmaicPlayback = (() => {
 					learnerKey: lesson.learnerKey
 				}, signal);
 				const quality = lesson.quality;
-				const input = await courseReviewInput(files, agent.session.header.cwd, lesson, lessons.file, signal);
-				if (!await this.ctx.studentOpenmaic.reviewer.approvedPlan(input, approvedReview)) return {
-					status: "unavailable",
-					reason: "The saved plan differs from the approved original submission."
-				};
-				input.content = content;
-				input.questions = prepared.questions;
-				if (!quality || !reviewQuestionsCurrent(input) || !await this.ctx.studentOpenmaic.reviewer.accepts(input, quality)) return {
-					status: "unavailable",
-					reason: "This exact material, question plan and classroom need an independent content review before playback."
-				};
+				const published = agent.ctx.get("studentRecords")?.current(agent.session.header.cwd).published(lessonId);
+				if (published) {
+					if (published.contentHash !== content.contentHash) return {
+						status: "unavailable",
+						reason: "The published classroom has changed."
+					};
+				} else {
+					const input = await courseReviewInput(files, agent.session.header.cwd, lesson, lessons.file, signal);
+					if (!await this.ctx.studentOpenmaic.reviewer(agent.session.header.cwd).approvedPlan(input, approvedReview)) return {
+						status: "unavailable",
+						reason: "The saved plan differs from the approved original submission."
+					};
+					input.content = content;
+					input.questions = prepared.questions;
+					if (!quality || !reviewQuestionsCurrent(input) || !await this.ctx.studentOpenmaic.reviewer(agent.session.header.cwd).accepts(input, quality)) return {
+						status: "unavailable",
+						reason: "This exact material, question plan and classroom need an independent content review before playback."
+					};
+				}
 				const reviewKeys = quality?.questions.map((question) => JSON.stringify([question.sceneId, question.questionId])) ?? [];
 				if (!quality || content.contentHash !== quality.contentHash || Object.values(quality.stages).some((sceneId) => !content.scenes.some((scene) => scene.id === sceneId)) || prepared.questions.length > (lesson.teaching?.maxAssessmentQuestions ?? 3) || reviewKeys.length !== prepared.questions.length || new Set(reviewKeys).size !== reviewKeys.length || prepared.questions.some((question) => !reviewKeys.includes(JSON.stringify([question.sceneId, question.questionId])))) return {
 					status: "unavailable",
@@ -696,8 +720,22 @@ let StudentOpenmaicPlayback = (() => {
 				agent,
 				signal
 			});
+			let attemptId;
+			if (store) {
+				const original = await this.ctx.studentOpenmaic.feedback(agent.session.header.cwd).read({
+					learnerId: lesson.learnerId,
+					termId: lesson.termId,
+					blockId: lesson.blockId,
+					classroomId: lesson.classroomId,
+					base: lesson.base,
+					learnerKey: lesson.learnerKey
+				}, lesson.feedback, signal);
+				store.capture(lessonId, original);
+				attemptId = store.start(lessonId, repeat, original.checkpoint);
+			}
 			const result = await this.ctx.studentOpenmaic.browser.open(lesson.classroomId, signal);
 			if (result.status === "opened" && records && store) {
+				if (attemptId) store.opened(attemptId);
 				const path = ".study/openmaic-lessons.json", saved = store.read(path);
 				const log = lessonFileSchema.parse(JSON.parse(saved.body));
 				const contextPath = `.study/activity-context/${createHash("sha256").update(sessionId).digest("hex")}.json`;

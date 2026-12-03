@@ -284,9 +284,9 @@ export function validateStudyFiles(input: readonly ParsedFile[], prior: readonly
       if (!question) fail(path, `responses.${i}.questionId`, 'question-reference', 'Save the referenced question before its original answer.')
       if (response.source.kind === 'openmaic') {
         const source = response.source
-        const tuple = canonical([source.bindingId, source.attemptId, source.sceneId, source.questionId])
+        const tuple = canonical([source.bindingId, source.attemptId, source.sceneId, source.questionId, source.submission.id])
         if (!file.learnerId || file.kind !== 'block' || !question?.openmaic || question.openmaic.bindingId !== source.bindingId || question.openmaic.sceneId !== source.sceneId || question.openmaic.questionId !== source.questionId || response.rawResponse !== JSON.stringify(source.submittedAnswer)) fail(path, `responses.${i}.source`, 'official-source-tuple', 'Retain the explicit learner and original question tuple with the exact submitted answer JSON.')
-        if (officialSources.has(tuple)) fail(path, `responses.${i}.source`, 'duplicate-source-response', 'Keep one response per original binding, attempt, scene and question; correct its assessment separately.')
+        if (officialSources.has(tuple)) fail(path, `responses.${i}.source`, 'duplicate-source-response', 'Keep one response per original submitted event and question; append assessment revisions separately.')
         officialSources.add(tuple)
       }
       if (response.assistance === 'independent' && answerWasExposed(file, response)) fail(path, `responses.${i}.assistance`, 'answer-revealed', 'A repeated frozen instance after answer exposure is not independent; retain help or use a new constrained variant.')

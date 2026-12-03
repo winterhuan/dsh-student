@@ -1,7 +1,6 @@
 /** Course operations own identities, source snapshots, atomic saves and explicit recovery. */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { credentialKey } from '@deepseek-ai/dsh-credentials';
 import { workspaceStudyFiles } from "../files/application.js";
 import { readWorkspace } from "../files/read.js";
 import { readLessonFile } from "../files/lessons.js";
@@ -16,13 +15,13 @@ import { courseFeedback } from "../openmaic/feedback-agent.js";
 import { openmaicAcademicQuestion } from "../openmaic/feedback-consumer.js";
 import { openmaicEntityId } from "../openmaic/feedback.js";
 import { readStudentWorkspace } from "../transport.js";
-import { LocalContentReviewer } from "../content-review.js";
+import { LocalContentReviewer, contentReviewReceiptSchema } from "../content-review.js";
 import { courseReviewModel } from "../openmaic/review.js";
 import { canonical } from "../learning/shared.js";
 import { recordHash } from "./store.js";
 const requestSchema = z.object({ id: z.string(), requestId: z.string(), hash: z.string(), sessionId: z.string(), learnerId: z.string(), termId: z.string(), selection: knowledgeGenerationSchema, title: z.string(), subject: z.enum(['math', 'chinese', 'english']), sourcePath: z.string(), sourceHash: z.string(), lessonId: z.string().optional(), createdAt: z.number() }).strict();
 const draftSchema = z.object({ title: z.string().min(1).max(120), requirement: z.string().min(1).max(4000), teaching: teachingPlanSchema, questionPlan: z.object({ revision: courseQuestionPlanSchema.shape.revision, target: courseQuestionPlanSchema.shape.target, questions: courseQuestionPlanSchema.shape.questions }).strict() }).strict();
-const commandSchema = z.object({ action: z.enum(['list', 'read', 'validate', 'schema', 'profile', 'prepare', 'continue', 'sync', 'migrate', 'backup', 'restore']), id: z.string().min(1).max(160).optional(), draftPath: z.string().min(1).max(500).optional() }).strict();
+const commandSchema = z.object({ action: z.enum(['list', 'read', 'validate', 'schema', 'profile', 'prepare', 'continue', 'sync', 'finish', 'results', 'backup', 'restore']), id: z.string().min(1).max(160).optional(), draftPath: z.string().min(1).max(500).optional() }).strict();
 const requestPath = (id) => `.study/requests/${id}.json`;
 const json = (value) => JSON.stringify(value);
 const change = (store, path, value) => ({ path, body: json(value), expected: store.read(path) ? String(store.read(path).revision) : null });
@@ -39,7 +38,7 @@ function requireStore(exec) {
     service.assertProtected(exec);
     const store = service.current(exec.agent.session.header.cwd);
     if (!store)
-        throw new Error('Run study_course action=migrate before saving records.');
+        throw new Error('Save the learner profile before saving course records.');
     return { service, store, source: workspaceStudyFiles(exec) };
 }
 /** Store selected material and the request in one transaction before native admission. */
@@ -53,7 +52,7 @@ async function saveAdmission(exec, requestId, hash, selection, books) {
         throw new Error('Open a Student session.');
     const service = exec.agent.ctx.get('studentRecords');
     const source = workspaceStudyFiles(exec);
-    const store = await service.migrate(exec, source);
+    const store = service.ensure(exec);
     const owner = settings(store);
     if (!owner.learnerId)
         throw new Error('Save the learner profile before creating a course.');
@@ -84,11 +83,9 @@ async function saveAdmission(exec, requestId, hash, selection, books) {
     const text = parts.join('\n\n');
     if (Buffer.byteLength(text) > 49152)
         throw new Error('Choose a smaller textbook section for one interactive course.');
-    const sourceHash = recordHash(text), sourcePath = `.study/sources/${sourceHash}.md`;
+    const sourceHash = recordHash(text), sourcePath = `.study/course-sources/course-${id}.md`;
     const request = requestSchema.parse({ id, requestId, hash, sessionId: exec.agent.session.id, learnerId: owner.learnerId, termId: owner.termId, selection, subject: book.book.subject, title: 'unit' in selection.target ? selection.target.unit : lessons[0].title, sourcePath, sourceHash, createdAt: Date.now() });
     const changes = [change(store, requestPath(id), request)];
-    if (!store.read(sourcePath))
-        changes.push({ path: sourcePath, body: text, expected: null });
     exec.signal.throwIfAborted();
     store.commit(changes);
     return request;
@@ -125,9 +122,9 @@ async function executeCourse(exec, raw) {
             throw new Error('Course request does not exist.');
         return z.json().parse({ request, source: store.read(request.sourcePath)?.body, lesson: log(store).lessons.find(lesson => lesson.id === request.lessonId) ?? null });
     }
-    const store = await ctx.get('studentRecords').migrate(exec, source);
-    if (command.action === 'migrate')
-        return { storage: 'sqlite', records: store.rows().length };
+    const store = ctx.get('studentRecords').ensure(exec);
+    if (command.action === 'results')
+        return z.json().parse(command.id && store.result(command.id) || { attempts: store.results(command.id) });
     if (command.action === 'backup')
         return { backupId: await ctx.get('studentRecords').backup(store) };
     if (command.action === 'restore')
@@ -140,7 +137,9 @@ async function executeCourse(exec, raw) {
             const prior = store.read('.study/settings.json');
             const input = termSettingsSchema.pick({ profile: true, materials: true, courses: true, interests: true, openmaic: true }).parse(draft);
             const original = prior ? settings(store) : undefined;
-            const next = termSettingsSchema.parse({ ...original, ...input, format: 2, kind: 'term-settings', learnerId: original?.learnerId ?? randomUUID(), termId: original?.termId ?? randomUUID(), revision: (original?.revision ?? 0) + 1, updatedAt: Date.now() });
+            const learnerId = original?.learnerId ?? randomUUID();
+            const termId = store.term(learnerId, input.profile.schoolYear, input.profile.term) ?? randomUUID();
+            const next = termSettingsSchema.parse({ ...original, ...input, format: 2, kind: 'term-settings', learnerId, termId, revision: (original?.revision ?? 0) + 1, updatedAt: Date.now() });
             await ctx.get('studentRecords').commit(store, source, [change(store, '.study/settings.json', next)], exec.signal);
             return { saved: true, learnerId: next.learnerId, termId: next.termId };
         }
@@ -167,6 +166,14 @@ async function executeCourse(exec, raw) {
     const lessonId = courseRequests(store).find(row => row.id === command.id)?.lessonId ?? command.id;
     if (!lessonId)
         throw new Error('Select the original course.');
+    if (command.action === 'finish') {
+        await syncCourse(exec, lessonId);
+        const attempt = store.results(lessonId)[0];
+        if (!attempt?.started_at)
+            throw new Error('Open the course before completing a study.');
+        store.finish(attempt.attempt_id);
+        return z.json().parse(store.result(attempt.attempt_id));
+    }
     if (command.action === 'sync')
         return syncCourse(exec, lessonId);
     const lessons = log(store), lesson = lessons.lessons.find(lesson => lesson.id === lessonId);
@@ -193,13 +200,16 @@ async function executeCourse(exec, raw) {
     await ctx.get('studentRecords').commit(store, source, [change(store, OPENMAIC_LESSONS_PATH, { ...latest, lessons: latest.lessons.map(row => row.id === lessonId ? { ...original, ...generated.data, error: undefined, updatedAt: new Date().toISOString() } : row) })], exec.signal);
     if (generated.data.status !== 'ready')
         return z.json().parse(generated.data);
-    const review = await courseFeedback(ctx, { action: 'review', lessonId }, exec);
+    let reviewed;
+    const review = await courseFeedback(ctx, { action: 'review', lessonId }, exec, (input, review) => { reviewed = { input, review }; });
     const approved = z.object({ quality: lessonSchema.shape.quality.unwrap(), feedback: lessonSchema.shape.feedback.unwrap(), questions: z.array(questionSchema) }).parse(review);
     const before = log(store), current = before.lessons.find(row => row.id === lessonId), blockPath = `.study/blocks/${current.blockId}.json`;
     const block = blockSchema.parse(JSON.parse(store.read(blockPath).body));
     if (block.questions.length && canonical(block.questions) !== canonical(approved.questions))
         throw new Error('The original course questions changed; preserve its saved answers.');
-    await ctx.get('studentRecords').commit(store, source, [change(store, blockPath, { ...block, questions: approved.questions }), change(store, OPENMAIC_LESSONS_PATH, { ...before, lessons: before.lessons.map(row => row.id === lessonId ? { ...row, quality: approved.quality, feedback: approved.feedback, updatedAt: new Date().toISOString() } : row) })], exec.signal);
+    await ctx.get('studentRecords').commit(store, source, [change(store, blockPath, { ...block, questions: approved.quality.status === 'passed' ? approved.questions : [] }), change(store, OPENMAIC_LESSONS_PATH, { ...before, lessons: before.lessons.map(row => row.id === lessonId ? { ...row, quality: approved.quality, feedback: approved.feedback, updatedAt: new Date().toISOString() } : row) })], exec.signal);
+    if (reviewed)
+        store.publish(lessonId, reviewed.input, reviewed.review);
     return { lessonId, status: approved.quality.status === 'passed' ? 'ready' : 'review-rejected' };
 }
 /** Save all original answers before isolated assessment review; interruptions leave them recoverable. */
@@ -214,8 +224,9 @@ export async function syncCourse(exec, lessonId) {
     if (!lesson?.feedback || !fact?.source || !lesson.blockId)
         throw new Error('The original classroom answers are unavailable. Continue the same course later.');
     const path = `.study/blocks/${lesson.blockId}.json`;
-    let block = blockSchema.parse(JSON.parse(store.read(path).body));
-    const observations = fact.source.observations;
+    let block = store.courseHistory(lesson.blockId);
+    store.capture(lessonId, fact.source);
+    const observations = fact.source.observations.filter(observation => store.studiedSubmission(lessonId, observation.source.attemptId, observation.source.submission.id));
     for (const observation of observations) {
         const question = openmaicAcademicQuestion(observation);
         const prior = block.questions.find(row => row.id === question.id);
@@ -242,20 +253,17 @@ export async function syncCourse(exec, lessonId) {
     const savedLog = log(store);
     await service.commit(store, source, [change(store, path, block), change(store, OPENMAIC_LESSONS_PATH, { ...savedLog, lessons: savedLog.lessons.map(row => row.id === lessonId ? { ...row, checkpoint: fact.source.checkpoint, updatedAt: new Date().toISOString() } : row) })], exec.signal);
     const reviewer = new LocalContentReviewer({
-        load: async (id) => { const record = await ctx.get('credentials').readRecord(credentialKey('student-content', `review-${id}`)); return record?.kind === 'grant' ? record.payload : undefined; },
-        save: async (id, payload) => { await ctx.get('credentials').modifyRecord(credentialKey('student-content', `review-${id}`), async () => ({ kind: 'grant', payload })); },
+        load: async (id) => store.review(id),
+        save: async (_id, payload) => { store.receipt('assessment', contentReviewReceiptSchema.parse(payload)); },
     });
     if (!lesson.questionPlan)
         return { lessonId, saved: observations.length, accepted: 0, pending: observations.length + fact.source.pending.length };
-    const files = store.files(source);
-    const material = Buffer.from(await files.read(lesson.questionPlan.source.path, exec.signal, 49152)).toString('utf8');
-    if (recordHash(material) !== lesson.questionPlan.source.sha256)
-        throw new Error('The original course material changed. Original answers remain saved.');
+    const material = lesson.questionPlan.questions.map(question => question.sourceQuote).join('\n\n');
     const route = courseReviewModel(ctx, exec);
     let accepted = 0;
     for (const observation of observations) {
         exec.signal.throwIfAborted();
-        block = blockSchema.parse(JSON.parse(store.read(path).body));
+        block = store.courseHistory(lesson.blockId);
         const response = block.responses.find(row => row.id === observation.responseId), question = block.questions.find(row => row.id === response.questionId);
         const previous = block.assessments.find(row => row.responseId === response.id);
         const assessment = assessmentSchema.parse({ id: openmaicEntityId('a', [response.id]), responseId: response.id, result: observation.result, grading: observation.grading, ...(observation.official ? { official: observation.official, officialHistory: observation.officialHistory } : {}), assistance: response.assistance, assessedAt: previous?.assessedAt ?? Date.now(), feedback: 'Checked against the original frozen criterion.', answerEvidence: question.answerEvidence });
@@ -278,8 +286,7 @@ export async function syncCourse(exec, lessonId) {
             continue;
         if (canonical(log(store).lessons.find(row => row.id === lessonId)?.questionPlan) !== canonical(lesson.questionPlan))
             continue;
-        if (recordHash(Buffer.from(await files.read(lesson.questionPlan.source.path, exec.signal, 49152)).toString('utf8')) !== lesson.questionPlan.source.sha256)
-            continue;
+        store.receipt('assessment', verdict);
         const next = { ...block, assessments: [...block.assessments.filter(row => row.responseId !== response.id), { ...assessment, contentReviewId: verdict.reviewId }] };
         await service.commit(store, source, [{ path, body: json(next), expected }], exec.signal);
         accepted++;

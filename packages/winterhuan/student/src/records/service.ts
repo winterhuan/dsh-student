@@ -1,15 +1,17 @@
-/** Host-owned SQLite records and explicit migration; source materials remain workspace files. */
+/** Host-owned relational records; source materials remain workspace files. */
 import { Service, type Context } from '@deepseek-ai/cordis'
-import { existsSync, realpathSync, mkdirSync, openSync, writeFileSync, fsyncSync, closeSync } from 'node:fs'
+import { existsSync, realpathSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join, relative, isAbsolute } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { join, relative, isAbsolute, dirname } from 'node:path'
+import { randomUUID, createHash } from 'node:crypto'
+import { z } from 'zod'
+import { materialBytes } from './textbooks.ts'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import type { StudyFiles } from '../files/read.ts'
 import { readWorkspace } from '../files/read.ts'
 import { readLessonFile } from '../files/lessons.ts'
 import { hasCourseWorkspace, validateCourseWorkspace } from '../files/course-validation.ts'
-import { StudentRecordStore, formalRecordPath, recordHash, type RecordChange } from './store.ts'
+import { StudentRecordStore, recordHash, type RecordChange } from './store.ts'
 
 type Execution = Pick<ToolExecution, 'agent' | 'signal'>
 declare module '@deepseek-ai/cordis' { interface Context { /** Protected transactional learning records. */ studentRecords: StudentRecords } }
@@ -17,7 +19,6 @@ const contains = (root: string, path: string) => { const rel = relative(root, pa
 /** One database per canonical workspace; disposal closes every connection. */
 export class StudentRecords extends Service {
   private readonly stores = new Map<string, StudentRecordStore>()
-  private readonly migrations = new Map<string, Promise<StudentRecordStore>>()
   private readonly operations = new Map<string, Promise<unknown>>()
   private stopping = false
   private readonly lifetime: Context['fiber']
@@ -28,7 +29,7 @@ export class StudentRecords extends Service {
     const root = config.root ?? join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'student-records')
     mkdirSync(root, { recursive: true, mode: 0o700 })
     this.root = realpathSync(root)
-    ctx.effect(() => async () => { this.stopping = true; await Promise.allSettled([...this.operations.values(), ...this.migrations.values()]); for (const store of this.stores.values()) store.close() }, 'student: SQLite')
+    ctx.effect(() => async () => { this.stopping = true; await Promise.allSettled([...this.operations.values()]); for (const store of this.stores.values()) store.close() }, 'student: SQLite')
   }
   /** Serialize workspace business operations and finish admitted work before closing SQLite. */
   async run<T>(workspace: string, operation: () => Promise<T>): Promise<T> {
@@ -39,12 +40,12 @@ export class StudentRecords extends Service {
     try { return await next } finally { if (this.operations.get(owner) === next) this.operations.delete(owner) }
   }
   /** Existing stores are read without importing or creating business records. */
-  current(workspace: string): StudentRecordStore | undefined {
+  current(workspace: string): StudentRecordStore {
     const owner = realpathSync(workspace)
     let store = this.stores.get(owner)
     const path = join(this.root, recordHash(owner), 'records.sqlite')
-    if (!store && existsSync(path)) { store = new StudentRecordStore(path); this.stores.set(owner, store) }
-    return store?.initialized ? store : undefined
+    if (!store) { store = new StudentRecordStore(path, owner); this.stores.set(owner, store) }
+    return store
   }
   /** Reject normal learning writes when the database is inside an agent-writable root. */
   assertProtected(exec: Execution): string {
@@ -57,72 +58,14 @@ export class StudentRecords extends Service {
     }
     return workspace
   }
-  /** Reject legacy application writes during import or after cutover. */
-  assertLegacyWrite(workspace: string): void {
-    const owner = realpathSync(workspace)
-    if (this.migrations.has(owner) || this.current(owner)) throw new Error('Student records are migrating or already stored in SQLite. Use Host operations.')
-  }
-  /** Back up and validate a stable legacy snapshot before the atomic SQLite switch. */
-  async migrate(exec: Execution, source: StudyFiles): Promise<StudentRecordStore> {
-    const workspace = this.assertProtected(exec)
-    const current = this.current(workspace)
-    if (current) return current
-    let pending = this.migrations.get(workspace)
-    if (!pending) {
-      pending = this.import(workspace, source, exec.signal)
-      this.migrations.set(workspace, pending)
-    }
-    try { return await pending } finally { if (this.migrations.get(workspace) === pending) this.migrations.delete(workspace) }
-  }
-  private async import(workspace: string, source: StudyFiles, signal: AbortSignal): Promise<StudentRecordStore> {
-    const records: { path: string; body: string; version: string; targetKey: string }[] = []
-    const directories: { path: string; members: string }[] = []
-    let size = 0
-    const visit = async (path: string): Promise<void> => {
-      const info = await source.stat(path, signal)
-      if (!info) return
-      if (info.type === 'directory') {
-        const entries = await source.list(path, signal)
-        directories.push({ path, members: JSON.stringify(entries) })
-        for (const entry of entries) {
-          if (!entry.name || entry.name.includes('/') || entry.name === '..' || entry.name === '.') throw new Error('Invalid migration directory entry.')
-          await visit(`${path}/${entry.name}`)
-        }
-      } else if (info.type === 'file') {
-        const bytes = await source.read(path, signal, 12_000_000)
-        size += bytes.byteLength
-        if (records.length >= 10000 || size > 134_217_728) throw new Error('Migration exceeds 10000 records or 128 MiB. Archive historical terms first.')
-        records.push({ path, body: new TextDecoder('utf-8', { fatal: true }).decode(bytes), version: info.version, targetKey: info.targetKey })
-      } else throw new Error('Student records must be regular files or directories.')
-    }
-    for (const name of ['state.json', 'settings.json', 'collections.json', 'openmaic-lessons.json', 'blocks', 'worksheets', 'plans', 'archives', 'backups', 'cleanup', 'sources', 'requests', 'activity-context']) await visit(`.study/${name}`)
-    const captured = new Map(records.map(row => [row.path, row]))
-    if (!captured.has('.study/settings.json') && captured.has('.study/state.json')) throw new Error('Convert the legacy format-1 archive to format 2 before SQLite migration; original data is unchanged.')
-    const snapshot: StudyFiles = {
-      courseRecords: true,
-      stat: async path => { const row = captured.get(path); return row ? { type: 'file', version: row.version as import('@deepseek-ai/dsh-fs').FsVersion, targetKey: row.targetKey as import('@deepseek-ai/dsh-fs').FsTargetKey } : undefined },
-      list: async path => { const entries = new Map<string, 'file' | 'directory'>(); for (const row of records) if (row.path.startsWith(`${path}/`)) { const tail = row.path.slice(path.length + 1); entries.set(tail.split('/')[0]!, tail.includes('/') ? 'directory' : 'file') }; return [...entries].map(([name, type]) => ({ name, type })) },
-      read: async (path, signal, limit) => { signal.throwIfAborted(); const row = captured.get(path); if (!row || Buffer.byteLength(row.body) > limit) throw new Error('Missing or oversized migration record.'); return Buffer.from(row.body) },
-    }
-    const read = await readWorkspace(snapshot, signal, undefined, [], [], { courseOnly: true })
-    const lessons = await readLessonFile(snapshot, signal)
-    if (read.status !== 'missing' && !hasCourseWorkspace(read)) throw new Error('Repair invalid learning records before migration; the original files are unchanged.')
-    if (!['missing', 'valid'].includes(lessons.status) || lessons.file && read.workspace && validateCourseWorkspace(lessons.file, read.workspace).length) throw new Error('Repair invalid course ownership before migration.')
-    for (const record of records) { const latest = await source.stat(record.path, signal); if (latest?.version !== record.version || latest.targetKey !== record.targetKey) throw new Error('Learning records changed during migration. Stop file edits and retry.') }
-    for (const directory of directories) if (JSON.stringify(await source.list(directory.path, signal)) !== directory.members) throw new Error('Learning records changed during migration. Stop file edits and retry.')
-    signal.throwIfAborted()
-    const directory = join(this.root, recordHash(workspace))
-    mkdirSync(directory, { recursive: true, mode: 0o700 })
-    const backupId = randomUUID()
-    const fd = openSync(join(directory, `legacy-${backupId}.json`), 'wx', 0o600)
-    try { writeFileSync(fd, JSON.stringify({ workspace, records })); fsyncSync(fd) } finally { closeSync(fd) }
-    const store = this.stores.get(workspace) ?? new StudentRecordStore(join(directory, 'records.sqlite'))
-    this.stores.set(workspace, store)
-    store.initialize(records)
-    return store
-  }
+  /** Application records are written only through the protected Host. */
+  assertLegacyWrite(_workspace: string): never { throw new Error('Use Student Host operations to save records.') }
+  /** Create a fresh schema without importing workspace JSON or prior databases. */
+  ensure(exec: Execution): StudentRecordStore { return this.current(this.assertProtected(exec)) }
   /** Validate related documents against the current snapshots before committing all changes. */
   async commit(store: StudentRecordStore, source: StudyFiles, changes: readonly RecordChange[], signal: AbortSignal): Promise<void> {
+    if (changes.every(change => change.path.startsWith('.study/textbooks/'))) { signal.throwIfAborted(); store.commit(changes); return }
+    if (changes.length === 1 && changes[0]!.path === '.study/settings.json') { signal.throwIfAborted(); store.commit(changes); return }
     const snapshot = store.rows().map(({ path, revision }) => ({ path, revision }))
     const files = store.files(source)
     const prior = await readWorkspace(files, signal)
@@ -141,28 +84,47 @@ export class StudentRecords extends Service {
     signal.throwIfAborted()
     store.commit(changes, snapshot)
   }
-  /** Create an online SQLite backup without moving or replacing the current database. */
+  /** Back up the database and every registered material; publish the manifest last. */
   async backup(store: StudentRecordStore): Promise<string> {
-    const id = randomUUID()
-    await store.backup(join(store.path, '..', `backup-${id}.sqlite`))
-    return id
-  }
-  /** Restore missing rows only; current and post-backup records always win and conflicts are reported. */
-  async restore(store: StudentRecordStore, source: StudyFiles, id: string, signal: AbortSignal): Promise<{ restored: number; conflicts: string[] }> {
-    if (!/^[a-f0-9-]{36}$/u.test(id)) throw new Error('Use a backup identity returned by this workspace.')
-    const path = join(store.path, '..', `backup-${id}.sqlite`)
-    if (!existsSync(path)) throw new Error('Student backup does not exist.')
-    const backup = new StudentRecordStore(path)
+    const id = randomUUID(), directory = join(store.path, '..', 'backups', id)
+    mkdirSync(directory, { recursive: true, mode: 0o700 })
+    const before = JSON.stringify(store.rows())
+    await store.backup(join(directory, 'records.sqlite'))
+    const snapshot = new StudentRecordStore(join(directory, 'records.sqlite'), store.workspace)
     try {
-      const changes: RecordChange[] = [], conflicts: string[] = []
-      for (const row of backup.rows()) {
-        const current = store.read(row.path)
-        if (!current && formalRecordPath(row.path)) changes.push({ path: row.path, body: row.body, expected: null })
-        else if (current?.body !== row.body) conflicts.push(row.path)
+      const files = snapshot.materialFiles()
+      for (const file of files) {
+        const bytes = materialBytes(store.workspace, file.path)
+        if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== file.sha256) throw new Error('Material changed during backup; retry.')
+        const destination = join(directory, 'workspace', file.path)
+        mkdirSync(dirname(destination), { recursive: true, mode: 0o700 })
+        writeFileSync(destination, bytes, { flag: 'wx', mode: 0o600 })
       }
-      await this.backup(store)
-      await this.commit(store, source, changes, signal)
-      return { restored: changes.length, conflicts }
-    } finally { backup.close() }
+      if (JSON.stringify(store.rows()) !== before) throw new Error('Student records changed during backup; retry.')
+      writeFileSync(join(directory, 'manifest.json'), JSON.stringify({ format: 2, files }), { flag: 'wx', mode: 0o600 })
+      return id
+    } finally { snapshot.close() }
+  }
+  /** Restore into a separate workspace so an older backup cannot replace newer answers. */
+  async restore(store: StudentRecordStore, _source: StudyFiles, id: string, signal: AbortSignal): Promise<{ restored: number; workspace: string }> {
+    if (!/^[a-f0-9-]{36}$/u.test(id)) throw new Error('Use a backup identity returned by this workspace.')
+    const directory = join(store.path, '..', 'backups', id)
+    const manifest = z.object({ format: z.literal(2), files: z.array(z.object({ path: z.string(), sha256: z.string(), size: z.number() })) }).parse(JSON.parse(readFileSync(join(directory, 'manifest.json'), 'utf8')))
+    const workspace = join(dirname(store.workspace), 'student-restored-' + randomUUID())
+    mkdirSync(workspace, { mode: 0o700 })
+    for (const file of manifest.files) {
+      signal.throwIfAborted()
+      const bytes = materialBytes(join(directory, 'workspace'), file.path)
+      if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== file.sha256) throw new Error('Backup material failed integrity verification.')
+      const target = join(workspace, file.path)
+      mkdirSync(dirname(target), { recursive: true, mode: 0o700 })
+      writeFileSync(target, bytes, { flag: 'wx', mode: 0o600 })
+    }
+    const database = join(this.root, recordHash(realpathSync(workspace)), 'records.sqlite')
+    mkdirSync(dirname(database), { recursive: true, mode: 0o700 })
+    copyFileSync(join(directory, 'records.sqlite'), database)
+    const restored = this.current(workspace)
+    restored.verifyIntegrity()
+    return { restored: restored.rows().length, workspace }
   }
 }

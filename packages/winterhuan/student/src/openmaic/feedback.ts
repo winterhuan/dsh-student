@@ -19,7 +19,7 @@ export interface OpenmaicLessonOwner { learnerId: string; termId: string; blockI
 /** Frozen source preparation returned for explicit agent-authored question/binding files. */
 export interface OpenmaicPreparation { binding: z.infer<typeof feedbackBindingSchema>; questions: z.infer<typeof openmaicQuestionSchema>[] }
 /** Bounded independent source read, including the exact replay checkpoint candidate. */
-export interface OpenmaicFeedbackRead { revision: string; observations: OpenmaicInputObservation[]; pending: PendingOpenmaic[]; checkpoint: z.infer<typeof feedbackCheckpointSchema>; drafts: number; omitted: number }
+export interface OpenmaicFeedbackRead { sessions?: { id: string; records: z.infer<typeof recordSchema>[] }[]; revision: string; observations: OpenmaicInputObservation[]; pending: PendingOpenmaic[]; checkpoint: z.infer<typeof feedbackCheckpointSchema>; drafts: number; omitted: number }
 function parseSource<T>(schema: z.ZodType<T>, value: unknown): T {
   const parsed = schema.safeParse(value)
   if (parsed.success) return parsed.data
@@ -215,36 +215,44 @@ export class OpenmaicFeedback {
       if (canonical(before) !== canonical(after)) throw new OpenmaicError('incomplete-read')
       const observations: OpenmaicInputObservation[] = []
       const pending = new Map<string, PendingOpenmaic>()
-      const sessionsByQuestion = new Map<string, Set<string>>()
-      for (const attempt of attempts) for (const record of attempt.records) if (record.payload.phase !== 'draft') for (const questionId of Object.keys(record.payload.answers)) {
-        const key = canonical([record.sceneId, questionId])
-        const sessions = sessionsByQuestion.get(key) ?? new Set<string>()
-        sessions.add(attempt.id); sessionsByQuestion.set(key, sessions)
-      }
       let drafts = 0
       for (const attempt of attempts) {
-        const grouped = new Map<string, { submission?: z.infer<typeof recordSchema>; answer?: z.infer<typeof officialAnswerSchema>; review?: z.infer<typeof recordSchema>; result?: z.infer<typeof officialResultSchema> | null; history: NonNullable<OpenmaicInputObservation['officialHistory']>; records: z.infer<typeof recordSchema>[]; conflict: boolean }>()
+        const grouped = new Map<string, { submission?: z.infer<typeof recordSchema>; answer?: z.infer<typeof officialAnswerSchema>; review?: z.infer<typeof recordSchema>; result?: z.infer<typeof officialResultSchema> | null; history: NonNullable<OpenmaicInputObservation['officialHistory']>; records: z.infer<typeof recordSchema>[]; conflict: boolean; ambiguous?: boolean }>()
+        const latest = new Map<string, string>()
         for (const record of attempt.records) {
           const payload = payloadSchema.parse(record.payload)
           if (payload.phase === 'draft') { drafts++; continue }
           if (!record.sceneId) throw new OpenmaicError('invalid-response')
           if (payload.results && (new Set(payload.results.map(item => item.questionId)).size !== payload.results.length || payload.results.some(item => !Object.hasOwn(payload.answers, item.questionId)))) throw new OpenmaicError('invalid-response')
           for (const [questionId, answer] of Object.entries(payload.answers)) {
-            const key = canonical([record.sceneId, questionId])
+            const tuple = canonical([record.sceneId, questionId])
+            let key = payload.phase === 'submitted' ? canonical([record.sceneId, questionId, record.id]) : latest.get(tuple) ?? canonical([record.sceneId, questionId, record.id])
+            if (payload.phase === 'reviewed') {
+              const matches = [...grouped].filter(([, row]) => row.submission && row.submission.sceneId === record.sceneId && Object.hasOwn(row.submission.payload.answers, questionId) && canonical(row.answer) === canonical(answer))
+              if (matches.length === 1) key = matches[0]![0]
+              else if (matches.length > 1) {
+                for (const [, row] of matches) row.ambiguous = true
+                pending.set(canonical([record.sessionId, record.id]), { binding, record, reason: 'ambiguous-session' })
+                continue
+              }
+            }
             const row = grouped.get(key) ?? { conflict: false, history: [], records: [] }
             row.records.push(record)
-            if (payload.phase === 'submitted' && row.submission) row.conflict = true
-            if (row.answer !== undefined && canonical(row.answer) !== canonical(answer)) row.conflict = true
-            if (payload.phase === 'submitted' && !row.submission) { row.submission = record; row.answer = answer }
-            if (payload.phase === 'reviewed') { row.review = record; row.result = payload.results?.find(item => item.questionId === questionId) ?? null; row.history.push({ recordId: record.id, seq: record.seq, createdAt: record.createdAt, result: row.result }); if (row.answer === undefined) row.answer = answer }
+            if (payload.phase === 'submitted') { row.submission = record; row.answer = answer; latest.set(tuple, key) }
+            if (payload.phase === 'reviewed') {
+              if (row.answer !== undefined && canonical(row.answer) !== canonical(answer)) row.conflict = true
+              row.review = record
+              row.result = payload.results?.find(item => item.questionId === questionId) ?? null
+              row.history.push({ recordId: record.id, seq: record.seq, createdAt: record.createdAt, result: row.result })
+              if (row.answer === undefined) row.answer = answer
+            }
             grouped.set(key, row)
           }
         }
         for (const [tuple, row] of grouped) {
-          const [sceneId, questionId] = z.tuple([z.string(), z.string()]).parse(JSON.parse(tuple))
+          const [sceneId, questionId] = z.tuple([z.string(), z.string(), z.string()]).parse(JSON.parse(tuple))
           const snapshot = capture.questions.find(item => item.sceneId === sceneId && item.questionId === questionId)
-          const ambiguous = (sessionsByQuestion.get(tuple)?.size ?? 0) > 1
-          const association = ambiguous ? 'ambiguous-session' : row.conflict ? 'conflicting-submissions' : !row.submission || row.history.some(review => review.seq <= row.submission!.seq) ? 'missing-submission' : undefined
+          const association = row.conflict ? 'conflicting-submissions' : !row.submission || row.history.some(review => review.seq <= row.submission!.seq) ? 'missing-submission' : undefined
           if (association) {
             for (const record of row.records) pending.set(canonical([record.sessionId, record.id]), { binding, record, reason: association })
             continue
@@ -255,8 +263,8 @@ export class OpenmaicFeedback {
           const known = !!row.submission && !!snapshot && !row.conflict && original.seq > (capture.heads.find(head => head.attemptId === attempt.id)?.seq ?? -1) && revision.kind === 'manifest' && before?.rev === revision.stageRev && before.scenes.find(scene => scene.id === sceneId)?.rev === revision.sceneRev && canonical(before) === canonical(after)
           if (!known) for (const record of row.records) pending.set(canonical([record.sessionId, record.id]), { binding, record, reason: 'unresolved-question' })
           const official = row.review ? { recordId: row.review.id, seq: row.review.seq, createdAt: row.review.createdAt, result: row.result ?? null } : undefined
-          const grade = gradeOpenmaicAnswer(question.snapshot, row.answer!, official?.result)
-          observations.push({ binding, questionId: openmaicEntityId('q', [binding.bindingId, sceneId, questionId]), responseId: openmaicEntityId('r', [binding.bindingId, attempt.id, sceneId, questionId]), question,
+          const grade = row.ambiguous ? { result: 'unassessed' as const, grading: 'pending' as const } : gradeOpenmaicAnswer(question.snapshot, row.answer!, official?.result)
+          observations.push({ binding, questionId: openmaicEntityId('q', [binding.bindingId, sceneId, questionId]), responseId: openmaicEntityId('r', [binding.bindingId, attempt.id, sceneId, questionId, original.id]), question,
             source: { kind: 'openmaic', bindingId: binding.bindingId, attemptId: attempt.id, sceneId, questionId, submission: { id: original.id, seq: original.seq, createdAt: original.createdAt }, submittedAnswer: row.answer! }, ...(official ? { official, officialHistory: row.history } : {}),
             sourceStatus: known ? 'known' : 'unknown', ...(!known ? { reason: row.conflict ? 'Attempt contains conflicting submitted answers.' : !row.submission ? 'Original submitted record is unavailable.' : 'Original question capture or content revision is unresolved.' } : {}), result: known ? grade.result : 'unassessed', grading: known ? grade.grading : 'pending' })
         }
@@ -264,7 +272,7 @@ export class OpenmaicFeedback {
       for (const observation of observations) if (observations.some(other => other.source.attemptId !== observation.source.attemptId && other.source.sceneId === observation.source.sceneId && other.source.questionId === observation.source.questionId && other.official)) observation.answerExposure = 'possible'
       await this.authorize(owner, signal)
       if (observations.length > 500 || pending.size > 2000) throw new OpenmaicError('read-limit')
-      return { revision: digest([after, attempts]), observations, pending: [...pending.values()], drafts, omitted: 0, checkpoint: { bindingId: binding.bindingId, attempts: attempts.map(attempt => ({ attemptId: attempt.id, seq: attempt.records.at(-1)?.seq ?? -1 })).sort((a, b) => a.attemptId.localeCompare(b.attemptId)) } }
+      return { sessions: attempts, revision: digest([after, attempts]), observations, pending: [...pending.values()], drafts, omitted: 0, checkpoint: { bindingId: binding.bindingId, attempts: attempts.map(attempt => ({ attemptId: attempt.id, seq: attempt.records.at(-1)?.seq ?? -1 })).sort((a, b) => a.attemptId.localeCompare(b.attemptId)) } }
     })
   }
 }

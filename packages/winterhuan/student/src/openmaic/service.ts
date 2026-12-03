@@ -8,8 +8,9 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { OpenmaicBrowser } from './browser.ts'
 import { OpenmaicFeedback } from './feedback.ts'
-import { CourseReviewer } from './review.ts'
+import { CourseReviewer, courseReviewResultSchema } from './review.ts'
 import { OpenmaicGeneration } from './generation.ts'
+import type {} from '../records/service.ts'
 
 declare module '@deepseek-ai/cordis' { interface Context { /** Protected account transport and official job recovery, without learning writes. */ studentOpenmaic: StudentOpenmaic } }
 /** Host account settings name credential references; secret values stay in credentials-local. */
@@ -29,14 +30,13 @@ export const openmaicConfig: z<StudentOpenmaicConfig> = z.object({
 })
 /** Installed once at Host scope, shared by every Student agent. */
 export class StudentOpenmaic extends Service {
-  static inject = ['credentials']
+  static inject = ['credentials', 'studentRecords']
   static Config = openmaicConfig
   /** Verified account transport shared across Student conversations. */
   readonly connection: OpenmaicConnection
   /** Dedicated Chrome profile and process owned by this service. */
   readonly browser: OpenmaicBrowser
-  /** Protected content review receipts; academic quality remains agent-authored. */
-  readonly reviewer: CourseReviewer
+  private readonly reviewers = new Map<string, CourseReviewer>()
   private readonly feedbackReaders = new Map<string, OpenmaicFeedback>()
   private readonly generations = new Map<string, OpenmaicGeneration>()
   constructor(ctx: Context, config: StudentOpenmaicConfig) {
@@ -52,11 +52,24 @@ export class StudentOpenmaic extends Service {
       profileRoot: config.browserProfileRoot || join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'student-openmaic-browser'),
       async credentials() { const account = await ctx.credentials.resolve(credentialRef(config.accountRef)); const password = await ctx.credentials.resolve(credentialRef(config.passwordRef)); return account && password ? { account: account.value, password: password.value } : undefined },
     })
-    this.reviewer = new CourseReviewer({
-      load: async id => { const record = await ctx.credentials.readRecord(credentialKey('student-openmaic', `review-${id}`)); return record?.kind === 'grant' ? record.payload : undefined },
-      save: async (id, payload) => { await ctx.credentials.modifyRecord(credentialKey('student-openmaic', `review-${id}`), async () => ({ kind: 'grant', payload })) },
-    })
     ctx.effect(() => () => this.browser.dispose(), 'student-openmaic: browser')
+  }
+  /**
+   * Keep course review receipts in the workspace database they authorize, so backups include them.
+   * @param workspace - Canonical Student workspace that owns the receipts.
+   * @returns Reviewer bound to that workspace's record store.
+   */
+  reviewer(workspace: string): CourseReviewer {
+    let reviewer = this.reviewers.get(workspace)
+    if (!reviewer) {
+      const store = this.ctx.studentRecords.current(workspace)
+      reviewer = new CourseReviewer({
+        load: async id => store.review(id),
+        save: async (_id, payload) => { const review = courseReviewResultSchema.parse(payload); store.receipt(review.quality ? 'course' : 'plan', review) },
+      })
+      this.reviewers.set(workspace, reviewer)
+    }
+    return reviewer
   }
   /**
    * Read original authorized feedback with protected capture ownership shared across children.
@@ -66,13 +79,10 @@ export class StudentOpenmaic extends Service {
   feedback(workspace: string): OpenmaicFeedback {
     let reader = this.feedbackReaders.get(workspace)
     if (!reader) {
-      const key = (partition: string) => credentialKey('student-openmaic', `capture-${partition}`)
+      const store = this.ctx.studentRecords.current(workspace)
       reader = new OpenmaicFeedback(this.connection, {
-        load: async partition => { const record = await this.ctx.credentials.readRecord(key(partition)); return record?.kind === 'grant' ? record.payload : undefined },
-        claim: async (partition, payload) => {
-          const record = await this.ctx.credentials.modifyRecord(key(partition), async current => current ?? { kind: 'grant', payload })
-          return record?.kind === 'grant' ? record.payload : undefined
-        },
+        load: async partition => store.questionCapture(partition),
+        claim: async (partition, payload) => store.questionCapture(partition, payload),
       }, (owner, stage, signal) => this.generation(workspace).verify(owner, stage, signal))
       this.feedbackReaders.set(workspace, reader)
     }
@@ -86,10 +96,10 @@ export class StudentOpenmaic extends Service {
   generation(workspace: string): OpenmaicGeneration {
     let generation = this.generations.get(workspace)
     if (!generation) {
-      const key = (owner: { learnerId: string; termId: string; blockId: string }) => credentialKey('student-openmaic', `job-${createHash('sha256').update(JSON.stringify([workspace, owner.learnerId, owner.termId, owner.blockId])).digest('hex')}`)
+      const store = this.ctx.studentRecords.current(workspace)
       generation = new OpenmaicGeneration(this.connection, {
-        load: async owner => { const record = await this.ctx.credentials.readRecord(key(owner)); return record?.kind === 'grant' ? record.payload : undefined },
-        save: async (owner, payload) => { await this.ctx.credentials.modifyRecord(key(owner), async () => ({ kind: 'grant', payload })) },
+        load: async owner => store.job(owner.blockId),
+        save: async (owner, payload) => { store.job(owner.blockId, payload) },
       })
       this.generations.set(workspace, generation)
     }

@@ -14,6 +14,14 @@ _Avoid_: Account, term, workspace
 
 _Avoid_: Learning block, DSH Session
 
+**Course**: A prepared sequence of teaching content and **question instances** based on selected material. Generating or approving it does not record that a **learner** has studied it.
+
+_Avoid_: Study attempt, chapter, mastery
+
+**Study attempt**: One **learner** studying a **course**, with their progress, **learner responses** and **assessments**. Continuing it preserves the same learning history; studying the course again starts another attempt with its own results.
+
+_Avoid_: Course generation, conversation, individual quiz session
+
 **Learning block**: A continuous learning activity with a subject, mode and selected scope, which can include several questions. It is distinct from the DSH Session that carries the conversation.
 
 _Avoid_: Session, conversation

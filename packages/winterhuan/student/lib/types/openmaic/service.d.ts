@@ -24,11 +24,16 @@ export declare class StudentOpenmaic extends Service {
     readonly connection: OpenmaicConnection;
     /** Dedicated Chrome profile and process owned by this service. */
     readonly browser: OpenmaicBrowser;
-    /** Protected content review receipts; academic quality remains agent-authored. */
-    readonly reviewer: CourseReviewer;
+    private readonly reviewers;
     private readonly feedbackReaders;
     private readonly generations;
     constructor(ctx: Context, config: StudentOpenmaicConfig);
+    /**
+     * Keep course review receipts in the workspace database they authorize, so backups include them.
+     * @param workspace - Canonical Student workspace that owns the receipts.
+     * @returns Reviewer bound to that workspace's record store.
+     */
+    reviewer(workspace: string): CourseReviewer;
     /**
      * Read original authorized feedback with protected capture ownership shared across children.
      * @param workspace - Authorized original workspace used to verify its generation job.

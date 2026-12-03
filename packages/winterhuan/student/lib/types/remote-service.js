@@ -47,7 +47,7 @@ import { queryWorkspace, queryWorkspaceDashboard, queryJsonData } from "./learni
 import { readInteractiveLessons } from "./openmaic.js";
 import { hasCourseWorkspace } from "./files/course-validation.js";
 import { readStudentWorkspace } from "./transport.js";
-import { applicationStudyFiles, workspaceStudyFiles } from "./files/application.js";
+import { applicationStudyFiles } from "./files/application.js";
 import { manualFields, saveManual } from "./files/manual.js";
 import { readLessonFile } from "./files/lessons.js";
 import { readWorkspace } from "./files/read.js";
@@ -140,7 +140,11 @@ let StudentRemote = (() => {
                 async list(path, signal) { const resolved = await target(path, signal); return await fs.stat(resolved, signal) ? (await fs.listDir(resolved, signal)).map(({ name, type }) => ({ name, type })) : []; },
                 async read(path, signal, limit) { return fs.readBytes(await target(path, signal), signal, limit); },
             };
-            const value = await readKnowledge(cwd, files, request, signal);
+            const records = this.ctx.get('studentRecords')?.current(cwd);
+            const value = await readKnowledge(cwd, records?.files(files) ?? files, request, signal);
+            if (value.kind === 'catalog')
+                for (const book of value.books)
+                    book.courses = records?.chapterCourses(book.book.id) ?? [];
             return value.kind === 'image' ? value : this.wire(value);
         }
         /** Apply a textbook command within the authorized main Session's workspace.
@@ -298,7 +302,7 @@ let StudentRemote = (() => {
                 query = { status: read.status, versions: read.files.map(({ path, targetKey, version }) => ({ path, targetKey, version })), issues: read.issues };
                 if (hasCourseWorkspace(read)) {
                     const { settings } = read.workspace;
-                    const data = { learnerId: settings.learnerId ?? null, termId: settings.termId, catalog: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, settings.openmaic?.baseUrl, read.workspace), requests: courseRequests(agent.ctx.get('studentRecords')?.current(agent.session.header.cwd)).filter(row => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80) };
+                    const data = { attempts: agent.ctx.get('studentRecords')?.current(agent.session.header.cwd).results() ?? [], learnerId: settings.learnerId ?? null, termId: settings.termId, catalog: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, settings.openmaic?.baseUrl, read.workspace), requests: courseRequests(agent.ctx.get('studentRecords')?.current(agent.session.header.cwd)).filter(row => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80) };
                     query = { ...query, status: read.status === 'valid' ? 'valid' : 'partial', data };
                 }
             }
@@ -371,7 +375,7 @@ let StudentRemote = (() => {
             const records = agent.ctx.get('studentRecords');
             const save = async () => {
                 if (records)
-                    await records.migrate({ agent, signal }, workspaceStudyFiles({ agent, signal }));
+                    records.ensure({ agent, signal });
                 return saveManual(applicationStudyFiles({ agent, signal }), request, Date.now(), signal);
             };
             const result = records ? await records.run(agent.session.header.cwd, save) : await save();

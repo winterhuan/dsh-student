@@ -7,6 +7,7 @@ import type { LearningContent } from '../openmaic.ts'
 import type { StudentJsonValue, StudentSessionId } from '../types.ts'
 import type { LessonGenerationStatus, OpenmaicPlaybackResult } from '../openmaic/playback.ts'
 import type { Translate } from './locales.ts'
+import type { StudyDetail } from '../records/store.ts'
 import { type UseStudentResource } from './workspace.ts'
 import { studentResourceAddress } from './resource.ts'
 import { useLibraryWorkspace } from './knowledge/library.tsx'
@@ -18,6 +19,9 @@ type Playback = {
   prepareLesson: (sessionId: StudentSessionId, id: string) => Promise<void>
   resumeRequest?: (sessionId: StudentSessionId, id: string) => Promise<void>
   syncLesson?: (sessionId: StudentSessionId, id: string) => Promise<void>
+  repeatLesson?: (sessionId: StudentSessionId, id: string) => Promise<OpenmaicPlaybackResult>
+  finishLesson?: (sessionId: StudentSessionId, id: string) => Promise<void>
+  readResult?: (sessionId: StudentSessionId, id: string) => Promise<StudentJsonValue>
   openKnowledge: () => void
 }
 const statusKeys = { planned: 'courseDraft', unknown: 'openmaicUnknown', generating: 'openmaicGenerating', ready: 'openmaicReady', failed: 'openmaicFailed' } as const
@@ -39,10 +43,11 @@ export function LearningSidebar({ sessionId, visible, running, pending, useResou
   </section>
 }
 
-function LearningContentView({ sessionId, data, available, working, t, openLesson, pollLesson, prepareLesson, resumeRequest, syncLesson, openKnowledge }: Playback & { sessionId: StudentSessionId; data: LearningContent | undefined; available: boolean; working: boolean; t: Translate }) {
+function LearningContentView({ sessionId, data, available, working, t, openLesson, pollLesson, prepareLesson, resumeRequest, syncLesson, repeatLesson, finishLesson, readResult, openKnowledge }: Playback & { sessionId: StudentSessionId; data: LearningContent | undefined; available: boolean; working: boolean; t: Translate }) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('')
   const lock = useRef(false)
   const [progress, setProgress] = useState<Record<string, LessonGenerationStatus & { updatedAt: string }>>({})
+  const [results, setResults] = useState<Record<string, StudyDetail>>({})
   const owned = (item: { learnerId?: string | undefined; termId?: string | undefined }) => !!data?.learnerId && item.learnerId === data.learnerId && item.termId === data.termId
   const lessons = data?.catalog.lessons.filter(owned) ?? []
   async function run(action: () => Promise<void>) {
@@ -66,6 +71,7 @@ function LearningContentView({ sessionId, data, available, working, t, openLesso
       const reviewed = !lesson.purpose || lesson.quality?.status === 'passed' && !!lesson.quality.reviewId
       const playable = lesson.status === 'ready' && reviewed && lesson.quality?.status !== 'rejected' && !!lesson.feedback && !!lesson.classroomId && !!lesson.learnerKey && !!lesson.blockId
       const course = data?.catalog.courses?.find(item => item.id === lesson.course?.id)
+      const attempts = data?.attempts?.filter(attempt => attempt.course_id === lesson.id && attempt.started_at !== null) ?? []
       return <article key={lesson.id}>
         <h3>{lesson.title}</h3>
         {course && <p>{course.unit}</p>}
@@ -81,9 +87,20 @@ function LearningContentView({ sessionId, data, available, working, t, openLesso
             setMessage(t('menuPlaying'))
           })}>{t(playable ? lesson.activity?.state === 'paused' || lesson.activity?.state === 'learning' ? 'contentResume' : 'contentOpenCourse' : querying ? 'openmaicQuery' : 'contentPrepare')}</Button>}
         {playable && syncLesson && <Button variant="outline" disabled={!available || busy} onClick={() => void run(async () => { await syncLesson(sessionId, lesson.id); setMessage(t('contentSynced')) })}>{t('contentSync')}</Button>}
+        {playable && repeatLesson && <Button variant="outline" disabled={!available || busy} onClick={() => void run(async () => { const result = await repeatLesson(sessionId, lesson.id); if (result.status !== 'opened') throw new Error(t('classroomUnavailable')); setMessage(t('menuPlaying')) })}>{t('contentRepeat')}</Button>}
+        {playable && finishLesson && attempts[0] && attempts[0].state !== 'completed' && <Button variant="outline" disabled={!available || busy} onClick={() => void run(async () => { await finishLesson(sessionId, lesson.id); setMessage(t('contentCompleted')) })}>{t('contentFinish')}</Button>}
+        {attempts.map(attempt => <details key={attempt.attempt_id}>
+          <summary>{new Date(attempt.started_at!).toLocaleString()} · {t('contentResult')}: {attempt.correct_count ?? 0} / {attempt.question_count ?? 0}{!!attempt.pending_count && ` · ${t('contentPending')}: ${attempt.pending_count}`}{attempt.state === 'completed' && ` · ${t('contentCompleted')}`}</summary>
+          {readResult && <Button size="sm" disabled={busy} onClick={() => void run(async () => { const result = await readResult(sessionId, attempt.attempt_id); if (!studyDetail(result)) throw new Error(t('menuUnavailable')); setResults(previous => ({ ...previous, [attempt.attempt_id]: result })) })}>{t('contentAnswers')}</Button>}
+          {results[attempt.attempt_id]?.answers.map(answer => <div key={answer.responseId}><p>{answer.question}</p><p>{t('contentAnswer')}: {Array.isArray(answer.rawAnswer) ? answer.rawAnswer.join(', ') : answer.rawAnswer}</p>{answer.assessments.map(assessment => <p key={assessment.revision}>{assessment.revision}. {t(assessment.state !== 'accepted' ? 'contentPending' : assessment.result === 'correct' ? 'correct' : assessment.result === 'partial' ? 'partial' : 'incorrect')} · {assessment.feedback}</p>)}</div>)}
+        </details>)}
       </article>
     })}</div></section>}
   </div>
+}
+
+function studyDetail(value: StudentJsonValue): value is StudentJsonValue & StudyDetail {
+  return !!value && typeof value === 'object' && !Array.isArray(value) && 'attempt' in value && Array.isArray(value.answers)
 }
 
 /** Browse and manage textbooks in the primary knowledge library. */

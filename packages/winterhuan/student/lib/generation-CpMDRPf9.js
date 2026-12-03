@@ -1,269 +1,8 @@
-import { t as applicationStudyFiles } from "./application-BGyT-Azc.js";
-import { J as canonical, Lt as officialRuntimePayloadSchema, Mt as feedbackCheckpointSchema, Ot as courseReviewSchema, Pt as officialQuestionSchema, Rt as officialRuntimeRecordSchema, T as consumeOpenmaicFeedback, Tt as normalizeOpenmaicBase, jt as feedbackBindingSchema, l as readBackups, r as backupVersions, t as readWorkspace, u as retainObservedBackups, vt as readLessonFile, zt as openmaicQuestionSchema } from "./read-B_eiJpyI.js";
+import { Jt as feedbackBindingSchema, T as consumeOpenmaicFeedback, Yt as feedbackCheckpointSchema, Zt as officialQuestionSchema, en as officialRuntimePayloadSchema, ft as readLessonFile, j as canonical, l as readBackups, mt as courseReviewSchema, nn as openmaicQuestionSchema, r as backupVersions, t as readWorkspace, tn as officialRuntimeRecordSchema, u as retainObservedBackups, ut as normalizeOpenmaicBase } from "./read-DLlsrgAj.js";
+import { c as knowledgeGenerationSchema, t as applicationStudyFiles, u as knowledgeLessonSelectionSchema } from "./application-Cd1Tlpjw.js";
 import { constants, createHash, publicEncrypt } from "node:crypto";
 import { z } from "zod";
 import { KNOWN_SESSION_EVENT_TYPES, SessionId, pluginRecordOf } from "@deepseek-ai/dsh-session";
-//#region lib/types/textbooks/schema.js
-/** Validated textbook files and commands shared by the desktop and phone. */
-const textbookId = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
-const revision = z.number().int().min(0);
-const label = z.string().trim().min(1).max(200);
-const modelSchema = z.object({
-	provider: label,
-	model: label
-}).strict();
-const assetSchema = z.object({
-	path: z.string().max(300),
-	left: z.number().int().min(0),
-	top: z.number().int().min(0),
-	width: z.number().int().positive(),
-	height: z.number().int().positive()
-}).strict();
-const contentSchema = z.object({
-	path: z.string().max(300),
-	assets: z.array(assetSchema).max(40),
-	issues: z.array(z.string().max(1e3)).max(100),
-	source: z.enum(["agent", "manual"])
-}).strict();
-const bookSchema = z.object({
-	format: z.literal(1),
-	id: textbookId,
-	title: label,
-	subject: z.enum([
-		"chinese",
-		"math",
-		"english",
-		"other"
-	]),
-	expectedPages: z.number().int().min(1).max(2e3).nullable(),
-	revision,
-	confirmedAt: z.number().optional()
-}).strict();
-const pageSchema = z.object({
-	format: z.literal(1),
-	id: textbookId,
-	bookId: textbookId,
-	position: z.number().int().min(1).max(2e3),
-	printedPage: z.string().max(40),
-	sha256: z.string().regex(/^[a-f0-9]{64}$/u),
-	mediaType: z.enum([
-		"image/jpeg",
-		"image/png",
-		"image/webp"
-	]),
-	width: z.number().int().positive(),
-	height: z.number().int().positive(),
-	original: z.string().max(300),
-	revision,
-	status: z.enum([
-		"received",
-		"queued",
-		"parsing",
-		"review",
-		"confirmed",
-		"failed"
-	]),
-	updatedAt: z.number(),
-	excluded: z.boolean().optional(),
-	duplicateOf: textbookId.optional(),
-	content: contentSchema.optional(),
-	candidate: contentSchema.optional(),
-	job: z.object({
-		id: textbookId,
-		model: modelSchema
-	}).strict().optional(),
-	error: z.string().max(1e3).optional()
-}).strict();
-const processingSchema = z.object({
-	format: z.literal(1),
-	id: textbookId,
-	bookId: textbookId,
-	model: modelSchema,
-	state: z.enum([
-		"queued",
-		"reviewing",
-		"generating",
-		"checking",
-		"ready",
-		"needs-correction",
-		"budget",
-		"uncertain",
-		"failed",
-		"stale"
-	]),
-	updatedAt: z.number(),
-	completedPages: z.number().int().min(0),
-	totalPages: z.number().int().min(0),
-	sourceKey: z.string().optional(),
-	message: z.string().max(1e3).optional(),
-	retryUncertain: z.boolean()
-}).strict();
-const textbookCommand = z.discriminatedUnion("action", [
-	z.object({ action: z.literal("list") }).strict(),
-	z.object({
-		action: z.literal("create"),
-		id: textbookId,
-		title: label,
-		subject: bookSchema.shape.subject,
-		expectedPages: bookSchema.shape.expectedPages
-	}).strict(),
-	z.object({
-		action: z.literal("book"),
-		bookId: textbookId
-	}).strict(),
-	z.object({
-		action: z.literal("configure"),
-		bookId: textbookId,
-		revision,
-		title: label,
-		expectedPages: bookSchema.shape.expectedPages
-	}).strict(),
-	z.object({
-		action: z.literal("page"),
-		bookId: textbookId,
-		pageId: textbookId
-	}).strict(),
-	z.object({
-		action: z.literal("queue"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		requestId: textbookId.optional()
-	}).strict(),
-	z.object({
-		action: z.literal("exclude"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		excluded: z.boolean()
-	}).strict(),
-	z.object({
-		action: z.literal("duplicate"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		duplicateOf: textbookId.nullable()
-	}).strict(),
-	z.object({
-		action: z.literal("process"),
-		bookId: textbookId,
-		requestId: textbookId,
-		retryUncertain: z.boolean().default(false)
-	}).strict(),
-	z.object({
-		action: z.literal("edit"),
-		bookId: textbookId,
-		pageId: textbookId,
-		revision,
-		markdown: z.string().min(1).max(262144),
-		printedPage: z.string().max(40),
-		position: z.number().int().min(1).max(2e3),
-		confirm: z.boolean(),
-		useCandidate: z.boolean()
-	}).strict(),
-	z.object({
-		action: z.literal("complete"),
-		bookId: textbookId,
-		revision
-	}).strict()
-]);
-const uploadSchema = z.object({
-	bookId: textbookId,
-	pageId: textbookId,
-	position: z.coerce.number().int().min(1).max(2e3),
-	printedPage: z.string().max(40)
-}).strict();
-/** Expected failures safe to show without leaking filesystem or provider credentials. */
-var TextbookError = class extends Error {
-	code;
-	constructor(code, message) {
-		super(message);
-		this.code = code;
-	}
-};
-//#endregion
-//#region lib/types/knowledge/schema.js
-/** Source-bound navigation metadata; it never grants learner mastery. */
-const text$1 = z.string().trim().min(1).max(2e3);
-const digest$1 = z.string().regex(/^[a-f0-9]{64}$/u);
-/** Explicit lesson choice; the Host checks this index revision before admitting teaching. */
-const knowledgeLessonSelectionSchema = z.object({
-	bookId: textbookId,
-	lessonId: textbookId,
-	indexSha256: digest$1
-}).strict();
-/** A directory lookup is pinned to the reviewed revision the learner saw. */
-const knowledgeGenerationSchema = knowledgeLessonSelectionSchema.omit({ lessonId: true }).extend({
-	target: z.union([z.object({ unit: text$1 }).strict(), z.object({ lessonId: textbookId }).strict()]),
-	mode: z.enum(["course", "widget"])
-}).strict();
-const fingerprint = z.object({
-	id: textbookId,
-	sha256: digest$1,
-	contentSha256: digest$1,
-	contentPath: z.string().max(300),
-	position: z.number().int().positive()
-}).strict();
-const lesson = z.object({
-	id: textbookId,
-	unit: text$1,
-	title: text$1,
-	pageIds: z.array(textbookId).min(1).max(2e3),
-	supplemental: z.boolean()
-}).strict();
-const source = z.object({
-	lessonId: textbookId,
-	pageId: textbookId
-}).strict();
-const concept = z.object({
-	id: textbookId,
-	name: text$1,
-	definition: text$1,
-	example: text$1,
-	foundation: text$1,
-	sources: z.array(source).min(1).max(100),
-	related: z.array(textbookId).max(100)
-}).strict();
-const knowledgeIndexSchema = z.object({
-	format: z.literal(1),
-	bookId: textbookId,
-	pages: z.array(fingerprint).min(1).max(2e3),
-	lessons: z.array(lesson).min(1).max(1e3),
-	concepts: z.array(concept).max(1e3),
-	review: z.object({
-		model: z.string().regex(/^jev-/u),
-		candidateSha256: digest$1,
-		at: z.string().datetime(),
-		requests: z.array(digest$1).min(1).max(5e3),
-		minimumScore: z.number().min(0).max(1),
-		threshold: z.number().min(.7).max(1)
-	}).strict()
-}).strict().superRefine((index, ctx) => {
-	const fail = (message) => ctx.addIssue({
-		code: "custom",
-		message
-	});
-	for (const items of [
-		index.pages,
-		index.lessons,
-		index.concepts
-	]) if (new Set(items.map((item) => item.id)).size !== items.length) fail("Duplicate knowledge identity");
-	const pages = new Set(index.pages.map((page) => page.id)), assigned = /* @__PURE__ */ new Set();
-	if (index.pages.some((page, i) => i > 0 && page.position <= index.pages[i - 1].position)) fail("Source positions must be unique and increasing");
-	for (const item of index.lessons) for (const page of item.pageIds) {
-		if (!pages.has(page) || assigned.has(page)) fail("Each source page must belong to exactly one lesson");
-		assigned.add(page);
-	}
-	if (assigned.size !== pages.size) fail("The lesson directory must cover every source page");
-	if (index.lessons.flatMap((lesson) => lesson.pageIds).some((id, i) => id !== index.pages[i]?.id)) fail("Lessons must retain the source reading order");
-	const concepts = new Set(index.concepts.map((item) => item.id));
-	for (const item of index.concepts) {
-		if (new Set(item.related).size !== item.related.length) fail("Duplicate concept relation");
-		for (const id of item.related) if (id === item.id || !concepts.has(id)) fail("Unresolved concept relation");
-		for (const ref of item.sources) if (!index.lessons.find((lesson) => lesson.id === ref.lessonId)?.pageIds.includes(ref.pageId)) fail("Concept evidence must belong to its source lesson");
-	}
-});
-//#endregion
 //#region lib/types/panel-intent.js
 /** Compact panel requests keep execution metadata out of visible native messages. */
 const json = z.json();
@@ -1802,16 +1541,10 @@ var OpenmaicFeedback = class {
 			if (canonical(before) !== canonical(after)) throw new OpenmaicError("incomplete-read");
 			const observations = [];
 			const pending = /* @__PURE__ */ new Map();
-			const sessionsByQuestion = /* @__PURE__ */ new Map();
-			for (const attempt of attempts) for (const record of attempt.records) if (record.payload.phase !== "draft") for (const questionId of Object.keys(record.payload.answers)) {
-				const key = canonical([record.sceneId, questionId]);
-				const sessions = sessionsByQuestion.get(key) ?? /* @__PURE__ */ new Set();
-				sessions.add(attempt.id);
-				sessionsByQuestion.set(key, sessions);
-			}
 			let drafts = 0;
 			for (const attempt of attempts) {
 				const grouped = /* @__PURE__ */ new Map();
+				const latest = /* @__PURE__ */ new Map();
 				for (const record of attempt.records) {
 					const payload = payloadSchema.parse(record.payload);
 					if (payload.phase === "draft") {
@@ -1821,20 +1554,42 @@ var OpenmaicFeedback = class {
 					if (!record.sceneId) throw new OpenmaicError("invalid-response");
 					if (payload.results && (new Set(payload.results.map((item) => item.questionId)).size !== payload.results.length || payload.results.some((item) => !Object.hasOwn(payload.answers, item.questionId)))) throw new OpenmaicError("invalid-response");
 					for (const [questionId, answer] of Object.entries(payload.answers)) {
-						const key = canonical([record.sceneId, questionId]);
+						const tuple = canonical([record.sceneId, questionId]);
+						let key = payload.phase === "submitted" ? canonical([
+							record.sceneId,
+							questionId,
+							record.id
+						]) : latest.get(tuple) ?? canonical([
+							record.sceneId,
+							questionId,
+							record.id
+						]);
+						if (payload.phase === "reviewed") {
+							const matches = [...grouped].filter(([, row]) => row.submission && row.submission.sceneId === record.sceneId && Object.hasOwn(row.submission.payload.answers, questionId) && canonical(row.answer) === canonical(answer));
+							if (matches.length === 1) key = matches[0][0];
+							else if (matches.length > 1) {
+								for (const [, row] of matches) row.ambiguous = true;
+								pending.set(canonical([record.sessionId, record.id]), {
+									binding,
+									record,
+									reason: "ambiguous-session"
+								});
+								continue;
+							}
+						}
 						const row = grouped.get(key) ?? {
 							conflict: false,
 							history: [],
 							records: []
 						};
 						row.records.push(record);
-						if (payload.phase === "submitted" && row.submission) row.conflict = true;
-						if (row.answer !== void 0 && canonical(row.answer) !== canonical(answer)) row.conflict = true;
-						if (payload.phase === "submitted" && !row.submission) {
+						if (payload.phase === "submitted") {
 							row.submission = record;
 							row.answer = answer;
+							latest.set(tuple, key);
 						}
 						if (payload.phase === "reviewed") {
+							if (row.answer !== void 0 && canonical(row.answer) !== canonical(answer)) row.conflict = true;
 							row.review = record;
 							row.result = payload.results?.find((item) => item.questionId === questionId) ?? null;
 							row.history.push({
@@ -1849,9 +1604,13 @@ var OpenmaicFeedback = class {
 					}
 				}
 				for (const [tuple, row] of grouped) {
-					const [sceneId, questionId] = z.tuple([z.string(), z.string()]).parse(JSON.parse(tuple));
+					const [sceneId, questionId] = z.tuple([
+						z.string(),
+						z.string(),
+						z.string()
+					]).parse(JSON.parse(tuple));
 					const snapshot = capture.questions.find((item) => item.sceneId === sceneId && item.questionId === questionId);
-					const association = (sessionsByQuestion.get(tuple)?.size ?? 0) > 1 ? "ambiguous-session" : row.conflict ? "conflicting-submissions" : !row.submission || row.history.some((review) => review.seq <= row.submission.seq) ? "missing-submission" : void 0;
+					const association = row.conflict ? "conflicting-submissions" : !row.submission || row.history.some((review) => review.seq <= row.submission.seq) ? "missing-submission" : void 0;
 					if (association) {
 						for (const record of row.records) pending.set(canonical([record.sessionId, record.id]), {
 							binding,
@@ -1882,7 +1641,10 @@ var OpenmaicFeedback = class {
 						createdAt: row.review.createdAt,
 						result: row.result ?? null
 					} : void 0;
-					const grade = gradeOpenmaicAnswer(question.snapshot, row.answer, official?.result);
+					const grade = row.ambiguous ? {
+						result: "unassessed",
+						grading: "pending"
+					} : gradeOpenmaicAnswer(question.snapshot, row.answer, official?.result);
 					observations.push({
 						binding,
 						questionId: openmaicEntityId("q", [
@@ -1894,7 +1656,8 @@ var OpenmaicFeedback = class {
 							binding.bindingId,
 							attempt.id,
 							sceneId,
-							questionId
+							questionId,
+							original.id
 						]),
 						question,
 						source: {
@@ -1925,6 +1688,7 @@ var OpenmaicFeedback = class {
 			await this.authorize(owner, signal);
 			if (observations.length > 500 || pending.size > 2e3) throw new OpenmaicError("read-limit");
 			return {
+				sessions: attempts,
 				revision: digest([after, attempts]),
 				observations,
 				pending: [...pending.values()],
@@ -2058,7 +1822,16 @@ const resultSchema = z.object({
 	verdict: verdictSchema.optional(),
 	quality: courseReviewSchema.optional()
 }).strict().refine((result) => result.status === "rejected" || result.verdict !== void 0, "Passing review requires an independent verdict.");
+/** Validate persisted review receipts before recording them in the workspace database. */
+const courseReviewResultSchema = resultSchema;
 const hash = (value) => createHash("sha256").update(canonical(value)).digest("hex");
+function inputFingerprint(input) {
+	const { workspace: _workspace, ...owner } = input.owner;
+	return hash({
+		...input,
+		owner
+	});
+}
 function semanticQuestion(value) {
 	const q = officialQuestionSchema.parse(value);
 	return {
@@ -2111,7 +1884,7 @@ var CourseReviewer = class {
 	*/
 	async review(input, model, generate, signal) {
 		signal.throwIfAborted();
-		const inputHash = hash(input);
+		const inputHash = inputFingerprint(input);
 		const reviewId = hash([
 			POLICY,
 			inputHash,
@@ -2141,7 +1914,7 @@ var CourseReviewer = class {
 	async accepts(input, quality) {
 		if (!quality.reviewId) return false;
 		const record = resultSchema.safeParse(await this.store.load(quality.reviewId));
-		return record.success && record.data.status === "passed" && record.data.reviewId === quality.reviewId && record.data.inputHash === hash(input) && hash(record.data.quality) === hash(quality);
+		return record.success && record.data.status === "passed" && record.data.reviewId === quality.reviewId && record.data.inputHash === inputFingerprint(input) && hash(record.data.quality) === hash(quality);
 	}
 	/** Confirm that this exact plan and material authorized the original job submission.
 	* @param input - Current plan without generated content.
@@ -2151,7 +1924,7 @@ var CourseReviewer = class {
 	async approvedPlan(input, reviewId) {
 		if (!reviewId) return false;
 		const record = resultSchema.safeParse(await this.store.load(reviewId));
-		return record.success && record.data.status === "passed" && !record.data.quality && record.data.inputHash === hash(input) && record.data.reviewId === reviewId;
+		return record.success && record.data.status === "passed" && !record.data.quality && record.data.inputHash === inputFingerprint(input) && record.data.reviewId === reviewId;
 	}
 	async perform(input, inputHash, reviewId, model, generate, signal) {
 		const rows = questionRows(input);
@@ -2481,4 +2254,4 @@ var OpenmaicGeneration = class {
 	}
 };
 //#endregion
-export { processingSchema as C, uploadSchema as E, pageSchema as S, textbookId as T, panelIntentSchema as _, courseReviewInput as a, TextbookError as b, OpenmaicFeedback as c, readStudentWorkspace as d, OpenmaicConnection as f, panelDisplay as g, nativeMessageHash as h, courseReviewModel as i, gradeOpenmaicAnswer as l, boundedOpenmaicOperation as m, generationRequestSchema as n, reviewQuestionsCurrent as o, OpenmaicError as p, CourseReviewer as r, reviewedCourseRequirement as s, OpenmaicGeneration as t, openmaicEntityId as u, knowledgeGenerationSchema as v, textbookCommand as w, bookSchema as x, knowledgeIndexSchema as y };
+export { panelDisplay as _, courseReviewResultSchema as a, reviewedCourseRequirement as c, openmaicEntityId as d, readStudentWorkspace as f, nativeMessageHash as g, boundedOpenmaicOperation as h, courseReviewModel as i, OpenmaicFeedback as l, OpenmaicError as m, generationRequestSchema as n, courseReviewInput as o, OpenmaicConnection as p, CourseReviewer as r, reviewQuestionsCurrent as s, OpenmaicGeneration as t, gradeOpenmaicAnswer as u, panelIntentSchema as v };

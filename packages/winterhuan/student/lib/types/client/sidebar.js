@@ -71,6 +71,13 @@ export async function apply(context) {
     context.inject(['remote.student', 'remote.studentOpenmaicPlayback'], scope => {
         const store = createStudentDraftStore();
         const generation = {
+            async openCourse(sessionId, id) {
+                const result = await scope.remote.studentOpenmaicPlayback.open(sessionId, id, new AbortController().signal);
+                if (!result.ok)
+                    throw new Error(result.error.message);
+                if (result.value.status !== 'opened')
+                    throw new Error(scope.locale.bind(knowledgeNS)('startFailed'));
+            },
             async create(source) {
                 const workspace = scope.workspaces.list.getSnapshot().items.find(item => item.sessionIds.includes(source));
                 if (!workspace)
@@ -89,7 +96,10 @@ export async function apply(context) {
         scope.slots.inject('student.knowledge.textbooks', () => scope.slots.register({ name: 'student.knowledge.textbooks', locale: knowledgeNS, store: createShelfStore(), inject: () => ({ embedded: true, generation, async pairPhone(id) {
                     return textbookActions(id).pair();
                 } }), children: { 'student.knowledge.tools': { kind: 'single', scope: 'root' } } }, KnowledgeShelf));
-        scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, inject: () => ({ openLesson, pollLesson, openKnowledge, prepareLesson: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'continue', id }, new AbortController().signal); if (!result.ok)
+        scope.slots.inject('student.desk', () => scope.slots.register({ name: 'student.desk', locale: NS, inject: () => ({ openLesson, pollLesson, openKnowledge, finishLesson: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'finish', id }, new AbortController().signal); if (!result.ok)
+                    throw new Error(result.error.message); }, readResult: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'results', id }, new AbortController().signal); if (!result.ok)
+                    throw new Error(result.error.message); return result.value; }, repeatLesson: async (sessionId, id) => { const result = await scope.remote.studentOpenmaicPlayback.repeat(sessionId, id, new AbortController().signal); if (!result.ok)
+                    throw new Error(result.error.message); return result.value; }, prepareLesson: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'continue', id }, new AbortController().signal); if (!result.ok)
                     throw new Error(result.error.message); if (result.value && typeof result.value === 'object' && !Array.isArray(result.value) && result.value.status === 'review-rejected')
                     await askStudent(sessionId, `课程 ${id} 未通过复核。读取原课程与具体原因；尚未提交时修订教学草稿并用 study_course prepare 保存，再继续。已提交的课程保留原记录，说明如何重新选择教材创建替代课程。`); }, resumeRequest: async (sessionId, id) => { await askStudent(sessionId, `请加载 study，用 study_course action=read id=${id} 继续已保存的请求；复用原身份、原教材和已完成阶段，不创建每日计划。`); }, syncLesson: async (sessionId, id) => { const result = await scope.remote.student.course(sessionId, { action: 'sync', id }, new AbortController().signal); if (!result.ok)
                     throw new Error(result.error.message); } }) }, LearningSidebar));

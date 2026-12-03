@@ -1,5 +1,7 @@
 /** Preset-scoped domain capabilities must not affect other Sessions. */
-import { readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { assembleContextFor } from '@deepseek-ai/dsh-agent'
 import * as Persona from '@deepseek-ai/dsh-persona'
 import { Context } from '@deepseek-ai/cordis'
@@ -11,6 +13,7 @@ import SkillRegistry from '@deepseek-ai/dsh-skill'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { expect, it, onTestFinished } from 'vitest'
 import { CredentialProvider } from '@deepseek-ai/dsh-credentials'
+import { StudentRecords } from '../packages/winterhuan/student/src/records/service.ts'
 import { StudentOpenmaic } from '../packages/winterhuan/student/src/openmaic/service.ts'
 import * as student from '../packages/winterhuan/student/src/agent.ts'
 
@@ -37,6 +40,9 @@ it('isolates domain capabilities from Standard and sibling modes, including nati
     async deleteRecord() {}
   }
   await ctx.plugin(EmptyCredentials)
+  const root = await mkdtemp(join(tmpdir(), 'student-domain-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  await ctx.plugin(StudentRecords, { root })
   await ctx.plugin(StudentOpenmaic, { baseUrl: 'https://open.maic.chat', accountBaseUrl: 'https://maic.chat/api', accountRef: 'OPEN_MAIC_USER', passwordRef: 'OPEN_MAIC_PASSWORD', accessCodeRef: 'OPEN_MAIC_ACCESS_CODE', tokenRef: 'OPENMAIC_AUTH_TOKEN', accountId: '', browserProfileRoot: '' })
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(AgentPresets, { default: 'standard' })

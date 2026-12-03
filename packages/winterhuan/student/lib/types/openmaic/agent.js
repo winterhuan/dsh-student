@@ -78,7 +78,7 @@ export async function generateCourse(ctx, args, exec) {
         const input = await courseReviewInput(applicationStudyFiles(exec), workspace, lesson, lessons.file, exec.signal);
         request.requirement = reviewedCourseRequirement(input);
         const model = courseReviewModel(ctx, exec);
-        const review = await ctx.get('studentOpenmaic').reviewer.review(input, model.model, model.generate, exec.signal);
+        const review = await ctx.get('studentOpenmaic').reviewer(workspace).review(input, model.model, model.generate, exec.signal);
         if (review.status !== 'passed')
             return { status: 'review-rejected', submitted: false, lessonId: lesson.id, reviewId: review.reviewId, issues: review.issues };
         request.reviewId = review.reviewId;
@@ -86,6 +86,8 @@ export async function generateCourse(ctx, args, exec) {
         if (latest.observation?.version !== lessons.observation?.version || latest.observation?.targetKey !== lessons.observation?.targetKey)
             throw new Error('The lesson changed during review. Read the current version before submission.');
         await courseReviewInput(applicationStudyFiles(exec), workspace, lesson, lessons.file, exec.signal);
+        const identity = await ctx.get('studentOpenmaic').connection.identity(exec.signal);
+        ctx.get('studentRecords')?.current(workspace).seal(lesson.id, input, review, identity.learnerKey);
     }
     if ((request.requirement?.length ?? 0) > 8000)
         throw new Error('Keep the saved requirement and teaching plan within 8000 characters in total before submitting.');

@@ -79,6 +79,12 @@ export interface KnowledgeBook {
     index: KnowledgeIndex | null;
     indexState: 'current' | 'unreviewed' | 'stale' | 'missing' | 'invalid';
     error?: string;
+    courses?: {
+        id: string;
+        chapterId: string;
+        title: string;
+        state: string;
+    }[];
 }
 /** Catalog and individual page/image requests keep large books off the wire until opened. */
 export type KnowledgeRequest = {

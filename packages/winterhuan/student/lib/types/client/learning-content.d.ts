@@ -1,5 +1,5 @@
 import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
-import type { StudentSessionId } from '../types.ts';
+import type { StudentJsonValue, StudentSessionId } from '../types.ts';
 import type { LessonGenerationStatus, OpenmaicPlaybackResult } from '../openmaic/playback.ts';
 import type { Translate } from './locales.ts';
 type Playback = {
@@ -8,6 +8,9 @@ type Playback = {
     prepareLesson: (sessionId: StudentSessionId, id: string) => Promise<void>;
     resumeRequest?: (sessionId: StudentSessionId, id: string) => Promise<void>;
     syncLesson?: (sessionId: StudentSessionId, id: string) => Promise<void>;
+    repeatLesson?: (sessionId: StudentSessionId, id: string) => Promise<OpenmaicPlaybackResult>;
+    finishLesson?: (sessionId: StudentSessionId, id: string) => Promise<void>;
+    readResult?: (sessionId: StudentSessionId, id: string) => Promise<StudentJsonValue>;
     openKnowledge: () => void;
 };
 /** Display saved interactive courses through the existing authorized resource stream. */

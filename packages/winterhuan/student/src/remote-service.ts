@@ -25,7 +25,7 @@ import { queryWorkspace, queryWorkspaceDashboard, queryJsonData, type WorkspaceQ
 import { readInteractiveLessons, type LearningContent } from './openmaic.ts'
 import { hasCourseWorkspace } from './files/course-validation.ts'
 import { readStudentWorkspace } from './transport.ts'
-import { applicationStudyFiles, workspaceStudyFiles } from './files/application.ts'
+import { applicationStudyFiles } from './files/application.ts'
 import { manualFields, saveManual, type ManualSaveRequest } from './files/manual.ts'
 import { readLessonFile } from './files/lessons.ts'
 import { readWorkspace } from './files/read.ts'
@@ -88,7 +88,9 @@ export class StudentRemote extends TypertRemoteService {
       async list(path, signal) { const resolved = await target(path, signal); return await fs.stat(resolved, signal) ? (await fs.listDir(resolved, signal)).map(({ name, type }) => ({ name, type })) : [] },
       async read(path, signal, limit) { return fs.readBytes(await target(path, signal), signal, limit) },
     }
-    const value = await readKnowledge(cwd, files, request, signal)
+    const records = this.ctx.get('studentRecords')?.current(cwd)
+    const value = await readKnowledge(cwd, records?.files(files) ?? files, request, signal)
+    if (value.kind === 'catalog') for (const book of value.books) book.courses = records?.chapterCourses(book.book.id) ?? []
     return value.kind === 'image' ? value : this.wire(value)
   }
 
@@ -232,7 +234,7 @@ export class StudentRemote extends TypertRemoteService {
       query = { status: read.status, versions: read.files.map(({ path, targetKey, version }) => ({ path, targetKey, version })), issues: read.issues }
       if (hasCourseWorkspace(read)) {
         const { settings } = read.workspace
-        const data: LearningContent = { learnerId: settings.learnerId ?? null, termId: settings.termId, catalog: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, settings.openmaic?.baseUrl, read.workspace), requests: courseRequests(agent.ctx.get('studentRecords')?.current(agent.session.header.cwd!)).filter(row => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80) }
+        const data: LearningContent = { attempts: agent.ctx.get('studentRecords')?.current(agent.session.header.cwd!).results() ?? [], learnerId: settings.learnerId ?? null, termId: settings.termId, catalog: await readInteractiveLessons(applicationStudyFiles({ agent, signal }), signal, settings.openmaic?.baseUrl, read.workspace), requests: courseRequests(agent.ctx.get('studentRecords')?.current(agent.session.header.cwd!)).filter(row => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80) }
         query = { ...query, status: read.status === 'valid' ? 'valid' : 'partial', data }
       }
     } else query = queryWorkspace(read, request, now)
@@ -296,7 +298,7 @@ export class StudentRemote extends TypertRemoteService {
     this.wire(request)
     const records = agent.ctx.get('studentRecords')
     const save = async () => {
-      if (records) await records.migrate({ agent, signal }, workspaceStudyFiles({ agent, signal }))
+      if (records) records.ensure({ agent, signal })
       return saveManual(applicationStudyFiles({ agent, signal }), request, Date.now(), signal)
     }
     const result = records ? await records.run(agent.session.header.cwd!, save) : await save()

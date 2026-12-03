@@ -508,6 +508,7 @@ export interface LearningContent {
     termId: string;
     catalog: InteractiveLessons;
     requests?: import('./records/courses.ts').CourseRequest[];
+    attempts?: import('./records/store.ts').StudyResult[];
 }
 /**
  * Build the settings half of the projection before a file read.

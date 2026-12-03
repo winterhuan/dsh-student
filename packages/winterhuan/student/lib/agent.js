@@ -1,16 +1,16 @@
-import { a as localReviewInput, c as selectedGenerationScope, i as LocalContentReviewer, l as selectedKnowledgeLesson, n as courseOperation, o as agent_exports, s as readKnowledge, u as TextbookStore } from "./courses-xqLxECPa.js";
-import { t as applicationStudyFiles } from "./application-BGyT-Azc.js";
-import { J as canonical, t as readWorkspace } from "./read-B_eiJpyI.js";
-import { d as readStudentWorkspace, h as nativeMessageHash, i as courseReviewModel } from "./generation-HJdBN7gc.js";
-import { a as queryWorkspace } from "./queries-DYdkr9sq.js";
+import { a as localReviewInput, c as selectedGenerationScope, i as LocalContentReviewer, l as selectedKnowledgeLesson, n as courseOperation, o as agent_exports, s as readKnowledge, u as TextbookStore } from "./courses-W22vAv7k.js";
+import { j as canonical, t as readWorkspace } from "./read-DLlsrgAj.js";
+import { t as applicationStudyFiles } from "./application-Cd1Tlpjw.js";
+import { f as readStudentWorkspace, g as nativeMessageHash, i as courseReviewModel } from "./generation-CpMDRPf9.js";
+import { a as queryWorkspace } from "./queries-CAQxcT5q.js";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BUNDLED_SKILL_RANK } from "@deepseek-ai/dsh-skill";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
-import { credentialKey } from "@deepseek-ai/dsh-credentials";
 import { Service } from "@deepseek-ai/cordis";
 import { appendPluginRecord } from "@deepseek-ai/dsh-session";
+import { credentialKey } from "@deepseek-ai/dsh-credentials";
 //#region lib/types/skill-provider.js
 /** Provide the study Skill, teaching references and default textbook pages from the installed package. */
 function createStudySkillProvider() {
@@ -64,7 +64,7 @@ function createStudySkillProvider() {
 function registerCourseTool(ctx) {
 	ctx.effect(() => ctx.tools.register(defineTool({
 		name: "study_course",
-		description: "Manage saved interactive courses through the Host. list/read find requests and retained source; schema gives draft formats; profile/prepare accept a draft file; continue generates or reviews the same course; sync saves original answers before reviewing grades. migrate/backup/restore manage SQLite; restore preserves newer records. Never edit formal learning files.",
+		description: "Manage saved interactive courses through the Host. list/read find requests and retained source; schema gives draft formats; profile/prepare accept a draft file; continue generates or reviews the same course; sync saves original answers before reviewing grades. backup/restore manage the SQLite database; restore preserves newer records. Never edit formal learning files.",
 		parameters: {
 			action: {
 				type: "string",
@@ -78,11 +78,12 @@ function registerCourseTool(ctx) {
 					"prepare",
 					"continue",
 					"sync",
-					"migrate",
+					"finish",
+					"results",
 					"backup",
 					"restore"
 				],
-				description: "Explicit business operation. Reads never start models or migrate."
+				description: "Explicit business operation. results lists separate study attempts and scores; reads never start models."
 			},
 			id: {
 				type: "string",

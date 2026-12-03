@@ -8,6 +8,7 @@ type UseKnowledge = (address: string) => ResourceSnapshot<KnowledgeResource>;
 interface GenerationActions {
     create(source: StudentSessionId): Promise<StudentSessionId>;
     submit(session: StudentSessionId, selection: KnowledgeGeneration, requestId: string): Promise<void>;
+    openCourse?(session: StudentSessionId, courseId: string): Promise<void>;
 }
 interface ReadProps {
     generation?: GenerationActions | undefined;

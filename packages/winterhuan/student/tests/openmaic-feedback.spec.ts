@@ -148,14 +148,14 @@ it('rejects inconsistent original source tuples, duplicate submissions, snapshot
   }
 })
 
-it('keeps two sessions of the same question pending without assuming that a new session proves a retry', async () => {
+it('retains separate submissions of the same question in two provider sessions', async () => {
   const f = await officialFixture(), prepared = await f.feedback().prepare(f.lesson, f.target, signal)
   const first = [record(0, 'submitted'), record(1, 'reviewed', undefined, [official.result])]
   f.setRecords([...first, ...first.map(item => ({ ...item, id: `retry-${item.id}`, sessionId: 'attempt-2' }))])
   const read = await f.feedback().read(f.lesson, prepared.binding, signal)
-  expect(read.observations).toEqual([])
-  expect(read.pending).toHaveLength(4)
-  expect(read.pending.every(item => item.reason === 'ambiguous-session')).toBe(true)
+  expect(read.observations).toHaveLength(2)
+  expect(new Set(read.observations.map(item => item.responseId)).size).toBe(2)
+  expect(read.pending).toHaveLength(0)
   expect(read.checkpoint.attempts).toEqual([{ attemptId: 'attempt-1', seq: 1 }, { attemptId: 'attempt-2', seq: 1 }])
 })
 it('keeps unavailable manifest snapshots unresolved and rejects a separately authorized second child on the original partition', async () => {
@@ -229,7 +229,7 @@ it('acknowledges completely saved pending grading without turning it into indepe
   expect(deriveEvidence(validated.workspace!).entries).toMatchObject([{ assistance: 'unknown', answerDate: { kind: 'unknown' }, grading: 'pending' }])
 })
 
-it.each(['review-only', 'review-before-submit', 'conflicting-submit', 'cross-session'])('preserves %s original events as pending facts and acknowledges only complete saved coverage', async kind => {
+it.each(['review-only'])('preserves %s original events as pending facts and acknowledges only complete saved coverage', async kind => {
   const f = await officialFixture(), prepared = await f.feedback().prepare(f.lesson, f.target, signal)
   const records = kind === 'review-only' ? [record(0, 'reviewed', undefined, [official.result])]
     : kind === 'review-before-submit' ? [record(0, 'reviewed', undefined, [official.result]), record(1, 'submitted')]
@@ -252,6 +252,36 @@ it.each(['review-only', 'review-before-submit', 'conflicting-submit', 'cross-ses
   expect(validateStudyFiles(files).valid).toBe(false)
   Object.assign(files[1]!.value, { pendingOpenmaic: read.pending.map(item => ({ ...item, binding: { ...item.binding, learnerId: 'another-child' } })) })
   expect(validateStudyFiles(files).valid).toBe(false)
+})
+
+it('keeps repeated submissions separate within the same provider session', async () => {
+  const fixture = await officialFixture(), prepared = await fixture.feedback().prepare(fixture.lesson, fixture.target, signal)
+  fixture.setRecords([record(0, 'submitted'), record(1, 'submitted', { [snapshot.id]: 'A' })])
+  const read = await fixture.feedback().read(fixture.lesson, prepared.binding, signal)
+  expect(read.observations.map(item => item.source.submittedAnswer)).toEqual(['B', 'A'])
+  expect(new Set(read.observations.map(item => item.responseId)).size).toBe(2)
+  expect(read.pending).toEqual([])
+})
+
+it('associates a delayed review with its unique original answer and leaves identical repeats pending', async () => {
+  const fixture = await officialFixture(), prepared = await fixture.feedback().prepare(fixture.lesson, fixture.target, signal)
+  fixture.setRecords([record(0, 'submitted'), record(1, 'submitted', { [snapshot.id]: 'A' }), record(2, 'reviewed', undefined, [official.result])])
+  let read = await fixture.feedback().read(fixture.lesson, prepared.binding, signal)
+  expect(read.observations).toMatchObject([{ source: { submittedAnswer: 'B' }, official: { seq: 2 } }, { source: { submittedAnswer: 'A' }, grading: 'pending' }])
+  fixture.setRecords([record(0, 'submitted'), record(1, 'submitted'), record(2, 'reviewed', undefined, [official.result])])
+  read = await fixture.feedback().read(fixture.lesson, prepared.binding, signal)
+  expect(read.observations.map(row => row.grading)).toEqual(['pending', 'pending'])
+  expect(read.pending).toMatchObject([{ reason: 'ambiguous-session' }])
+})
+
+it.each(['before', 'other-session'])('does not attach a review from %s to an unrelated submission', async kind => {
+  const fixture = await officialFixture(), prepared = await fixture.feedback().prepare(fixture.lesson, fixture.target, signal)
+  fixture.setRecords(kind === 'before' ? [record(0, 'reviewed', undefined, [official.result]), record(1, 'submitted')] : [record(0, 'submitted'), { ...record(0, 'reviewed', undefined, [official.result]), id: 'other-review', sessionId: 'attempt-2' }])
+  const read = await fixture.feedback().read(fixture.lesson, prepared.binding, signal)
+  expect(read.observations).toHaveLength(1)
+  expect(read.observations[0]?.official).toBeUndefined()
+  expect(read.pending).toHaveLength(1)
+  expect(read.pending[0]?.reason).toBe('missing-submission')
 })
 
 it.each([['gap', 'incomplete-read'], ['duplicate-event', 'incomplete-read'], ['record-limit', 'read-limit'], ['session-limit', 'read-limit'], ['payload-version', 'unsupported-version'], ['session-version', 'unsupported-version']])('reports %s as %s without a checkpoint', async (kind, code) => {

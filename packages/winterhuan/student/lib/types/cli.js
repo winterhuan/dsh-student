@@ -11,11 +11,11 @@ import { authoringKind, authoringSchema, authoringExample } from "./files/resour
 try {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: { workspace: { type: 'string' }, help: { type: 'boolean' }, url: { type: 'string' }, session: { type: 'string' }, id: { type: 'string' }, draft: { type: 'string' } } });
     if (values.help) {
-        console.log('node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records. Read-only source-derived resources. No writes, revisions, backups or repairs.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|migrate|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.');
+        console.log('node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records. Read-only source-derived resources. No writes, revisions, backups or repairs.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|finish|results|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.');
     }
     else if (values.url) {
         const action = positionals[0];
-        if (positionals.length !== 1 || !['list', 'read', 'validate', 'schema', 'profile', 'prepare', 'continue', 'sync', 'migrate', 'backup', 'restore'].includes(action ?? ''))
+        if (positionals.length !== 1 || !['list', 'read', 'validate', 'schema', 'profile', 'prepare', 'continue', 'sync', 'finish', 'results', 'backup', 'restore'].includes(action ?? ''))
             throw new Error('Choose a course operation; see --help.');
         console.log(JSON.stringify(await callCourseHost(values.url, values.session ?? process.env.DSH_SESSION_ID ?? '', process.env.STUDENT_HOST_COOKIE ?? '', { action: action, ...(values.id ? { id: values.id } : {}), ...(values.draft ? { draftPath: values.draft } : {}) }, AbortSignal.timeout(300000))));
     }

@@ -30,6 +30,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     mini: (sessionId: StudentSessionId, miniId: string, signal?: AbortSignal) => Promise<RemoteResult<{ id: string; html: string; }>>
     open: (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
     progress: (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<LessonGenerationStatus>>
+    repeat: (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
   }
   interface TypertRemoteMap {
     'student/course': (sessionId: StudentSessionId, command: CourseCommand, signal?: AbortSignal) => Promise<RemoteResult<import('./types.ts').StudentJsonValue>>
@@ -49,6 +50,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'studentOpenmaicPlayback/mini': (sessionId: StudentSessionId, miniId: string, signal?: AbortSignal) => Promise<RemoteResult<{ id: string; html: string; }>>
     'studentOpenmaicPlayback/open': (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
     'studentOpenmaicPlayback/progress': (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<LessonGenerationStatus>>
+    'studentOpenmaicPlayback/repeat': (sessionId: StudentSessionId, lessonId: string, signal?: AbortSignal) => Promise<RemoteResult<OpenmaicPlaybackResult>>
   }
   interface TypertRemoteNamespaceMap {
     'student': TypertRemoteNamespace$73747564656e74
@@ -74,6 +76,7 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'studentOpenmaicPlayback/mini': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'miniId': string }, { id: string; html: string; }>
   readonly 'studentOpenmaicPlayback/open': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'lessonId': string }, OpenmaicPlaybackResult>
   readonly 'studentOpenmaicPlayback/progress': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'lessonId': string }, LessonGenerationStatus>
+  readonly 'studentOpenmaicPlayback/repeat': TypertRemoteMethod<{ readonly 'sessionId': StudentSessionId; readonly 'lessonId': string }, OpenmaicPlaybackResult>
 }>
 export default TYPERT_REMOTE
 //# sourceMappingURL=typert.remote-client.d.ts.map

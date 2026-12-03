@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for storage-v2.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/storage-v2.md
+/student-sqlite-v2-schema:
+  en: 913201f271b8aa0b
+  zh: f82bcb5c0e001f68
+/student-sqlite-v2-schema/summary:
+  en: 20bb47cae2d46601
+  zh: 22eca033bb408a1b
+/student-sqlite-v2-schema/contents:
+  en: 6320962bdc0e1ee0
+  zh: 50247deb14a0fcb7
+/student-sqlite-v2-schema/create-and-validate:
+  en: 10a9f032f8e5eead
+  zh: af695c10da34e5c3
+/student-sqlite-v2-schema/table-ownership:
+  en: 816c53f107cec71e
+  zh: 75fa16345c012875
+/student-sqlite-v2-schema/relationships:
+  en: 1097a31c4f4571ae
+  zh: c345074d6cd30c1d
+/student-sqlite-v2-schema/write-transactions:
+  en: bfee0854850aad1f
+  zh: bf70a048bcece8c8
+/student-sqlite-v2-schema/queries-and-scoring:
+  en: 3dae8bf81d7bb1fb
+  zh: ed87c5af78ada73f
+/student-sqlite-v2-schema/backup-and-recovery:
+  en: 79498a6dfdba2b11
+  zh: e0db9b53627118f2
+/student-sqlite-v2-schema/enforcement-and-limits:
+  en: 76add75427efd925
+  zh: bf772b18573bda0c
+/student-sqlite-v2-schema/further-exploration:
+  en: e24badf0c6129066
+  zh: 585b22ae4427693a
+/student-sqlite-v2-schema/dev-note:
+  en: 0dd2b992a91e7dae
+  zh: d9aedaff0e07ee61

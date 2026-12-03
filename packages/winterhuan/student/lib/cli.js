@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { Ct as lessonFileSchema, L as dailyTaskSchema, Qt as stateSchema, Wt as validateCourseWorkspace, Zt as figureSchema, cn as questionFamilySchema, in as capabilityGoalSchema, l as readBackups, on as knowledgeExtensionSchema, r as backupVersions, t as readWorkspace, vt as readLessonFile, z as officialFileSchemas } from "./read-B_eiJpyI.js";
+import { Ht as figureSchema, Nt as officialFileSchemas, Ut as stateSchema, ct as lessonFileSchema, dn as questionFamilySchema, ft as readLessonFile, jt as dailyTaskSchema, l as readBackups, ln as knowledgeExtensionSchema, r as backupVersions, sn as capabilityGoalSchema, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
 import { t as nodeStudyFiles } from "./node-sZCrHR59.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -166,7 +166,7 @@ try {
 			draft: { type: "string" }
 		}
 	});
-	if (values.help) console.log("node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records. Read-only source-derived resources. No writes, revisions, backups or repairs.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|migrate|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.");
+	if (values.help) console.log("node <installed-package>/lib/cli.js validate [--workspace <root>]\nnode <installed-package>/lib/cli.js schema|example <term-settings|block|worksheet|collections|daily-plan|openmaic-lessons|capability-goal|question-family|knowledge-extension|figure>\nWithout --url, validate checks legacy workspace JSON only; use --url to validate active SQLite records. Read-only source-derived resources. No writes, revisions, backups or repairs.\nHost operations: list|read|validate|schema|profile|prepare|continue|sync|finish|results|backup|restore --url <origin> --session <id> [--id <record>] [--draft <path>]. Set STUDENT_HOST_COOKIE; native agents use study_course instead of reading management credentials.");
 	else if (values.url) {
 		const action = positionals[0];
 		if (positionals.length !== 1 || ![
@@ -178,7 +178,8 @@ try {
 			"prepare",
 			"continue",
 			"sync",
-			"migrate",
+			"finish",
+			"results",
 			"backup",
 			"restore"
 		].includes(action ?? "")) throw new Error("Choose a course operation; see --help.");

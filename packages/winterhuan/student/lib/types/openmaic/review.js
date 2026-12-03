@@ -15,7 +15,13 @@ const verdictSchema = z.object({
     issues: z.array(text).max(12),
 }).strip();
 const resultSchema = z.object({ policy: z.literal(POLICY), inputHash: z.string(), reviewId: z.string(), model: z.string(), status: z.enum(['passed', 'rejected']), checkedAt: z.number(), issues: z.array(text), verdict: verdictSchema.optional(), quality: courseReviewSchema.optional() }).strict().refine(result => result.status === 'rejected' || result.verdict !== undefined, 'Passing review requires an independent verdict.');
+/** Validate persisted review receipts before recording them in the workspace database. */
+export const courseReviewResultSchema = resultSchema;
 const hash = (value) => createHash('sha256').update(canonical(value)).digest('hex');
+function inputFingerprint(input) {
+    const { workspace: _workspace, ...owner } = input.owner;
+    return hash({ ...input, owner });
+}
 function semanticQuestion(value) {
     const q = officialQuestionSchema.parse(value);
     return { type: q.type, question: q.question, options: (q.options ?? []).map(o => ({ value: o.value, label: o.label })), answer: typeof q.answer === 'string' ? [q.answer] : q.answer, analysis: q.analysis ?? '' };
@@ -53,7 +59,7 @@ export class CourseReviewer {
      */
     async review(input, model, generate, signal) {
         signal.throwIfAborted();
-        const inputHash = hash(input);
+        const inputHash = inputFingerprint(input);
         const reviewId = hash([POLICY, inputHash, model]);
         const saved = resultSchema.safeParse(await this.store.load(reviewId));
         if (saved.success && saved.data.reviewId === reviewId && saved.data.inputHash === inputHash && saved.data.model === model)
@@ -83,7 +89,7 @@ export class CourseReviewer {
         if (!quality.reviewId)
             return false;
         const record = resultSchema.safeParse(await this.store.load(quality.reviewId));
-        return record.success && record.data.status === 'passed' && record.data.reviewId === quality.reviewId && record.data.inputHash === hash(input) && hash(record.data.quality) === hash(quality);
+        return record.success && record.data.status === 'passed' && record.data.reviewId === quality.reviewId && record.data.inputHash === inputFingerprint(input) && hash(record.data.quality) === hash(quality);
     }
     /** Confirm that this exact plan and material authorized the original job submission.
      * @param input - Current plan without generated content.
@@ -94,7 +100,7 @@ export class CourseReviewer {
         if (!reviewId)
             return false;
         const record = resultSchema.safeParse(await this.store.load(reviewId));
-        return record.success && record.data.status === 'passed' && !record.data.quality && record.data.inputHash === hash(input) && record.data.reviewId === reviewId;
+        return record.success && record.data.status === 'passed' && !record.data.quality && record.data.inputHash === inputFingerprint(input) && record.data.reviewId === reviewId;
     }
     async perform(input, inputHash, reviewId, model, generate, signal) {
         const rows = questionRows(input);

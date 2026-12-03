@@ -1,6 +1,7 @@
 /** Library chrome; textbook excerpts keep their source language. */
 export const NS = 'studentKnowledge' as const
 export const zh = {
+  existingCourses: '本章已有课程',
   title: '学习知识库', subtitle: '从课本出发，把单元、知识点和来源连在一起',
   thisUnit: '以本单元为范围', thisChapter: '基于整课内容', course: '生成互动课程', widget: '生成问题学习',
   startLesson: '学习这一课', starting: '正在打开学习', startFailed: '未能开始，请重试', proofreadFirst: '本课页面校对完成后可开始学习', learningSessionRequired: '请先打开智能学习模式的会话',
@@ -30,6 +31,7 @@ export const zh = {
   copy: '复制', copied: '已复制',
 }
 export const en: Record<keyof typeof zh, string> = {
+  existingCourses: 'Courses for this chapter',
   title: 'Learning knowledge base', subtitle: 'Connect textbooks, units, concepts and their sources',
   thisUnit: 'For this unit', thisChapter: 'For the whole lesson', course: 'Generate interactive course', widget: 'Generate widget-based problems',
   startLesson: 'Learn this lesson', starting: 'Opening learning', startFailed: 'Could not start. Please retry.', proofreadFirst: 'Proofread this lesson’s pages before starting', learningSessionRequired: 'Open a session in Student mode first',

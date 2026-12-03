@@ -1,6 +1,32 @@
 import { z } from 'zod';
 import { OpenmaicConnection } from './connection.ts';
 import { feedbackBindingSchema, feedbackCheckpointSchema, officialAnswerSchema, officialResultSchema, openmaicQuestionSchema, type OpenmaicInputObservation, type OpenmaicGrading, type PendingOpenmaic } from './feedback-schema.ts';
+declare const recordSchema: z.ZodObject<{
+    id: z.ZodString;
+    sessionId: z.ZodString;
+    seq: z.ZodNumber;
+    createdAt: z.ZodString;
+    sceneId: z.ZodOptional<z.ZodString>;
+    payload: z.ZodObject<{
+        payloadVersion: z.ZodLiteral<1>;
+        phase: z.ZodEnum<{
+            draft: "draft";
+            submitted: "submitted";
+            reviewed: "reviewed";
+        }>;
+        answers: z.ZodRecord<z.ZodString, z.ZodUnion<readonly [z.ZodString, z.ZodArray<z.ZodString>]>>;
+        results: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            questionId: z.ZodString;
+            correct: z.ZodNullable<z.ZodBoolean>;
+            status: z.ZodEnum<{
+                correct: "correct";
+                incorrect: "incorrect";
+            }>;
+            earned: z.ZodNumber;
+            aiComment: z.ZodOptional<z.ZodString>;
+        }, z.core.$catchall<z.ZodType<import("../types.ts").StudentJsonValue, unknown, z.core.$ZodTypeInternals<import("../types.ts").StudentJsonValue, unknown>>>>>>;
+    }, z.core.$catchall<z.ZodJSONSchema>>;
+}, z.core.$catchall<z.ZodJSONSchema>>;
 declare const documentSchema: z.ZodObject<{
     dslVersion: z.ZodLiteral<"0.3.0">;
     stage: z.ZodObject<{
@@ -34,6 +60,10 @@ export interface OpenmaicPreparation {
 }
 /** Bounded independent source read, including the exact replay checkpoint candidate. */
 export interface OpenmaicFeedbackRead {
+    sessions?: {
+        id: string;
+        records: z.infer<typeof recordSchema>[];
+    }[];
     revision: string;
     observations: OpenmaicInputObservation[];
     pending: PendingOpenmaic[];

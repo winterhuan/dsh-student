@@ -50,7 +50,7 @@ export type KnowledgeConcept = KnowledgeIndex['concepts'][number]
 /** Lightweight page metadata for navigation before fetching its revision's content. */
 export type KnowledgePage = Pick<TextbookPage, 'id' | 'position' | 'printedPage' | 'revision' | 'status'> & { hasContent: boolean }
 /** Source pages remain available when the index cannot be used; indexState explains why. */
-export interface KnowledgeBook { book: Textbook; pages: KnowledgePage[]; index: KnowledgeIndex | null; indexState: 'current' | 'unreviewed' | 'stale' | 'missing' | 'invalid'; error?: string }
+export interface KnowledgeBook { book: Textbook; pages: KnowledgePage[]; index: KnowledgeIndex | null; indexState: 'current' | 'unreviewed' | 'stale' | 'missing' | 'invalid'; error?: string; courses?: { id: string; chapterId: string; title: string; state: string }[] }
 /** Catalog and individual page/image requests keep large books off the wire until opened. */
 export type KnowledgeRequest = { kind: 'catalog' } | { kind: 'page'; bookId: string; pageId: string; revision: number } | { kind: 'image'; bookId: string; pageId: string; revision: number; image: 'original' | 'asset'; index: number }
 /** Authorized catalog, revision-bound Markdown, or base64 image content for one request. */

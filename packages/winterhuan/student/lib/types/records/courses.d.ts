@@ -39,7 +39,7 @@ declare const requestSchema: z.ZodObject<{
 export type CourseRequest = z.infer<typeof requestSchema>;
 /** Small commands shared by native tools, the authenticated CLI and Client. */
 export interface CourseCommand {
-    action: 'list' | 'read' | 'validate' | 'schema' | 'profile' | 'prepare' | 'continue' | 'sync' | 'migrate' | 'backup' | 'restore';
+    action: 'list' | 'read' | 'validate' | 'schema' | 'profile' | 'prepare' | 'continue' | 'sync' | 'finish' | 'results' | 'backup' | 'restore';
     id?: string;
     draftPath?: string;
 }

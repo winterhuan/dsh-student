@@ -1,60 +1,59 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { expect, it, onTestFinished } from 'vitest'
 import { StudentRecordStore } from '../src/records/store.ts'
 import { nodeStudyFiles } from '../src/files/node.ts'
+import { NOW, setup } from './fixtures.ts'
 
-async function fixture() {
+async function createFixture() {
   const root = await mkdtemp(join(tmpdir(), 'student-record-store-'))
   const stores: StudentRecordStore[] = []
-  const open = (name = 'records.sqlite') => { const store = new StudentRecordStore(join(root, name)); stores.push(store); return store }
+  const open = (name = 'records.sqlite') => { const store = new StudentRecordStore(join(root, name), root); stores.push(store); return store }
+  const settings = { format: 2, kind: 'term-settings', learnerId: 'child', termId: 'term-1', revision: 1, updatedAt: NOW, profile: setup.profile, materials: [], courses: [] }
   onTestFinished(async () => { for (const store of stores) store.close(); await rm(root, { recursive: true, force: true }) })
-  return { root, open }
+  return { root, open, settings, change: (revision: number, expected: string | null) => ({ path: '.study/settings.json', body: JSON.stringify({ ...settings, revision }), expected }) }
 }
 
-it('rolls back a conflicting multi-record operation and observes another connection after restart', async () => {
-  const f = await fixture(), store = f.open()
-  store.initialize([{ path: '.study/settings.json', body: 'original' }])
-  expect(() => store.commit([{ path: '.study/blocks/a.json', body: 'answer', expected: null }, { path: '.study/settings.json', body: 'wrong', expected: '2' }])).toThrow('changed')
-  expect(store.read('.study/blocks/a.json')).toBeUndefined()
-  store.commit([{ path: '.study/blocks/a.json', body: 'answer', expected: null }, { path: '.study/settings.json', body: 'updated', expected: '1' }])
-  const reopened = f.open()
-  expect(reopened.initialized).toBe(true)
-  expect(reopened.read('.study/blocks/a.json')?.body).toBe('answer')
-  expect(reopened.read('.study/settings.json')?.revision).toBe(2)
-  expect(() => reopened.commit([{ path: '.study/settings.json', body: 'stale', expected: '1' }])).toThrow('changed')
+it('writes learner and term entities atomically and rejects stale revisions across connections', async () => {
+  const fixture = await createFixture()
+  const store = fixture.open()
+  store.commit([fixture.change(1, null)])
+  expect(() => store.commit([fixture.change(2, '1'), { path: '.study/blocks/missing.json', body: '{}', expected: null }])).toThrow()
+  expect(store.read('.study/settings.json')?.revision).toBe(1)
+  store.commit([fixture.change(2, '1')])
+  expect(fixture.open().read('.study/settings.json')?.revision).toBe(2)
+  expect(() => fixture.open().commit([fixture.change(3, '1')])).toThrow('changed')
+  const database = new DatabaseSync(store.path, { readOnly: true })
+  try {
+    expect(database.prepare('SELECT learner_id FROM learners').all()).toEqual([{ learner_id: 'child' }])
+    expect(database.prepare('SELECT learner_id,term_id FROM terms').all()).toEqual([{ learner_id: 'child', term_id: 'term-1' }])
+    expect(database.prepare("SELECT name FROM sqlite_schema WHERE name='records'").get()).toBeUndefined()
+  } finally { database.close() }
 })
 
-it('makes initialization atomic and does not overwrite a completed import', async () => {
-  const f = await fixture(), store = f.open()
-  expect(() => store.initialize([{ path: '.study/settings.json', body: 'one' }, { path: '.study/settings.json', body: 'duplicate' }])).toThrow()
-  expect(store.initialized).toBe(false)
-  expect(store.rows()).toEqual([])
-  store.initialize([{ path: '.study/settings.json', body: 'first' }])
-  store.initialize([{ path: '.study/settings.json', body: 'replacement' }])
-  expect(store.read('.study/settings.json')?.body).toBe('first')
+
+it('rejects a v1 database without replacing its records', async () => {
+  const fixture = await createFixture(), path = join(fixture.root, 'old.sqlite')
+  const database = new DatabaseSync(path)
+  database.exec("CREATE TABLE records(path TEXT PRIMARY KEY,body TEXT); INSERT INTO records VALUES('original','retained'); PRAGMA user_version=1")
+  expect(() => new StudentRecordStore(path)).toThrow('fresh v2')
+  expect(database.prepare('SELECT body FROM records').get()).toEqual({ body: 'retained' })
+  database.close()
 })
 
-it('backs up committed WAL records without losing later writes', async () => {
-  const f = await fixture(), store = f.open()
-  store.initialize([])
-  store.commit([{ path: '.study/blocks/first.json', body: 'first answer', expected: null }])
-  await store.backup(join(f.root, 'backup.sqlite'))
-  store.commit([{ path: '.study/blocks/second.json', body: 'second answer', expected: null }])
-  const backup = f.open('backup.sqlite')
-  expect(backup.rows().map(row => row.body)).toEqual(['first answer'])
-  expect(store.rows().map(row => row.body)).toEqual(['first answer', 'second answer'])
-})
-
-it('isolates formal records from workspace writes and rejects a stale validation snapshot', async () => {
-  const f = await fixture(), store = f.open()
-  store.initialize([{ path: '.study/settings.json', body: 'host data' }])
-  const files = store.files(nodeStudyFiles(f.root)), signal = new AbortController().signal
-  expect(Buffer.from(await files.read('.study/settings.json', signal, 100)).toString()).toBe('host data')
-  expect(files.remove).toBeUndefined()
+it('backs up WAL commits and keeps projection reads separate from workspace files', async () => {
+  const fixture = await createFixture(), store = fixture.open()
+  store.commit([fixture.change(1, null)])
+  await store.backup(join(fixture.root, 'backup.sqlite'))
+  store.commit([fixture.change(2, '1')])
+  expect(fixture.open('backup.sqlite').read('.study/settings.json')?.revision).toBe(1)
+  const files = store.files(nodeStudyFiles(fixture.root))
+  expect(JSON.parse(Buffer.from(await files.read('.study/settings.json', new AbortController().signal, 10000)).toString()).revision).toBe(2)
   const snapshot = store.rows().map(({ path, revision }) => ({ path, revision }))
-  store.commit([{ path: '.study/blocks/concurrent.json', body: 'new', expected: null }])
-  expect(() => store.commit([{ path: '.study/settings.json', body: 'stale', expected: '1' }], snapshot)).toThrow('validation')
-  expect(() => store.commit([{ path: '.study/blocks/../settings.json', body: 'bad', expected: null }])).toThrow('path')
+  store.commit([fixture.change(3, '2')])
+  expect(() => store.commit([fixture.change(4, '3')], snapshot)).toThrow('validation')
+  expect(() => store.commit([{ path: '.study/blocks/../settings.json', body: '{}', expected: null }])).toThrow('path')
+  store.verifyIntegrity()
 })

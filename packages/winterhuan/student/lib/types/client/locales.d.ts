@@ -3,6 +3,13 @@ export declare const zh: {
     contentTitle: string;
     contentSync: string;
     contentSynced: string;
+    contentRepeat: string;
+    contentResult: string;
+    contentPending: string;
+    contentFinish: string;
+    contentCompleted: string;
+    contentAnswers: string;
+    contentAnswer: string;
     contentChoose: string;
     contentCourses: string;
     contentPreparing: string;

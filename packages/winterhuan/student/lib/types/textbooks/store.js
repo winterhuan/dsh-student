@@ -1,7 +1,8 @@
 /** Durable Markdown revisions, original photos and compare-and-swap page records. */
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, open, realpath, link, unlink } from 'node:fs/promises';
+import { lstat, mkdir, open, realpath, link, unlink, rename } from 'node:fs/promises';
+import { z } from 'zod';
 import { dirname, join, relative, sep } from 'node:path';
 import sharp from 'sharp';
 import { fromMarkdown } from 'mdast-util-from-markdown';
@@ -12,10 +13,12 @@ const signal = () => new AbortController().signal;
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const bookPath = (id) => `${root}/${textbookId.parse(id)}`;
 const pagePath = (bookId, pageId) => `${bookPath(bookId)}/pages/${textbookId.parse(pageId)}`;
+const replacements = new Set();
 /** A workspace-bound store. Metadata writes use the existing DSH filesystem CAS. */
 export class TextbookStore {
     workspace;
     files;
+    replacing = false;
     constructor(workspace, files) {
         this.workspace = workspace;
         this.files = files;
@@ -87,6 +90,8 @@ export class TextbookStore {
     }
     /** Read a page, verifying its stored ownership matches the requested path. */
     async page(bookId, pageId) {
+        if (!this.replacing)
+            await this.recover(bookId, pageId);
         const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse);
         if (!record || record.value.id !== pageId || record.value.bookId !== bookId)
             throw new TextbookError('missing', '课本页面不存在。');
@@ -223,7 +228,7 @@ export class TextbookStore {
         if (book.confirmedAt !== undefined)
             await this.updateBook({ ...book, confirmedAt: undefined }, book.revision);
         await this.write(`${path}/page.json`, page);
-        return page;
+        return this.page(request.bookId, request.pageId);
     }
     /** Save cropped illustrations and a Markdown revision without replacing an existing human edit. */
     async parsed(page, markdown, issues, crops) {
@@ -243,7 +248,16 @@ export class TextbookStore {
         }
         markdown = markdown.replace(/asset:(\d+)\b/gu, (reference, number) => assets[Number(number) - 1] ? `../assets/${id}-${number}.png` : reference);
         this.validateMarkdown(markdown, assets);
-        const content = { path: `${base}/revisions/${id}.md`, assets, issues, source: 'agent' };
+        const content = { path: current.content ? `${base}/pending/${id}.md` : `${base}/content/current.md`, assets, issues, source: 'agent' };
+        if (!current.content) {
+            try {
+                await unlink(await this.binaryPath(content.path, true));
+            }
+            catch (error) {
+                if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT'))
+                    throw error;
+            }
+        }
         await this.put(content.path, Buffer.from(markdown));
         return this.savePage({ ...current, status: 'review', error: undefined, ...(current.content ? { candidate: content } : { content }) }, current.revision);
     }
@@ -333,9 +347,94 @@ export class TextbookStore {
         if (!previous)
             throw new TextbookError('invalid', '页面尚无可校对的解析结果。');
         this.validateMarkdown(command.markdown, previous.assets);
-        const content = { ...previous, path: `${pagePath(book.id, page.id)}/revisions/${randomUUID()}.md`, source: 'manual', issues: command.confirm ? [] : previous.issues };
-        await this.put(content.path, Buffer.from(command.markdown));
-        return { page: await this.savePage({ ...page, content, candidate: undefined, position: command.position, printedPage: command.printedPage, status: command.confirm ? 'confirmed' : 'review', error: undefined }, page.revision), markdown: command.markdown };
+        const content = { ...previous, path: `${pagePath(book.id, page.id)}/content/current.md`, source: 'manual', issues: command.confirm ? [] : previous.issues };
+        const next = { ...page, content, candidate: undefined, position: command.position, printedPage: command.printedPage, status: command.confirm ? 'confirmed' : 'review', error: undefined };
+        const target = await this.binaryPath(content.path, true), journal = `${target}.recovery.json`, previousPath = `${target}.previous`, pendingPath = `${target}.pending`;
+        if (replacements.has(target))
+            throw new TextbookError('conflict', '页面正在保存，请稍后重试。');
+        replacements.add(target);
+        this.replacing = true;
+        try {
+            await this.put(`${content.path}.previous`, await this.bytes(content.path));
+            const file = await open(pendingPath, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+            try {
+                await file.writeFile(command.markdown);
+                await file.sync();
+            }
+            finally {
+                await file.close();
+            }
+            const receipt = await open(journal, 'wx', 0o600);
+            try {
+                await receipt.writeFile(JSON.stringify({ revision: page.revision + 1, sha256: hash(command.markdown), content, status: next.status, position: next.position, printedPage: next.printedPage }));
+                await receipt.sync();
+            }
+            finally {
+                await receipt.close();
+            }
+            await rename(pendingPath, target);
+            await this.syncDirectory(dirname(target));
+            const saved = await this.savePage(next, page.revision);
+            return { page: saved, markdown: command.markdown };
+        }
+        finally {
+            this.replacing = false;
+            replacements.delete(target);
+            await this.recover(book.id, page.id);
+            for (const path of [previousPath, pendingPath])
+                await unlink(path).catch(error => { if (error.code !== 'ENOENT')
+                    throw error; });
+        }
+    }
+    async syncDirectory(path) {
+        if (process.platform === 'win32')
+            return;
+        const directory = await open(path, constants.O_RDONLY);
+        try {
+            await directory.sync();
+        }
+        finally {
+            await directory.close();
+        }
+    }
+    async recover(bookId, pageId) {
+        const relativePath = `${pagePath(bookId, pageId)}/content/current.md`;
+        let target;
+        try {
+            target = await this.binaryPath(relativePath, false);
+        }
+        catch (error) {
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+                return;
+            throw error;
+        }
+        if (replacements.has(target))
+            throw new TextbookError('conflict', '页面正在保存，请稍后重试。');
+        const journal = `${target}.recovery.json`;
+        let bytes;
+        try {
+            bytes = (await this.bytes(`${relativePath}.recovery.json`)).toString('utf8');
+        }
+        catch (error) {
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+                return;
+            throw error;
+        }
+        const receipt = z.object({ revision: z.number(), sha256: z.string(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes));
+        const record = await this.load(`${pagePath(bookId, pageId)}/page.json`, pageSchema.parse);
+        const committed = record && record.value.revision >= receipt.revision && JSON.stringify(record.value.content) === JSON.stringify(receipt.content) && hash(await this.bytes(relativePath)) === receipt.sha256;
+        if (!committed) {
+            if (record && record.value.revision >= receipt.revision)
+                throw new TextbookError('conflict', '正文恢复与已保存记录不一致，请保留恢复文件并核对。');
+            await this.bytes(`${relativePath}.previous`);
+            await rename(`${target}.previous`, target);
+        }
+        else
+            await unlink(`${target}.previous`).catch(error => { if (error.code !== 'ENOENT')
+                throw error; });
+        await this.syncDirectory(dirname(target));
+        await unlink(journal);
+        await this.syncDirectory(dirname(target));
     }
 }
 //# sourceMappingURL=store.js.map

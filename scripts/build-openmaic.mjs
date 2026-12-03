@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'tsdown'
 
 const packageRoot = fileURLToPath(new URL('../packages/winterhuan/student/', import.meta.url))
+await mkdir(join(packageRoot, 'lib'), { recursive: true })
+await cp(join(packageRoot, 'src/records/schema.sql'), join(packageRoot, 'lib/schema.sql'))
 const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
 const require = createRequire(join(packageRoot, 'package.json'))
 const originalRoot = dirname(require.resolve('@openmaic/dsh-openmaic/package.json'))

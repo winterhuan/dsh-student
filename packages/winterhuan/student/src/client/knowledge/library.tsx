@@ -17,6 +17,7 @@ type UseKnowledge = (address: string) => ResourceSnapshot<KnowledgeResource>
 interface GenerationActions {
   create(source: StudentSessionId): Promise<StudentSessionId>
   submit(session: StudentSessionId, selection: KnowledgeGeneration, requestId: string): Promise<void>
+  openCourse?(session: StudentSessionId, courseId: string): Promise<void>
 }
 interface ReadProps { generation?: GenerationActions | undefined; embedded?: boolean; sessionId: StudentSessionId; useResource: UseKnowledge; t: Translate; refresh: number; retry: () => void; startLesson?: ((sessionId: StudentSessionId, selection: KnowledgeLessonSelection, requestId: string) => Promise<void>) | undefined }
 interface Selection { bookId: string; lessonId: string; conceptId?: string | undefined; pageId: string; mode: Mode; view: View }
@@ -122,6 +123,7 @@ function Inspector(props: BookProps) {
     {!props.embedded && lesson && !lesson.supplemental && <StartLesson key={`${props.sessionId}:${book.book.id}:${lesson.id}:${book.index?.review.candidateSha256}`} {...props} lesson={lesson} />}
     <section aria-label={t('associated')}>
       {lesson && !lesson.supplemental && <GenerateLearning key={JSON.stringify([props.sessionId, book.book.id, book.index?.review.candidateSha256, lesson.id])} {...props} target={{ lessonId: lesson.id }} label={lesson.title} />}
+      {lesson && <ChapterCourses {...props} chapterId={lesson.id} />}
       <div className={css.pageConcepts}><p className={css.eyebrow}>{t('associated')}</p>{conceptsFor(book, lesson?.id ?? '').map(item => <Button key={item.id} size="sm" variant={concept?.id === item.id ? 'primary' : 'outline'} onClick={() => chooseConcept(props, item)}>{item.name}</Button>)}</div>
     </section>
     {concept && selection.view === 'reading' && <Button variant="outline" className={css.mapAction} onClick={() => select({ ...selection, view: 'map' })}>{t('exploreMap')} →</Button>}
@@ -134,6 +136,13 @@ function Inspector(props: BookProps) {
       <p className={css.note}>{t('associationNote')}</p>
     </div>}
   </aside>
+}
+
+function ChapterCourses({ book, chapterId, generation, sessionId, t }: ReadProps & { book: KnowledgeBook; chapterId: string }) {
+  const [pending, setPending] = useState(false), [error, setError] = useState('')
+  const courses = book.courses?.filter(course => course.chapterId === chapterId) ?? []
+  if (!courses.length) return null
+  return <div><h3>{t('existingCourses')}</h3>{courses.map(course => <Button key={course.id} variant="outline" disabled={pending || course.state !== 'published' || !generation?.openCourse} onClick={() => { setPending(true); setError(''); void generation!.openCourse!(sessionId, course.id).catch(reason => setError(reason instanceof Error ? reason.message : t('startFailed'))).finally(() => setPending(false)) }}>{course.title}</Button>)}{error && <p role="alert">{error}</p>}</div>
 }
 
 function GenerateLearning({ book, target, label, sessionId, generation, embedded, t }: ReadProps & { book: KnowledgeBook; target: KnowledgeGeneration['target']; label: string }) {

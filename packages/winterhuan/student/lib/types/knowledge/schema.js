@@ -8,7 +8,9 @@ export const knowledgeLessonSelectionSchema = z.object({ bookId: textbookId, les
 /** A directory lookup is pinned to the reviewed revision the learner saw. */
 export const knowledgeGenerationSchema = knowledgeLessonSelectionSchema.omit({ lessonId: true }).extend({
     target: z.union([z.object({ unit: text }).strict(), z.object({ lessonId: textbookId }).strict()]),
-    mode: z.enum(['course', 'widget']),
+    mode: z.literal('course'),
+    requirement: text.optional(),
+    pageIds: z.array(textbookId).min(1).max(2000).optional(),
 }).strict();
 const fingerprint = z.object({ id: textbookId, sha256: digest, contentSha256: digest, contentPath: z.string().max(300), position: z.number().int().positive() }).strict();
 const lesson = z.object({ id: textbookId, unit: text, title: text, pageIds: z.array(textbookId).min(1).max(2000), supplemental: z.boolean() }).strict();

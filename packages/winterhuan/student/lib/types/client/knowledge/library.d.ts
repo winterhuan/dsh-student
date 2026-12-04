@@ -52,7 +52,7 @@ export declare function useLibraryWorkspace<T extends {
     selectWorkspace: (cwd: string) => void;
 };
 type Props = PropsRuntime<'main'> & PropsLocale<typeof NS> & PropsRenderSlots<'student.knowledge.tools'> & Pick<ReadProps, 'startLesson' | 'embedded' | 'generation'> & {
-    subject?: import('../../curriculum.ts').CurriculumSubject | 'all';
+    subject?: ('math' | 'chinese' | 'english') | 'all';
     shelf?: ShelfOptions;
     maintenance?: boolean;
     workspaceSessionId?: StudentSessionId;

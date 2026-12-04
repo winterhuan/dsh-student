@@ -288,7 +288,7 @@ export class TextbookStore {
       const file = await open(pendingPath, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600)
       try { await file.writeFile(command.markdown); await file.sync() } finally { await file.close() }
       const receipt = await open(journal, 'wx', 0o600)
-      try { await receipt.writeFile(JSON.stringify({ revision: page.revision + 1, sha256: hash(command.markdown), content, status: next.status, position: next.position, printedPage: next.printedPage })); await receipt.sync() } finally { await receipt.close() }
+      try { await receipt.writeFile(JSON.stringify({ revision: page.revision + 1, sha256: hash(command.markdown), previousSha256: hash(await this.bytes(content.path)), content, status: next.status, position: next.position, printedPage: next.printedPage })); await receipt.sync() } finally { await receipt.close() }
       await rename(pendingPath, target)
       await this.syncDirectory(dirname(target))
       const saved = await this.savePage(next, page.revision)
@@ -313,13 +313,17 @@ export class TextbookStore {
     const journal = `${target}.recovery.json`
     let bytes: string
     try { bytes = (await this.bytes(`${relativePath}.recovery.json`)).toString('utf8') } catch (error) { if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return; throw error }
-    const receipt = z.object({ revision: z.number(), sha256: z.string(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes))
+    const receipt = z.object({ revision: z.number(), sha256: z.string(), previousSha256: z.string().optional(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes))
     const record = await this.load(recordPath, pageSchema.parse)
     const committed = record && record.value.revision >= receipt.revision && JSON.stringify(record.value.content) === JSON.stringify(receipt.content) && hash(await this.bytes(relativePath)) === receipt.sha256
     if (!committed) {
       if (record && record.value.revision >= receipt.revision) throw new TextbookError('conflict', '正文恢复与已保存记录不一致，请保留恢复文件并核对。')
-      await this.bytes(`${relativePath}.previous`)
-      await rename(`${target}.previous`, target)
+      try {
+        await this.bytes(`${relativePath}.previous`)
+        await rename(`${target}.previous`, target)
+      } catch (error) {
+        if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT') || !receipt.previousSha256 || hash(await this.bytes(relativePath)) !== receipt.previousSha256) throw error
+      }
     } else await unlink(`${target}.previous`).catch(error => { if (error.code !== 'ENOENT') throw error })
     await this.syncDirectory(dirname(target))
     await unlink(journal)

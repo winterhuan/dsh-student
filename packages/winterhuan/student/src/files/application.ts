@@ -4,11 +4,9 @@ import { formalRecordPath } from '../records/store.ts'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type { StudyFiles } from './read.ts'
-import { StudyBackupRetention } from './backup-retention.ts'
-import { StudyReadCacheOwner } from './cache-owner.ts'
 
 /**
- * Bind official-file reads and guarded manual writes to the calling execution world.
+ * Bind official-file reads and guarded textbook writes to the calling execution world.
  * @param exec - current registered agent and cancellation signal.
  * @returns filesystem adapter that preserves DSH containment and write policy.
  */
@@ -20,8 +18,6 @@ export function workspaceStudyFiles(exec: Pick<ToolExecution, 'agent' | 'signal'
   if (!availableFs || !policy) throw new Error('Student requires the DSH filesystem and sandbox policy services.')
   const fs = availableFs
   const cwd = agent.session.header.cwd
-  const retention = agent.ctx.root.get('studentBackups') ?? new StudyBackupRetention(agent.ctx.root)
-  const cache = agent.ctx.root.get('studentReadCache') ?? new StudyReadCacheOwner(agent.ctx.root)
   async function target(path: string, signal: AbortSignal) {
     const root = await fs.resolve(cwd, { signal })
     const resolved = await fs.resolve(path, { cwd, signal })
@@ -29,8 +25,6 @@ export function workspaceStudyFiles(exec: Pick<ToolExecution, 'agent' | 'signal'
     return resolved
   }
   return {
-    cache: cache.cache,
-    backupRetention: retention,
     async stat(path, signal) { const resolved = await target(path, signal); const info = await fs.stat(resolved, signal); return info ? { ...info, targetKey: resolved.targetKey } : undefined },
     async list(path, signal) { const resolved = await target(path, signal); if (!await fs.stat(resolved, signal)) return []; return (await fs.listDir(resolved, signal)).map(entry => ({ name: entry.name, type: entry.type })) },
     async read(path, signal, limit) { return fs.readBytes(await target(path, signal), signal, limit) },
@@ -52,7 +46,7 @@ export function applicationStudyFiles(exec: Pick<ToolExecution, 'agent' | 'signa
   return { ...files, async write(path, body, intent, signal) {
     if (!formalRecordPath(path)) return files.write!(path, body, intent, signal)
     records.assertProtected(exec)
-    await records.commit(store, source, [{ path, body, expected: 'version' in intent ? String(intent.version) : null }], signal)
+    await records.commit(store, [{ path, body, expected: 'version' in intent ? String(intent.version) : null }], signal)
     return String(store.read(path)!.revision) as import('@deepseek-ai/dsh-fs').FsVersion
   } }
 }

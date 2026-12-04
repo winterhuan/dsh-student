@@ -72,9 +72,11 @@ function ChapterCourses({ book, chapterId, generation, sessionId, t }) {
     const courses = book.courses?.filter(course => course.chapterId === chapterId) ?? [];
     if (!courses.length)
         return null;
-    return _jsxs("div", { children: [_jsx("h3", { children: t('existingCourses') }), courses.map(course => _jsx(Button, { variant: "outline", disabled: pending || course.state !== 'published' || !generation?.openCourse, onClick: () => { setPending(true); setError(''); void generation.openCourse(sessionId, course.id).catch(reason => setError(reason instanceof Error ? reason.message : t('startFailed'))).finally(() => setPending(false)); }, children: course.title }, course.id)), error && _jsx("p", { role: "alert", children: error })] });
+    return _jsxs("div", { children: [_jsx("h3", { children: t('existingCourses') }), courses.map(course => _jsx(Button, { variant: "outline", disabled: pending || course.state !== 'ready' || !generation?.openCourse, onClick: () => { setPending(true); setError(''); void generation.openCourse(sessionId, course.id).catch(reason => setError(reason instanceof Error ? reason.message : t('startFailed'))).finally(() => setPending(false)); }, children: course.title }, course.id)), error && _jsx("p", { role: "alert", children: error })] });
 }
-function GenerateLearning({ book, target, label, sessionId, generation, embedded, t }) {
+function GenerateLearning({ book, target, label, sessionId, generation, t }) {
+    const [requirement, setRequirement] = useState('');
+    const [excluded, setExcluded] = useState([]);
     const attempts = useRef({});
     const busy = useRef(false);
     const [pending, setPending] = useState();
@@ -82,6 +84,8 @@ function GenerateLearning({ book, target, label, sessionId, generation, embedded
     const index = reviewed(book);
     if (!generation || !index)
         return null;
+    const pages = book.pages.filter(page => index.lessons.some(lesson => !lesson.supplemental && ('unit' in target ? lesson.unit === target.unit : lesson.id === target.lessonId) && lesson.pageIds.includes(page.id)));
+    const pageIds = pages.map(page => page.id).filter(id => !excluded.includes(id));
     async function start(mode) {
         if (busy.current || !generation || !index)
             return;
@@ -91,7 +95,7 @@ function GenerateLearning({ book, target, label, sessionId, generation, embedded
         const attempt = attempts.current[mode] ??= { id: crypto.randomUUID() };
         try {
             attempt.session ??= await generation.create(sessionId);
-            await generation.submit(attempt.session, { bookId: book.book.id, indexSha256: index.review.candidateSha256, target, mode }, attempt.id);
+            await generation.submit(attempt.session, { bookId: book.book.id, indexSha256: index.review.candidateSha256, target, mode, ...(excluded.length ? { pageIds } : {}), ...(requirement.trim() ? { requirement: requirement.trim() } : {}) }, attempt.id);
             delete attempts.current[mode];
         }
         catch (reason) {
@@ -102,7 +106,7 @@ function GenerateLearning({ book, target, label, sessionId, generation, embedded
             setPending(undefined);
         }
     }
-    return _jsxs("div", { className: css.generate, role: "group", "aria-label": label, children: [_jsx("span", { children: 'unit' in target ? t('thisUnit') : t('thisChapter') }), ['course', 'widget'].filter(mode => !embedded || mode === 'course').map(mode => _jsx(Button, { size: "sm", variant: "outline", disabled: !!pending, onClick: () => void start(mode), children: t(pending === mode ? 'starting' : mode) }, mode)), error && _jsx("small", { role: "alert", children: error })] });
+    return _jsxs("div", { className: css.generate, role: "group", "aria-label": label, children: [_jsx("span", { children: 'unit' in target ? t('thisUnit') : t('thisChapter') }), _jsxs("details", { children: [_jsx("summary", { children: t('selectPages') }), pages.map(page => _jsxs("label", { children: [_jsx("input", { type: "checkbox", checked: !excluded.includes(page.id), onChange: event => setExcluded(previous => event.target.checked ? previous.filter(id => id !== page.id) : [...previous, page.id]) }), page.printedPage ?? page.position] }, page.id))] }), _jsx("input", { maxLength: 2000, "aria-label": t('teachingRequest'), placeholder: t('teachingRequest'), value: requirement, onChange: event => setRequirement(event.target.value) }), _jsx(Button, { size: "sm", variant: "outline", disabled: !!pending || !pageIds.length, onClick: () => void start('course'), children: t(pending ? 'starting' : 'course') }), error && _jsx("small", { role: "alert", children: error })] });
 }
 function StartLesson({ book, lesson, sessionId, startLesson, t }) {
     const [pending, setPending] = useState(false);

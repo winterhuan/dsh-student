@@ -132,7 +132,7 @@ export function createStudentResourceOwner(remote: StudentResourceRemote): Stude
             item.accept()
             if (frame.kind === 'failure') { yield { ok: false, error: new RemoteError(frame.reason === 'main-session-required' ? 'student/main-session-required' : 'student/unavailable', frame.message, {}) }; continue }
             const value = frame.value
-            if (value.status !== 'valid' && value.status !== 'partial' && value.status !== 'missing' && value.status !== 'legacy' && value.status !== 'archived') {
+            if (value.status !== 'valid' && value.status !== 'missing') {
               yield { ok: false, error: new RemoteError(value.status === 'invalid' ? 'student/invalid-records' : 'student/unavailable', value.issues?.[0]?.correction ?? 'Current Student files are unavailable.', {}) }
             } else yield { ok: true, value }
           }

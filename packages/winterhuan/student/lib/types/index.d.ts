@@ -15,6 +15,6 @@ export interface StudentHostConfig extends StudentTransportConfig {
     textbooks: TextbookConfig;
 }
 export declare const Config: z<StudentHostConfig>;
-/** Register Student reads, manual saves and backup retention for the Host lifetime. */
+/** Register Student reads, textbook management and course access for the Host lifetime. */
 export declare function apply(context: Context, config: StudentHostConfig): Promise<void>;
 //# sourceMappingURL=index.d.ts.map

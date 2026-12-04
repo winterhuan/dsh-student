@@ -6,8 +6,7 @@ import type { KnowledgeRequest, KnowledgeReply } from './knowledge/schema.ts';
 import type { Context } from '@deepseek-ai/cordis';
 import z from '@deepseek-ai/schemastery';
 import { TypertRemoteService, type Principal } from '@deepseek-ai/dsh-typert-protocol';
-import { type ManualSaveRequest } from './files/manual.ts';
-import type { StudentTransportConfig, StudentQueryRequest, StudentQueryResult, StudentManualContext, StudentManualReply, StudentManualSaveRequest, StudentWatchFrame, StudentSessionId, StudentSubmissionRequest, StudentSubmissionInspection, StudentFeedbackSyncRequest, StudentFeedbackSyncReply } from './types.ts';
+import type { StudentTransportConfig, StudentQueryRequest, StudentQueryResult, StudentWatchFrame, StudentSessionId } from './types.ts';
 declare module '@deepseek-ai/dsh-llm' {
     interface MessageSourceMap {
         /** Authenticated panel input; source metadata is intent, not verified learning evidence. */
@@ -17,15 +16,6 @@ declare module '@deepseek-ai/dsh-llm' {
             principal?: Principal;
             studentRequestHash?: string;
             studentIntent: import('./panel-intent.ts').PanelIntent;
-        };
-        'student-sync': {
-            kind: 'student-sync';
-            sessionId: string;
-            lessonId: string;
-            learnerId: string;
-            termId: string;
-            blockId: string;
-            trigger: 'return' | 'continue' | 'resume';
         };
     }
 }
@@ -45,7 +35,6 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 export declare class StudentRemote extends TypertRemoteService {
     private readonly config;
     private readonly panelIntents;
-    private readonly feedbackIntents;
     static inject: string[];
     static Config: z<StudentTransportConfig>;
     /**
@@ -113,7 +102,7 @@ export declare class StudentRemote extends TypertRemoteService {
      * @param sessionId - Authorized main Session.
      * @param request - Stable request identity and bounded panel intent.
      * @param signal - Cancellation before admission.
-     * @returns Admission only; the agent authors and validates business files.
+     * @returns Admission only; the skill generates the admitted course.
      */
     submitIntent(sessionId: StudentSessionId, request: StudentPanelRequest, signal: AbortSignal): Promise<StudentPanelReply>;
     /**
@@ -132,38 +121,6 @@ export declare class StudentRemote extends TypertRemoteService {
      * @returns an initial snapshot and later changes or recoverable read-failure frames.
      */
     watch(sessionId: StudentSessionId, request: StudentQueryRequest, signal: AbortSignal): AsyncIterable<StudentWatchFrame>;
-    /**
-     * Capture the shared owner's edited-field values from one actual read.
-     * @param sessionId - registered main native Session identity.
-     * @param intent - typed manual operation; setup must identify editedProfileFields.
-     * @param signal - cancellation for source and official-file reads.
-     * @returns exact current term identity, observed versions, draft baseline and read issues.
-     */
-    manualContext(sessionId: StudentSessionId, intent: ManualSaveRequest['intent'], signal: AbortSignal): Promise<StudentManualContext>;
-    /**
-     * Save an explicit manual draft through the shared guarded filesystem owner.
-     * @param sessionId - registered main native Session identity.
-     * @param request - actual observed term, file versions, edited fields and retained baseline.
-     * @param signal - cancellation passed through the application save.
-     * @returns thin save outcome, current edited values and versions for subsequent draft saves.
-     */
-    saveManual(sessionId: StudentSessionId, request: StudentManualSaveRequest, signal: AbortSignal): Promise<StudentManualReply>;
-    /**
-     * Inspect an uncertain submission before deliberate recovery; this method never submits input.
-     * @param sessionId - registered main native Session identity.
-     * @param request - original native request and optional term/owner/response identity.
-     * @param signal - cancellation for the independent Session and file reads.
-     * @returns admission, saved-answer and valid-assessment facts separately; omitted admission remains unknown.
-     */
-    inspectSubmission(sessionId: StudentSessionId, request: StudentSubmissionRequest, signal: AbortSignal): Promise<StudentSubmissionInspection>;
-    /**
-     * Queue one authorized feedback intent behind existing native input, or withdraw its pending system message.
-     * @param sessionId - Registered main Student Session; Remote authorization is required.
-     * @param request - Explicit return, continue or resume trigger; pause removes only this lesson's queued system intent before caller-owned native cancellation.
-     * @param signal - Cancellation before admission; admitted work belongs to the native queue.
-     * @returns Queue state only. Failure, cancellation and completion allow a later explicit retry; no automatic wake loop or academic write occurs.
-     */
-    syncFeedback(sessionId: StudentSessionId, request: StudentFeedbackSyncRequest, signal: AbortSignal): Promise<StudentFeedbackSyncReply>;
     /** Run a course operation within the authorized main Session; reads do not mutate storage.
      * @param sessionId - Authorized original main Session.
      * @param command - Validated business intent and saved identity.
@@ -172,7 +129,6 @@ export declare class StudentRemote extends TypertRemoteService {
      */
     course(sessionId: StudentSessionId, command: CourseCommand, signal: AbortSignal): Promise<import('./types.ts').StudentJsonValue>;
     private wire;
-    private readFacts;
     private textbookAgent;
     private mainAgent;
 }

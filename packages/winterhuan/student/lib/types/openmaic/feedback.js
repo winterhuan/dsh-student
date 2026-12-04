@@ -29,78 +29,6 @@ const part = (value) => encodeURIComponent(sourceId.parse(value));
  * @returns Filename-safe identity; records and grading do not change response identity.
  */
 export function openmaicEntityId(kind, tuple) { return `maic-${kind}-${digest(tuple).slice(0, 32)}`; }
-function fraction(value) {
-    const text = value.trim().replaceAll('−', '-').replaceAll('﹣', '-').replaceAll('／', '/');
-    if (!/^[+-]?\d{1,12}(?:\.\d{1,12}|\/[+-]?\d{1,12})?%?$/u.test(text))
-        return undefined;
-    const percent = text.endsWith('%');
-    const plain = percent ? text.slice(0, -1) : text;
-    let numerator, denominator;
-    if (plain.includes('/')) {
-        const [a, b] = plain.split('/');
-        numerator = BigInt(a);
-        denominator = BigInt(b);
-    }
-    else {
-        const [a, b = ''] = plain.split('.');
-        numerator = BigInt(`${a}${b}`);
-        denominator = 10n ** BigInt(b.length);
-    }
-    if (denominator === 0n)
-        return undefined;
-    return [numerator, denominator * (percent ? 100n : 1n)];
-}
-function equals(left, right) {
-    const a = fraction(left), b = fraction(right);
-    return !!a && !!b && a[0] * b[1] === b[0] * a[1];
-}
-/**
- * Check a submitted choice against the frozen criterion and separately compare the official grade.
- * @param snapshot - Original independently captured quiz question.
- * @param answer - Exact submitted values.
- * @param official - Current original official result when available.
- * @returns Effective result and explicit agreement, numeric equivalence, unresolved conflict or pending criterion.
- */
-export function gradeOpenmaicAnswer(snapshot, answer, official) {
-    const parsed = officialQuestionSchema.safeParse(snapshot);
-    if (!parsed.success || parsed.data.type === 'short_answer' || parsed.data.answer === undefined)
-        return { result: 'unassessed', grading: 'pending' };
-    const question = parsed.data;
-    const values = (value) => typeof value === 'string' ? [value] : value;
-    const selected = values(answer);
-    const expected = values(question.answer);
-    const options = question.options ?? [];
-    const option = (value, key) => {
-        const byValue = options.filter(item => item.value === value);
-        if (byValue.length === 1)
-            return byValue[0];
-        const byLabel = key ? options.filter(item => item.label === value) : [];
-        return byLabel.length === 1 ? byLabel[0] : undefined;
-    };
-    if (!selected.length || !expected.length || new Set(selected).size !== selected.length || new Set(expected).size !== expected.length || question.type === 'single' && (selected.length !== 1 || expected.length !== 1))
-        return { result: 'unassessed', grading: 'pending' };
-    const resolved = expected.map(value => option(value, true));
-    const submitted = selected.map(value => option(value, false));
-    if (options.length && (resolved.some(item => !item) || submitted.some(item => !item)))
-        return { result: 'unassessed', grading: 'pending' };
-    const exact = selected.length === expected.length && selected.every(value => resolved.some((item, index) => value === (item?.value ?? expected[index])));
-    // Only exact values and explicit numeric equality are automatic; general prose still needs a check.
-    const remaining = resolved.map((item, index) => item?.label ?? expected[index]);
-    const equivalent = selected.length === expected.length && submitted.every((item, index) => { const at = remaining.findIndex(label => equals(item?.label ?? selected[index], label)); if (at < 0)
-        return false; remaining.splice(at, 1); return true; });
-    const correct = exact || equivalent;
-    if (!correct && (submitted.some(item => !fraction(item?.label ?? '')) || resolved.some(item => !fraction(item?.label ?? ''))))
-        return { result: 'unassessed', grading: 'pending' };
-    if (!official)
-        return { result: correct ? 'correct' : 'incorrect', grading: 'pending' };
-    if (official.correct === null || official.status !== (official.correct ? 'correct' : 'incorrect') || official.correct && official.earned === 0 || !official.correct && official.earned !== 0 || official.earned > (question.points ?? 1))
-        return { result: 'unassessed', grading: 'conflict' };
-    if (correct && !official.correct && equivalent && !exact)
-        return { result: 'correct', grading: 'equivalent' };
-    if (correct !== official.correct)
-        return { result: 'unassessed', grading: 'conflict' };
-    return { result: correct ? 'correct' : 'incorrect', grading: 'aligned' };
-}
 /** Source reader reauthorizes every read; protected captures authenticate content without persisting grades. */
 export class OpenmaicFeedback {
     connection;
@@ -283,17 +211,15 @@ export class OpenmaicFeedback {
                         const tuple = canonical([record.sceneId, questionId]);
                         let key = payload.phase === 'submitted' ? canonical([record.sceneId, questionId, record.id]) : latest.get(tuple) ?? canonical([record.sceneId, questionId, record.id]);
                         if (payload.phase === 'reviewed') {
-                            const matches = [...grouped].filter(([, row]) => row.submission && row.submission.sceneId === record.sceneId && Object.hasOwn(row.submission.payload.answers, questionId) && canonical(row.answer) === canonical(answer));
+                            const matches = [...grouped].filter(([, row]) => row.submission && row.submission.sceneId === record.sceneId && row.questionId === questionId && canonical(row.answer) === canonical(answer));
                             if (matches.length === 1)
                                 key = matches[0][0];
                             else if (matches.length > 1) {
-                                for (const [, row] of matches)
-                                    row.ambiguous = true;
                                 pending.set(canonical([record.sessionId, record.id]), { binding, record, reason: 'ambiguous-session' });
                                 continue;
                             }
                         }
-                        const row = grouped.get(key) ?? { conflict: false, history: [], records: [] };
+                        const row = grouped.get(key) ?? { questionId, conflict: false, history: [], records: [] };
                         row.records.push(record);
                         if (payload.phase === 'submitted') {
                             row.submission = record;
@@ -329,7 +255,7 @@ export class OpenmaicFeedback {
                         for (const record of row.records)
                             pending.set(canonical([record.sessionId, record.id]), { binding, record, reason: 'unresolved-question' });
                     const official = row.review ? { recordId: row.review.id, seq: row.review.seq, createdAt: row.review.createdAt, result: row.result ?? null } : undefined;
-                    const grade = row.ambiguous ? { result: 'unassessed', grading: 'pending' } : gradeOpenmaicAnswer(question.snapshot, row.answer, official?.result);
+                    const grade = official?.result ? { result: official.result.status, grading: 'aligned' } : { result: 'unassessed', grading: 'pending' };
                     observations.push({ binding, questionId: openmaicEntityId('q', [binding.bindingId, sceneId, questionId]), responseId: openmaicEntityId('r', [binding.bindingId, attempt.id, sceneId, questionId, original.id]), question,
                         source: { kind: 'openmaic', bindingId: binding.bindingId, attemptId: attempt.id, sceneId, questionId, submission: { id: original.id, seq: original.seq, createdAt: original.createdAt }, submittedAnswer: row.answer }, ...(official ? { official, officialHistory: row.history } : {}),
                         sourceStatus: known ? 'known' : 'unknown', ...(!known ? { reason: row.conflict ? 'Attempt contains conflicting submitted answers.' : !row.submission ? 'Original submitted record is unavailable.' : 'Original question capture or content revision is unresolved.' } : {}), result: known ? grade.result : 'unassessed', grading: known ? grade.grading : 'pending' });

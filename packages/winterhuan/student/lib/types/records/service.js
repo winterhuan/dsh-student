@@ -1,14 +1,8 @@
 /** Host-owned relational records; source materials remain workspace files. */
 import { Service } from '@deepseek-ai/cordis';
-import { existsSync, realpathSync, mkdirSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
+import { existsSync, realpathSync, mkdirSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, relative, isAbsolute, dirname } from 'node:path';
-import { randomUUID, createHash } from 'node:crypto';
-import { z } from 'zod';
-import { materialBytes } from "./textbooks.js";
-import { readWorkspace } from "../files/read.js";
-import { readLessonFile } from "../files/lessons.js";
-import { hasCourseWorkspace, validateCourseWorkspace } from "../files/course-validation.js";
+import { join, relative, isAbsolute } from 'node:path';
 import { StudentRecordStore, recordHash } from "./store.js";
 const contains = (root, path) => { const rel = relative(root, path); return rel === '' || !rel.startsWith('..') && !isAbsolute(rel); };
 /** One database per canonical workspace; disposal closes every connection. */
@@ -49,6 +43,13 @@ export class StudentRecords extends Service {
         const path = join(this.root, recordHash(owner), 'records.sqlite');
         if (!store) {
             store = new StudentRecordStore(path, owner);
+            try {
+                store.cutover();
+            }
+            catch (error) {
+                store.close();
+                throw error;
+            }
             this.stores.set(owner, store);
         }
         return store;
@@ -71,91 +72,12 @@ export class StudentRecords extends Service {
     assertLegacyWrite(_workspace) { throw new Error('Use Student Host operations to save records.'); }
     /** Create a fresh schema without importing workspace JSON or prior databases. */
     ensure(exec) { return this.current(this.assertProtected(exec)); }
-    /** Validate related documents against the current snapshots before committing all changes. */
-    async commit(store, source, changes, signal) {
-        if (changes.every(change => change.path.startsWith('.study/textbooks/'))) {
-            signal.throwIfAborted();
-            store.commit(changes);
-            return;
-        }
-        if (changes.length === 1 && changes[0].path === '.study/settings.json') {
-            signal.throwIfAborted();
-            store.commit(changes);
-            return;
-        }
-        const snapshot = store.rows().map(({ path, revision }) => ({ path, revision }));
-        const files = store.files(source);
-        const prior = await readWorkspace(files, signal);
-        const next = new Map(changes.map(change => [change.path, change.body]));
-        const overlay = {
-            courseRecords: true,
-            stat: async (path, signal) => next.has(path) ? { type: 'file', version: 'candidate', targetKey: `${store.path}:${path}` } : files.stat(path, signal),
-            read: async (path, signal, limit) => { const body = next.get(path); if (body === undefined)
-                return files.read(path, signal, limit); if (Buffer.byteLength(body) > limit)
-                throw new Error('Student record exceeds its read limit.'); return Buffer.from(body); },
-            list: async (path, signal) => { const entries = await files.list(path, signal); for (const key of next.keys())
-                if (key.startsWith(`${path}/`) && !key.slice(path.length + 1).includes('/') && !entries.some(entry => entry.name === key.slice(path.length + 1)))
-                    entries.push({ name: key.slice(path.length + 1), type: 'file' }); return entries; },
-        };
-        const read = await readWorkspace(overlay, signal, prior.files.flatMap(file => file.file ? [{ path: file.path, file: file.file }] : []));
-        const lessons = await readLessonFile(overlay, signal);
-        if (!hasCourseWorkspace(read))
-            throw new Error(`Invalid Student operation: ${JSON.stringify(read.issues.slice(0, 4))}`);
-        const courseIssues = [...lessons.issues, ...(lessons.file ? validateCourseWorkspace(lessons.file, read.workspace) : [])];
-        if (!['valid', 'missing'].includes(lessons.status) || courseIssues.length)
-            throw new Error(`Invalid course operation: ${JSON.stringify(courseIssues.slice(0, 4))}`);
+    /** Commit textbook metadata; retired learning documents cannot be written. */
+    async commit(store, changes, signal) {
+        if (!changes.every(change => change.path.startsWith('.study/textbooks/')))
+            throw new Error('Only textbook metadata can be saved through file operations.');
         signal.throwIfAborted();
-        store.commit(changes, snapshot);
-    }
-    /** Back up the database and every registered material; publish the manifest last. */
-    async backup(store) {
-        const id = randomUUID(), directory = join(store.path, '..', 'backups', id);
-        mkdirSync(directory, { recursive: true, mode: 0o700 });
-        const before = JSON.stringify(store.rows());
-        await store.backup(join(directory, 'records.sqlite'));
-        const snapshot = new StudentRecordStore(join(directory, 'records.sqlite'), store.workspace);
-        try {
-            const files = snapshot.materialFiles();
-            for (const file of files) {
-                const bytes = materialBytes(store.workspace, file.path);
-                if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== file.sha256)
-                    throw new Error('Material changed during backup; retry.');
-                const destination = join(directory, 'workspace', file.path);
-                mkdirSync(dirname(destination), { recursive: true, mode: 0o700 });
-                writeFileSync(destination, bytes, { flag: 'wx', mode: 0o600 });
-            }
-            if (JSON.stringify(store.rows()) !== before)
-                throw new Error('Student records changed during backup; retry.');
-            writeFileSync(join(directory, 'manifest.json'), JSON.stringify({ format: 2, files }), { flag: 'wx', mode: 0o600 });
-            return id;
-        }
-        finally {
-            snapshot.close();
-        }
-    }
-    /** Restore into a separate workspace so an older backup cannot replace newer answers. */
-    async restore(store, _source, id, signal) {
-        if (!/^[a-f0-9-]{36}$/u.test(id))
-            throw new Error('Use a backup identity returned by this workspace.');
-        const directory = join(store.path, '..', 'backups', id);
-        const manifest = z.object({ format: z.literal(2), files: z.array(z.object({ path: z.string(), sha256: z.string(), size: z.number() })) }).parse(JSON.parse(readFileSync(join(directory, 'manifest.json'), 'utf8')));
-        const workspace = join(dirname(store.workspace), 'student-restored-' + randomUUID());
-        mkdirSync(workspace, { mode: 0o700 });
-        for (const file of manifest.files) {
-            signal.throwIfAborted();
-            const bytes = materialBytes(join(directory, 'workspace'), file.path);
-            if (bytes.length !== file.size || createHash('sha256').update(bytes).digest('hex') !== file.sha256)
-                throw new Error('Backup material failed integrity verification.');
-            const target = join(workspace, file.path);
-            mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
-            writeFileSync(target, bytes, { flag: 'wx', mode: 0o600 });
-        }
-        const database = join(this.root, recordHash(realpathSync(workspace)), 'records.sqlite');
-        mkdirSync(dirname(database), { recursive: true, mode: 0o700 });
-        copyFileSync(join(directory, 'records.sqlite'), database);
-        const restored = this.current(workspace);
-        restored.verifyIntegrity();
-        return { restored: restored.rows().length, workspace };
+        store.commit(changes);
     }
 }
 //# sourceMappingURL=service.js.map

@@ -6,5 +6,4 @@ export * from './browser.ts';
 export * from './playback.ts';
 export * from './feedback.ts';
 export * from './feedback-schema.ts';
-export * from './feedback-consumer.ts';
 //# sourceMappingURL=index.d.ts.map

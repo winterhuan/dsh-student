@@ -1,15 +1,10 @@
 import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type { StudentJsonValue, StudentSessionId } from '../types.ts';
-import type { LessonGenerationStatus, OpenmaicPlaybackResult } from '../openmaic/playback.ts';
+import type { OpenmaicPlaybackResult } from '../openmaic/playback.ts';
 import type { Translate } from './locales.ts';
 type Playback = {
     openLesson: (sessionId: StudentSessionId, id: string) => Promise<OpenmaicPlaybackResult>;
-    pollLesson: (sessionId: StudentSessionId, id: string, signal: AbortSignal) => Promise<LessonGenerationStatus>;
     prepareLesson: (sessionId: StudentSessionId, id: string) => Promise<void>;
-    resumeRequest?: (sessionId: StudentSessionId, id: string) => Promise<void>;
-    syncLesson?: (sessionId: StudentSessionId, id: string) => Promise<void>;
-    repeatLesson?: (sessionId: StudentSessionId, id: string) => Promise<OpenmaicPlaybackResult>;
-    finishLesson?: (sessionId: StudentSessionId, id: string) => Promise<void>;
     readResult?: (sessionId: StudentSessionId, id: string) => Promise<StudentJsonValue>;
     openKnowledge: () => void;
 };

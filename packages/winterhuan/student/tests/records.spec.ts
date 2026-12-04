@@ -1,28 +1,20 @@
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink, lstat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
 import { expect, it, onTestFinished, vi } from 'vitest'
+import { OpenmaicError } from '../src/openmaic/connection.ts'
 import { StudentRecords } from '../src/records/service.ts'
-import { recordHash } from '../src/records/store.ts'
+import { StudentRecordStore, recordHash } from '../src/records/store.ts'
 import { admitCourse, courseOperation, courseRequests } from '../src/records/courses.ts'
 import { applicationStudyFiles, workspaceStudyFiles } from '../src/files/application.ts'
-import { readWorkspace } from '../src/files/read.ts'
-import { callCourseHost } from '../src/records/cli.ts'
 import { TextbookStore } from '../src/textbooks/store.ts'
 import { readKnowledge } from '../src/knowledge/read.ts'
 import { knowledgeIndexSchema } from '../src/knowledge/schema.ts'
-import { courseReviewInput } from '../src/openmaic/review-input.ts'
-import { openmaicAcademicQuestion } from '../src/openmaic/feedback-consumer.ts'
-import { canonical } from '../src/learning/shared.ts'
-import { lessonFileSchema } from '../src/openmaic.ts'
-import { blockSchema } from '../src/files/schema.ts'
-import type { OpenmaicInputObservation } from '../src/openmaic/feedback-schema.ts'
-import type { OpenmaicFeedbackRead } from '../src/openmaic/feedback.ts'
 import { NOW, setup } from './fixtures.ts'
 
 async function createFixture() {
@@ -64,43 +56,32 @@ async function courseFixture() {
   expect(catalog.books[0]?.indexState).toBe('current')
   const selection = { bookId, indexSha256: index.review.candidateSha256, mode: 'course' as const, target: { lessonId: 'count' } }
   const request = await admitCourse(fixture.exec, 'request-1', recordHash('request-1'), selection, catalog.books)
-  const snapshot = { id: 'official', type: 'single' as const, question: 'How many dots: ● ● ●?', options: [{ value: 'A', label: '3' }, { value: 'B', label: '2' }], answer: ['A'], analysis: 'Three dots.' }
-  const target = { goalId: 'm.count', familyId: 'math.count', scope: { id: 'three', description: 'Count three', modality: 'written' as const, numberMax: 3 } }
-  const draft = { title: 'Count dots', requirement: 'Teach counting objects', teaching: { revision: 'v1', goal: 'Count three objects', scope: 'Within three', materialLimitations: 'Written only', introduction: 'Show dots', explanation: 'One count per dot', demonstration: 'Count two', guidedPractice: 'Count together', independentPractice: 'Count three', summary: 'Count once each', maxAssessmentQuestions: 1 }, questionPlan: { revision: 'v1', target, questions: [{ ...snapshot, id: 'planned', sourceQuote: 'three dots', completedAnswer: 'There are 3 dots.' }] } }
-  await writeFile(join(fixture.cwd, 'draft.json'), JSON.stringify(draft))
-  await courseOperation(fixture.exec, { action: 'prepare', id: request.id, draftPath: 'draft.json' })
-  const id = `course-${request.id}`
-  return { ...fixture, request, selection, catalog, page, model, id, snapshot, target }
+  return { ...fixture, request, selection, catalog, page, model, id: request.id }
 }
 
-it('connects phone upload, current Markdown, chapter admission and course drafts to relational tables', async () => {
-  const fixture = await courseFixture()
-  expect(courseRequests(fixture.store)).toHaveLength(1)
-  expect(await admitCourse(fixture.exec, 'request-1', recordHash('request-1'), fixture.selection, fixture.catalog.books)).toEqual({ ...fixture.request, lessonId: fixture.id })
-  await expect(admitCourse(fixture.exec, 'request-1', recordHash('different'), fixture.selection, fixture.catalog.books)).rejects.toThrow('different')
-  expect((await readWorkspace(fixture.files, fixture.exec.signal)).status).toBe('valid')
-  expect(fixture.store.read(fixture.request.sourcePath)?.body).toContain('three dots')
-  const path = fixture.page.content!.path
-  const changed = (await fixture.textbooks.command({ action: 'edit', bookId: 'math-book', pageId: 'page', revision: fixture.page.revision, markdown: 'Corrected text.', printedPage: '1', position: 1, confirm: true, useCandidate: false }, fixture.model)).page!
-  expect(changed.content!.path).toBe(path)
-  expect(await readFile(join(fixture.cwd, path), 'utf8')).toBe('Corrected text.')
-  const database = new DatabaseSync(fixture.store.path, { readOnly: true })
-  try {
-    expect(database.prepare('SELECT chapter_id,course_id FROM course_chapters').all()).toEqual([{ chapter_id: 'math-book:count', course_id: fixture.id }])
-    expect(database.prepare('SELECT count(*) AS total FROM pages').get()).toEqual({ total: 1 })
-    expect(database.prepare('SELECT count(*) AS total FROM study_attempts').get()).toEqual({ total: 0 })
-  } finally { database.close() }
-})
-
-it('backs up SQLite and photos/Markdown, restores separately and preserves newer records', async () => {
-  const fixture = await courseFixture(), id = await fixture.service.backup(fixture.store)
-  fixture.store.commit([{ path: '.study/settings.json', body: JSON.stringify({ ...fixture.settings, revision: 2 }), expected: '1' }])
-  const result = await fixture.service.restore(fixture.store, fixture.source, id, fixture.exec.signal)
-  onTestFinished(() => rm(result.workspace, { recursive: true, force: true }))
-  expect(result.workspace).not.toBe(fixture.cwd)
-  expect(fixture.service.current(result.workspace).read('.study/settings.json')?.revision).toBe(1)
-  expect(fixture.store.read('.study/settings.json')?.revision).toBe(2)
-  expect(await readFile(join(result.workspace, fixture.page.original))).toEqual(await readFile(join(fixture.cwd, fixture.page.original)))
+it('admits a textbook once and submits the chosen material as a separate attachment', async () => {
+  const f = await courseFixture()
+  expect(await admitCourse(f.exec, 'request-1', recordHash('request-1'), f.selection, f.catalog.books)).toEqual(f.request)
+  await expect(admitCourse(f.exec, 'request-1', recordHash('different'), f.selection, f.catalog.books)).rejects.toThrow('different')
+  const run = vi.fn().mockRejectedValueOnce(new Error('upload failed')).mockResolvedValueOnce({ status: 'generating', jobId: 'job', learnerKey: 'child' }).mockResolvedValueOnce({ status: 'ready', jobId: 'job', classroomId: 'room', learnerKey: 'child' })
+  Object.assign(f.ctx.studentOpenmaic, { generation: () => ({ run }) })
+  const command = { action: 'continue' as const, id: f.id }
+  await expect(courseOperation(f.exec, command)).rejects.toThrow('upload failed')
+  expect(await courseOperation(f.exec, command)).toMatchObject({ status: 'generating' })
+  expect(run.mock.calls[1]?.[0]).toMatchObject({ blockId: f.id, material: { text: expect.stringContaining('three dots') } })
+  expect(run.mock.calls[1]?.[0].requirement).not.toContain('three dots')
+  expect(await courseOperation(f.exec, command)).toMatchObject({ status: 'ready', classroomId: 'room' })
+  expect(run.mock.calls[2]?.[0]).not.toHaveProperty('material')
+  expect(courseRequests(f.store)).toHaveLength(1)
+  const observations = [{ responseId: 'answer', source: { questionId: 'q', submittedAnswer: '2' }, question: { snapshot: { id: 'q', type: 'short_answer', question: 'How many?' } } }]
+  Object.assign(f.ctx.studentOpenmaic, { feedback: () => ({ prepare: async () => ({ binding: {} }), read: async () => ({ observations }) }) })
+  const result = await courseOperation(f.exec, { action: 'results', id: f.id })
+  expect(result).toMatchObject({ answers: [{ answer: '2', grade: null }] })
+  Object.assign(observations[0]!, { official: { result: { earned: 10, aiComment: 'Official feedback' } } })
+  expect(await courseOperation(f.exec, { action: 'results', id: f.id })).toMatchObject({ answers: [{ answer: '2', grade: 10, feedback: 'Official feedback' }] })
+  Object.assign(f.ctx.studentOpenmaic, { feedback: () => ({ prepare: async () => { throw new OpenmaicError('service-unavailable') } }) })
+  expect(await courseOperation(f.exec, { action: 'results', id: f.id })).toMatchObject({ cached: true, answers: [{ answer: '2', grade: 10 }] })
+  expect(JSON.parse(String(f.store.interactive(f.id)!.result))).toHaveLength(1)
 })
 
 it('rejects unprotected writes and keeps invalid related writes atomic', async () => {
@@ -108,90 +89,8 @@ it('rejects unprotected writes and keeps invalid related writes atomic', async (
   fixture.policy.mode = 'danger-full-access'
   expect(() => fixture.service.ensure(fixture.exec)).toThrow('workspace-write')
   fixture.policy.mode = 'workspace-write'
-  await expect(fixture.service.commit(fixture.store, fixture.source, [{ path: '.study/blocks/bad.json', body: '{}', expected: null }, { path: '.study/settings.json', body: JSON.stringify({ ...fixture.settings, revision: 2 }), expected: '1' }], fixture.exec.signal)).rejects.toThrow()
+  await expect(fixture.service.commit(fixture.store, [{ path: '.study/blocks/bad.json', body: '{}', expected: null }, { path: '.study/settings.json', body: JSON.stringify({ ...fixture.settings, revision: 2 }), expected: '1' }], fixture.exec.signal)).rejects.toThrow()
   expect(fixture.store.read('.study/settings.json')?.revision).toBe(1)
-})
-
-async function publishedFixture() {
-  const fixture = await courseFixture()
-  let log = lessonFileSchema.parse(JSON.parse(fixture.store.read('.study/openmaic-lessons.json')!.body)), lesson = log.lessons[0]!
-  const input = await courseReviewInput(fixture.files, fixture.cwd, lesson, log, fixture.exec.signal)
-  const receipt = { policy: 'student-course-review-7' as const, inputHash: recordHash('plan'), reviewId: recordHash('plan-receipt'), model: 'fixture', status: 'passed' as const, checkedAt: Date.now(), issues: [] }
-  fixture.store.seal(fixture.id, input, receipt, 'one-account')
-  lesson = { ...lesson, status: 'ready', learnerKey: 'one-account', classroomId: 'classroom', jobId: 'job' }
-  fixture.store.commit([{ path: '.study/openmaic-lessons.json', body: JSON.stringify({ ...log, lessons: [lesson] }), expected: String(fixture.store.read('.study/openmaic-lessons.json')!.revision) }])
-  const binding = { ...fixture.target, bindingId: 'binding', learnerId: 'child', termId: 'term-1', blockId: fixture.id }
-  const observation: OpenmaicInputObservation = { binding, questionId: 'academic', responseId: 'response', question: { bindingId: 'binding', sceneId: 'scene', questionId: 'official', snapshot: fixture.snapshot, snapshotHash: recordHash(canonical(fixture.snapshot)), revision: { kind: 'manifest', stageRev: 1, sceneRev: 1 } }, source: { kind: 'openmaic', bindingId: 'binding', attemptId: 'external-session', sceneId: 'scene', questionId: 'official', submission: { id: 'submission', seq: 0, createdAt: new Date(Date.now() + 1000).toISOString() }, submittedAnswer: 'A' }, sourceStatus: 'known', result: 'correct', grading: 'aligned' }
-  const blockPath = `.study/blocks/${fixture.id}.json`, block = blockSchema.parse(JSON.parse(fixture.store.read(blockPath)!.body))
-  fixture.store.commit([{ path: blockPath, body: JSON.stringify({ ...block, questions: [openmaicAcademicQuestion(observation)] }), expected: String(fixture.store.read(blockPath)!.revision) }])
-  fixture.store.publish(fixture.id, { ...input, content: { contentHash: recordHash('classroom'), scenes: [] } }, { ...receipt, inputHash: recordHash('course'), reviewId: recordHash('course-receipt') })
-  log = lessonFileSchema.parse(JSON.parse(fixture.store.read('.study/openmaic-lessons.json')!.body))
-  fixture.store.commit([{ path: '.study/openmaic-lessons.json', body: JSON.stringify({ ...log, lessons: [{ ...log.lessons[0], feedback: binding }] }), expected: String(fixture.store.read('.study/openmaic-lessons.json')!.revision) }])
-  const attempt = fixture.store.start(fixture.id, false, { bindingId: 'binding', attempts: [] })
-  fixture.store.opened(attempt)
-  const record = { id: 'submission', sessionId: 'external-session', seq: 0, sceneId: 'scene', createdAt: observation.source.submission.createdAt, payloadVersion: '0.1.0' as const, payload: { phase: 'submitted' as const, answers: { official: 'A' } } }
-  const feedbackRead: OpenmaicFeedbackRead = { sessions: [{ id: 'external-session', records: [record] }], observations: [observation], pending: [], omitted: 0, drafts: 0, revision: 'source-1', checkpoint: { bindingId: 'binding', attempts: [{ attemptId: 'external-session', seq: 0 }] } }
-  const feedback = { read: vi.fn(async () => structuredClone(feedbackRead)), verify: vi.fn(async () => true) }
-  Object.assign(fixture.ctx.studentOpenmaic, { feedback: () => feedback })
-  const receipts = new Map()
-  fixture.ctx.provide('credentials', { readRecord: async (key: string) => receipts.get(key), modifyRecord: async (key: string, update: () => Promise<unknown>) => { receipts.set(key, await update()) } })
-  let fails = true
-  const stream = vi.fn(async function* () {
-    if (fails) throw new Error('upstream_error')
-    yield { type: 'text-delta', text: JSON.stringify({ questions: [{ id: 'academic', solvedAnswer: 'A', answerCorrect: true, explanationCorrect: true, sourceSupported: true, languageClear: true, scopeCorrect: true, reason: 'Three dots.' }], assessments: [{ responseId: 'response', correct: true, reason: 'Correct.' }] }) }
-    yield { type: 'finish', reason: { kind: 'stop' } }
-  })
-  fixture.ctx.provide('llm', { stream })
-  return { ...fixture, attempt, observation, feedbackRead, feedback, stream, pass: () => { fails = false }, block: () => blockSchema.parse(JSON.parse(fixture.store.read(blockPath)!.body)) }
-}
-
-it('preserves original answers before review and appends accepted grading without duplicate responses', async () => {
-  const fixture = await publishedFixture()
-  expect(await courseOperation(fixture.exec, { action: 'sync', id: fixture.id })).toMatchObject({ saved: 1, accepted: 0 })
-  expect(fixture.block().responses).toHaveLength(1)
-  fixture.pass()
-  expect(await courseOperation(fixture.exec, { action: 'sync', id: fixture.id })).toMatchObject({ accepted: 1 })
-  await courseOperation(fixture.exec, { action: 'sync', id: fixture.id })
-  expect(fixture.block().responses).toHaveLength(1)
-  expect(fixture.store.results(fixture.id)).toMatchObject([{ attempt_id: fixture.attempt, correct_count: 1 }])
-  const database = new DatabaseSync(fixture.store.path, { readOnly: true })
-  try { expect(database.prepare('SELECT count(*) AS total FROM assessments').get()).toEqual({ total: 2 }) } finally { database.close() }
-})
-
-it('repeats a course on the same account/session and retains the first study result', async () => {
-  const fixture = await publishedFixture()
-  await courseOperation(fixture.exec, { action: 'sync', id: fixture.id })
-  const second = fixture.store.start(fixture.id, true, fixture.feedbackRead.checkpoint)
-  fixture.store.opened(second)
-  expect(second).not.toBe(fixture.attempt)
-  expect(fixture.block().responses).toEqual([])
-  const next = structuredClone(fixture.feedbackRead.sessions![0]!.records[0]!)
-  next.id = 'second-submission'; next.seq = 1; next.createdAt = new Date(Date.now() + 2000).toISOString()
-  fixture.feedbackRead.sessions![0]!.records.push(next)
-  fixture.feedbackRead.observations.push({ ...fixture.observation, responseId: 'second-response', source: { ...fixture.observation.source, submission: { id: next.id, seq: 1, createdAt: next.createdAt } } })
-  fixture.feedbackRead.checkpoint.attempts[0]!.seq = 1
-  await courseOperation(fixture.exec, { action: 'sync', id: fixture.id })
-  expect(fixture.block().responses.map(response => response.id)).toEqual(['second-response'])
-  expect(fixture.store.results(fixture.id)).toMatchObject([{ attempt_id: second, submission_count: 1 }, { attempt_id: fixture.attempt, submission_count: 1 }])
-})
-
-it('sends CLI operations through the authorized session', async () => {
-  const request = vi.fn(async () => new Response(JSON.stringify({ result: { ok: true, value: { storage: 'sqlite' } } })))
-  expect(await callCourseHost('http://127.0.0.1:3094', 'session', 'fixture=cookie', { action: 'list' }, new AbortController().signal, request)).toEqual({ storage: 'sqlite' })
-  await expect(callCourseHost('http://external.example', 'session', 'secret', { action: 'list' }, new AbortController().signal, request)).rejects.toThrow('HTTPS')
-})
-
-it('keeps one learner across terms and can return to the original course', async () => {
-  const fixture = await courseFixture()
-  await writeFile(join(fixture.cwd, 'profile.json'), JSON.stringify({ profile: { ...setup.profile, term: 'second' }, materials: [], courses: [] }))
-  const next = await courseOperation(fixture.exec, { action: 'profile', draftPath: 'profile.json' })
-  expect(next).toMatchObject({ learnerId: 'child' })
-  expect(next).not.toMatchObject({ termId: 'term-1' })
-  expect((await readWorkspace(fixture.files, fixture.exec.signal)).status).toBe('valid')
-  expect(fixture.store.read(`.study/blocks/${fixture.id}.json`)).toBeUndefined()
-  await writeFile(join(fixture.cwd, 'profile.json'), JSON.stringify({ profile: setup.profile, materials: [], courses: [] }))
-  expect(await courseOperation(fixture.exec, { action: 'profile', draftPath: 'profile.json' })).toMatchObject({ learnerId: 'child', termId: 'term-1' })
-  expect(fixture.store.read(`.study/blocks/${fixture.id}.json`)).toBeDefined()
 })
 
 it('restores the previous Markdown when the metadata commit fails', async () => {
@@ -204,41 +103,36 @@ it('restores the previous Markdown when the metadata commit fails', async () => 
   fixture.store.verifyIntegrity()
 })
 
-it('backs up processing checkpoints and the pending OCR draft without changing current text', async () => {
-  const fixture = await courseFixture()
-  let page = await fixture.textbooks.savePage({ ...fixture.page, status: 'parsing', job: { id: 'reparse', model: fixture.model } }, fixture.page.revision)
-  page = await fixture.textbooks.parsed(page, 'Candidate transcription.', [], [])
-  await fixture.textbooks.command({ action: 'process', bookId: 'math-book', requestId: 'index-job', retryUncertain: false }, fixture.model)
-  const checkpoint = '.study/textbooks/math-book/processing/index-job/page.json'
-  await fixture.textbooks.saveRecord(checkpoint, { state: 'pending' }, undefined)
-  const backup = await fixture.service.backup(fixture.store), restored = await fixture.service.restore(fixture.store, fixture.source, backup, fixture.exec.signal)
-  onTestFinished(() => rm(restored.workspace, { recursive: true, force: true }))
-  expect(JSON.parse(fixture.service.current(restored.workspace).read(checkpoint)!.body)).toEqual({ state: 'pending' })
-  expect(await readFile(join(restored.workspace, page.candidate!.path), 'utf8')).toBe('Candidate transcription.')
-  expect(await readFile(join(restored.workspace, page.content!.path), 'utf8')).toContain('three dots')
-})
-
-it('retries a failed opening, completes explicitly and updates an earlier study after a retake starts', async () => {
-  const fixture = await publishedFixture()
-  await courseOperation(fixture.exec, { action: 'sync', id: fixture.id })
-  const second = fixture.store.start(fixture.id, true, fixture.feedbackRead.checkpoint)
-  expect(fixture.store.start(fixture.id, true, fixture.feedbackRead.checkpoint)).toBe(second)
-  fixture.store.opened(second)
-  fixture.pass()
-  await courseOperation(fixture.exec, { action: 'finish', id: fixture.id })
-  expect(fixture.store.results(fixture.id)).toMatchObject([{ attempt_id: second, state: 'completed', submission_count: 0 }, { attempt_id: fixture.attempt, correct_count: 1 }])
-  expect(await courseOperation(fixture.exec, { action: 'results', id: fixture.attempt })).toMatchObject({ answers: [{ rawAnswer: 'A', assessments: [{ state: 'pending' }, { state: 'accepted' }] }] })
-  expect(fixture.store.start(fixture.id, false, fixture.feedbackRead.checkpoint)).not.toBe(fixture.attempt)
-})
-
-it('restores provider jobs and question captures together with course receipts', async () => {
-  const fixture = await publishedFixture(), payload = { binding: { blockId: fixture.id }, original: 'capture' }, job = { learnerId: 'child', termId: 'term-1', blockId: fixture.id, jobId: 'job' }
-  fixture.store.questionCapture('partition', payload)
-  fixture.store.job(fixture.id, job)
-  const backup = await fixture.service.backup(fixture.store), restored = await fixture.service.restore(fixture.store, fixture.source, backup, fixture.exec.signal)
-  onTestFinished(() => rm(restored.workspace, { recursive: true, force: true }))
-  const recovered = fixture.service.current(restored.workspace)
-  expect(recovered.questionCapture('partition')).toEqual(payload)
-  expect(recovered.job(fixture.id)).toEqual(job)
-  expect(recovered.review(recordHash('course-receipt'))).toMatchObject({ status: 'passed' })
+it('clears old history and old backups once while retaining the same textbook bytes and new courses', async () => {
+  const f = await courseFixture()
+  const db = new DatabaseSync(f.store.path)
+  const directory = join(f.store.path, '..', 'backups')
+  const old = join(f.cwd, '.study', 'backups')
+  await mkdir(old, { recursive: true })
+  await writeFile(join(old, 'history.json'), '{}')
+  const outside = join(f.cwd, 'unrelated')
+  await mkdir(outside)
+  await writeFile(join(outside, 'keep.txt'), 'keep')
+  await symlink(outside, join(f.cwd, '.study', 'cleanup'), 'dir')
+  for (const name of ['requests', 'course-sources', 'activity-context']) {
+    const path = join(f.cwd, '.study', name)
+    await mkdir(path)
+    await writeFile(join(path, 'old.json'), '{}')
+  }
+  await mkdir(directory)
+  await writeFile(join(directory, 'old-backup'), 'legacy')
+  try {
+    db.exec("DELETE FROM storage_metadata WHERE key='interactive-course-cutover'")
+    db.prepare('INSERT INTO review_receipts VALUES(?,?,?,?,?,?,?,?)').run('old', 'plan', 'a'.repeat(64), 'old', 'old', 'passed', '{}', NOW)
+    const original = await f.textbooks.bytes(f.page.content!.path)
+    f.store.cutover()
+    expect(db.prepare('SELECT count(*) AS n FROM review_receipts').get()?.n).toBe(0)
+    await expect(readFile(join(directory, 'old-backup'))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(join(old, 'history.json'))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(join(outside, 'keep.txt'), 'utf8')).toBe('keep')
+    for (const name of ['requests', 'course-sources', 'activity-context', 'cleanup']) await expect(lstat(join(f.cwd, '.study', name))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await f.textbooks.bytes(f.page.content!.path)).toEqual(original)
+    const reopened = new StudentRecordStore(f.store.path, f.cwd)
+    try { reopened.cutover(); expect(reopened.interactive(f.id)).toBeDefined(); reopened.verifyIntegrity() } finally { reopened.close() }
+  } finally { db.close() }
 })

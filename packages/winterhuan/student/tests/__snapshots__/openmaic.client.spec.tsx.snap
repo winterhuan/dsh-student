@@ -1,9 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`interactive lesson desk > rechecks a failed lesson before retrying from the workbench 1`] = `
-[
-  "Student panel v2
-{"version":2,"nativeSessionId":"retry-lesson","termId":"term-one","selection":{"subject":"math"},"nextAction":null,"request":"请加载 study，阅读 references/openmaic.md。读取 runId=run-paused 对应原课堂的身份，用 openmaic_generate 查询和恢复同一 jobId，按官方实际状态提供恢复步骤，保存同一条课堂记录并校验。提交未知先核对原任务；不得重新提交 requirement 或换课堂。"}",
-  undefined,
-]
-`;

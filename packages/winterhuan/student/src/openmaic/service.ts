@@ -8,7 +8,6 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { OpenmaicBrowser } from './browser.ts'
 import { OpenmaicFeedback } from './feedback.ts'
-import { CourseReviewer, courseReviewResultSchema } from './review.ts'
 import { OpenmaicGeneration } from './generation.ts'
 import type {} from '../records/service.ts'
 
@@ -36,7 +35,6 @@ export class StudentOpenmaic extends Service {
   readonly connection: OpenmaicConnection
   /** Dedicated Chrome profile and process owned by this service. */
   readonly browser: OpenmaicBrowser
-  private readonly reviewers = new Map<string, CourseReviewer>()
   private readonly feedbackReaders = new Map<string, OpenmaicFeedback>()
   private readonly generations = new Map<string, OpenmaicGeneration>()
   constructor(ctx: Context, config: StudentOpenmaicConfig) {
@@ -53,23 +51,6 @@ export class StudentOpenmaic extends Service {
       async credentials() { const account = await ctx.credentials.resolve(credentialRef(config.accountRef)); const password = await ctx.credentials.resolve(credentialRef(config.passwordRef)); return account && password ? { account: account.value, password: password.value } : undefined },
     })
     ctx.effect(() => () => this.browser.dispose(), 'student-openmaic: browser')
-  }
-  /**
-   * Keep course review receipts in the workspace database they authorize, so backups include them.
-   * @param workspace - Canonical Student workspace that owns the receipts.
-   * @returns Reviewer bound to that workspace's record store.
-   */
-  reviewer(workspace: string): CourseReviewer {
-    let reviewer = this.reviewers.get(workspace)
-    if (!reviewer) {
-      const store = this.ctx.studentRecords.current(workspace)
-      reviewer = new CourseReviewer({
-        load: async id => store.review(id),
-        save: async (_id, payload) => { const review = courseReviewResultSchema.parse(payload); store.receipt(review.quality ? 'course' : 'plan', review) },
-      })
-      this.reviewers.set(workspace, reviewer)
-    }
-    return reviewer
   }
   /**
    * Read original authorized feedback with protected capture ownership shared across children.

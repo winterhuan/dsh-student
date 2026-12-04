@@ -4,12 +4,12 @@ English | [中文](README.zh.md)
 
 A textbook library, interactive courses and Host-owned learning records for primary school students.
 
-[Plugin documentation](packages/winterhuan/student/README.md) · [Release package](https://github.com/winterhuan/dsh-student/releases/download/v0.2.16/winterhuan-dsh-student-0.2.16.tgz)
+[Plugin documentation](packages/winterhuan/student/README.md) · [Release package](https://github.com/winterhuan/dsh-student/releases/download/v0.2.22/winterhuan-dsh-student-0.2.22.tgz)
 
 For DSH `0.2.2-rc.5`, enable Custom plugin market and add `https://winterhuan.github.io/dsh-creative/index.json` in Discover. Alternatively, install the prebuilt Git version with pnpm 11.7.0:
 
 ```sh
-dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.16&path:/packages/winterhuan/student'
+dsh plugin --profile market add 'git+https://github.com/winterhuan/dsh-student.git#v0.2.22&path:/packages/winterhuan/student'
 ```
 
 Replace `market` with the name of your existing DSH profile.

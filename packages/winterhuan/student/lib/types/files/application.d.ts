@@ -1,7 +1,7 @@
 import type { ToolExecution } from '@deepseek-ai/dsh-tools';
 import type { StudyFiles } from './read.ts';
 /**
- * Bind official-file reads and guarded manual writes to the calling execution world.
+ * Bind official-file reads and guarded textbook writes to the calling execution world.
  * @param exec - current registered agent and cancellation signal.
  * @returns filesystem adapter that preserves DSH containment and write policy.
  */

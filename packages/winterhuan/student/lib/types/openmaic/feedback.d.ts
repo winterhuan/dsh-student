@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { OpenmaicConnection } from './connection.ts';
-import { feedbackBindingSchema, feedbackCheckpointSchema, officialAnswerSchema, officialResultSchema, openmaicQuestionSchema, type OpenmaicInputObservation, type OpenmaicGrading, type PendingOpenmaic } from './feedback-schema.ts';
+import { feedbackBindingSchema, feedbackCheckpointSchema, openmaicQuestionSchema, type OpenmaicInputObservation, type PendingOpenmaic } from './feedback-schema.ts';
 declare const recordSchema: z.ZodObject<{
     id: z.ZodString;
     sessionId: z.ZodString;
@@ -78,17 +78,6 @@ export interface OpenmaicFeedbackRead {
  * @returns Filename-safe identity; records and grading do not change response identity.
  */
 export declare function openmaicEntityId(kind: 'q' | 'r' | 'a', tuple: readonly string[]): string;
-/**
- * Check a submitted choice against the frozen criterion and separately compare the official grade.
- * @param snapshot - Original independently captured quiz question.
- * @param answer - Exact submitted values.
- * @param official - Current original official result when available.
- * @returns Effective result and explicit agreement, numeric equivalence, unresolved conflict or pending criterion.
- */
-export declare function gradeOpenmaicAnswer(snapshot: unknown, answer: z.infer<typeof officialAnswerSchema>, official?: z.infer<typeof officialResultSchema> | null): {
-    result: OpenmaicInputObservation['result'];
-    grading: OpenmaicGrading;
-};
 /** Source reader reauthorizes every read; protected captures authenticate content without persisting grades. */
 export declare class OpenmaicFeedback {
     private readonly connection;

@@ -112,7 +112,7 @@ export function createStudentResourceOwner(remote) {
                             continue;
                         }
                         const value = frame.value;
-                        if (value.status !== 'valid' && value.status !== 'partial' && value.status !== 'missing' && value.status !== 'legacy' && value.status !== 'archived') {
+                        if (value.status !== 'valid' && value.status !== 'missing') {
                             yield { ok: false, error: new RemoteError(value.status === 'invalid' ? 'student/invalid-records' : 'student/unavailable', value.issues?.[0]?.correction ?? 'Current Student files are unavailable.', {}) };
                         }
                         else

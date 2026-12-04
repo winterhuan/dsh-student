@@ -32,10 +32,10 @@ export declare const bookSchema: z.ZodObject<{
     id: z.ZodString;
     title: z.ZodString;
     subject: z.ZodEnum<{
+        other: "other";
         chinese: "chinese";
         math: "math";
         english: "english";
-        other: "other";
     }>;
     expectedPages: z.ZodNullable<z.ZodNumber>;
     revision: z.ZodNumber;
@@ -151,10 +151,10 @@ export declare const textbookCommand: z.ZodDiscriminatedUnion<[z.ZodObject<{
     id: z.ZodString;
     title: z.ZodString;
     subject: z.ZodEnum<{
+        other: "other";
         chinese: "chinese";
         math: "math";
         english: "english";
-        other: "other";
     }>;
     expectedPages: z.ZodNullable<z.ZodNumber>;
 }, z.core.$strict>, z.ZodObject<{

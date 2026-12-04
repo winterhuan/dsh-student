@@ -83,7 +83,7 @@ it('opens the primary library directly on the school books and keeps study actio
   fireEvent.keyDown(screen.getByRole('tab', { name: deskEn.menuManageBooks }), { key: 'ArrowLeft' })
   expect(screen.getByRole('tab', { name: deskEn.menuShelf }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('heading', { name: deskEn.menuLibrary })).toBeTruthy()
-  expect(screen.queryByText(deskEn.prototypePlan)).toBeNull()
+  expect(screen.queryByText('Today’s learning plan')).toBeNull()
   expect(screen.queryByText(en.startLesson)).toBeNull()
   expect(screen.getByRole('tab', { name: en.original }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.sourcePages }).value).toBe('page2')
@@ -178,7 +178,7 @@ it('blocks duplicate in-flight starts and unconfirmed pages', async () => {
   expect(screen.getByText(en.proofreadFirst)).toBeTruthy()
 })
 
-it.each([{ mode: 'course', embedded: true }, { mode: 'course', embedded: false }, { mode: 'widget', embedded: false }] as const)('generates $mode (embedded: $embedded) for a chapter or unit and retries in the same session', async ({ mode, embedded }) => {
+it.each([{ mode: 'course', embedded: true }, { mode: 'course', embedded: false }] as const)('generates $mode (embedded: $embedded) for a chapter or unit and retries in the same session', async ({ mode, embedded }) => {
   const { props, rerender } = fixture()
   const destination = SessionId('new-session')
   const generation = { create: vi.fn(async () => destination), submit: vi.fn().mockRejectedValueOnce(new Error('Connection lost')).mockResolvedValue(undefined) }

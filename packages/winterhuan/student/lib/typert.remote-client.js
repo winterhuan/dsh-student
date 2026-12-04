@@ -3,87 +3,22 @@ import { z } from 'zod'
 
 import { createTypertRemoteInfo } from '@deepseek-ai/dsh-typert-protocol/remote-info'
 
-let PanelJsonValueRemoteCodec$schema$value
-const PanelJsonValueRemoteCodec$schema = () => (PanelJsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]))
-let PanelJsonValueRemoteCodec$schema2$value
-const PanelJsonValueRemoteCodec$schema2 = () => (PanelJsonValueRemoteCodec$schema2$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]))
-let PanelJsonValueRemoteCodec$schema3$value
-const PanelJsonValueRemoteCodec$schema3 = () => (PanelJsonValueRemoteCodec$schema3$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]))
 let StudentJsonValueRemoteCodec$schema$value
 const StudentJsonValueRemoteCodec$schema = () => (StudentJsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema()))]))
 let StudentJsonValueRemoteCodec$schema2$value
 const StudentJsonValueRemoteCodec$schema2 = () => (StudentJsonValueRemoteCodec$schema2$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema2()))]))
 let StudentJsonValueRemoteCodec$schema3$value
 const StudentJsonValueRemoteCodec$schema3 = () => (StudentJsonValueRemoteCodec$schema3$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema3()))]))
-let StudentJsonValueRemoteCodec$schema4$value
-const StudentJsonValueRemoteCodec$schema4 = () => (StudentJsonValueRemoteCodec$schema4$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema4()))]))
-let StudentJsonValueRemoteCodec$schema5$value
-const StudentJsonValueRemoteCodec$schema5 = () => (StudentJsonValueRemoteCodec$schema5$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema5())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema5()))]))
-let StudentJsonValueRemoteCodec$schema6$value
-const StudentJsonValueRemoteCodec$schema6 = () => (StudentJsonValueRemoteCodec$schema6$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema6()))]))
-let StudentJsonValueRemoteCodec$schema7$value
-const StudentJsonValueRemoteCodec$schema7 = () => (StudentJsonValueRemoteCodec$schema7$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema7())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema7()))]))
 let _winterhuan_dsh_student_student_course_parameter_0$schema$value
 const _winterhuan_dsh_student_student_course_parameter_0$schema = () => (_winterhuan_dsh_student_student_course_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_course_parameter_1$schema$value
 const _winterhuan_dsh_student_student_course_parameter_1$schema = () => (_winterhuan_dsh_student_student_course_parameter_1$schema$value ??= z.object({
-  'action': z.union([z.literal("list"), z.literal("profile"), z.literal("results"), z.literal("continue"), z.literal("read"), z.literal("validate"), z.literal("schema"), z.literal("prepare"), z.literal("sync"), z.literal("finish"), z.literal("backup"), z.literal("restore")]),
+  'action': z.union([z.literal("list"), z.literal("read"), z.literal("continue"), z.literal("results")]),
   'id': z.union([z.undefined(), z.string()]).optional(),
-  'draftPath': z.union([z.undefined(), z.string()]).optional(),
+  'requirement': z.union([z.undefined(), z.string()]).optional(),
 }))
 let _winterhuan_dsh_student_student_course_result$schema$value
-const _winterhuan_dsh_student_student_course_result$schema = () => (_winterhuan_dsh_student_student_course_result$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema7())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema7()))]))
-let _winterhuan_dsh_student_student_inspectSubmission_parameter_0$schema$value
-const _winterhuan_dsh_student_student_inspectSubmission_parameter_0$schema = () => (_winterhuan_dsh_student_student_inspectSubmission_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_inspectSubmission_parameter_1$schema$value
-const _winterhuan_dsh_student_student_inspectSubmission_parameter_1$schema = () => (_winterhuan_dsh_student_student_inspectSubmission_parameter_1$schema$value ??= z.object({
-  'requestId': z.string(),
-  'response': z.union([z.undefined(), z.object({
-  'termId': z.string(),
-  'owner': z.union([z.object({
-  'kind': z.literal("block"),
-  'id': z.string(),
-}), z.object({
-  'kind': z.literal("worksheet"),
-  'id': z.string(),
-})]),
-  'responseId': z.string(),
-})]).optional(),
-}))
-let _winterhuan_dsh_student_student_inspectSubmission_result$schema$value
-const _winterhuan_dsh_student_student_inspectSubmission_result$schema = () => (_winterhuan_dsh_student_student_inspectSubmission_result$schema$value ??= z.object({
-  'requestId': z.string(),
-  'admission': z.union([z.literal("unknown"), z.literal("accepted")]),
-  'nativeStates': z.array(z.union([z.literal("pending"), z.literal("consumed"), z.literal("claimed"), z.literal("removed")])),
-  'nativeSourceStatus': z.union([z.literal("unavailable"), z.literal("available")]),
-  'cut': z.union([z.undefined(), z.object({
-  'sessionId': z.string(),
-  'cursor': z.number(),
-  'source': z.union([z.literal("live"), z.literal("prepared")]),
-  'inheritedEventCount': z.number(),
-  'revision': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
-  'answer': z.union([z.literal("unavailable"), z.literal("missing"), z.literal("saved"), z.literal("not-requested")]),
-  'assessment': z.union([z.literal("unavailable"), z.literal("pending"), z.literal("valid"), z.literal("not-requested")]),
-  'readStatus': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
-  'versions': z.array(z.object({
-  'version': z.string(),
-  'path': z.string(),
-  'targetKey': z.string(),
-})),
-  'issues': z.array(z.object({
-  'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
-})),
-  'backupIssues': z.union([z.undefined(), z.array(z.object({
-  'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
-}))]).optional(),
-}))
+const _winterhuan_dsh_student_student_course_result$schema = () => (_winterhuan_dsh_student_student_course_result$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema3()))]))
 let _winterhuan_dsh_student_student_knowledge_parameter_0$schema$value
 const _winterhuan_dsh_student_student_knowledge_parameter_0$schema = () => (_winterhuan_dsh_student_student_knowledge_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_knowledge_parameter_1$schema$value
@@ -120,7 +55,7 @@ const _winterhuan_dsh_student_student_knowledge_result$schema = () => (_winterhu
   'revision': z.number(),
   'position': z.number(),
   'printedPage': z.string(),
-  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'status': z.union([z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed"), z.literal("failed")]),
   'hasContent': z.boolean(),
 })),
   'index': z.union([z.literal(null), z.object({
@@ -184,7 +119,7 @@ const _winterhuan_dsh_student_student_knowledge_result$schema = () => (_winterhu
   'height': z.number(),
   'original': z.string(),
   'revision': z.number(),
-  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'status': z.union([z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed"), z.literal("failed")]),
   'updatedAt': z.number(),
   'excluded': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'duplicateOf': z.union([z.undefined(), z.string()]).optional(),
@@ -227,493 +162,30 @@ const _winterhuan_dsh_student_student_knowledge_result$schema = () => (_winterhu
   'data': z.string(),
   'mediaType': z.string(),
 })]))
-let _winterhuan_dsh_student_student_manualContext_parameter_0$schema$value
-const _winterhuan_dsh_student_student_manualContext_parameter_0$schema = () => (_winterhuan_dsh_student_student_manualContext_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_manualContext_parameter_1$schema$value
-const _winterhuan_dsh_student_student_manualContext_parameter_1$schema = () => (_winterhuan_dsh_student_student_manualContext_parameter_1$schema$value ??= z.union([z.object({
-  'kind': z.literal("settings"),
-  'command': z.object({
-  'action': z.literal("setup"),
-  'profile': z.object({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-  'nickname': z.string(),
-  'schoolAlias': z.string(),
-  'parentConfirmation': z.string(),
-}),
-}),
-  'editedProfileFields': z.array(z.union([z.literal("region"), z.literal("schoolYear"), z.literal("grade"), z.literal("term"), z.literal("schoolSystem"), z.literal("nickname"), z.literal("schoolAlias"), z.literal("parentConfirmation")])),
-}), z.object({
-  'kind': z.literal("settings"),
-  'command': z.union([z.object({
-  'action': z.literal("configure-course"),
-  'material': z.object({
-  'id': z.string(),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'scope': z.object({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-}),
-  'title': z.string(),
-  'publisher': z.string(),
-  'edition': z.string(),
-  'editionStatus': z.union([z.literal("unconfirmed"), z.literal("identified")]),
-  'kind': z.union([z.literal("official-textbook"), z.literal("school-material"), z.literal("reference"), z.literal("generated")]),
-  'locator': z.string(),
-  'evidence': z.string(),
-}),
-  'course': z.object({
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'materialId': z.string(),
-  'unit': z.string(),
-  'parentConfirmation': z.string(),
-}),
-  'progress': z.union([z.undefined(), z.object({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-})]).optional(),
-}), z.object({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-  'action': z.literal("school-progress"),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-}), z.object({
-  'action': z.literal("openmaic-settings"),
-  'baseUrl': z.string(),
-  'parentConfirmation': z.string(),
-}), z.object({
-  'action': z.literal("interests"),
-  'tags': z.array(z.string()),
-  'parentConfirmation': z.string(),
-})]),
-  'editedProfileFields': z.undefined().optional(),
-}), z.object({
-  'kind': z.literal("worksheet-assessments"),
-  'worksheetId': z.string(),
-  'assessments': z.array(z.object({
-  'id': z.string(),
-  'responseId': z.string(),
-  'result': z.union([z.literal("correct"), z.literal("partial"), z.literal("incorrect"), z.literal("unassessed"), z.literal("stuck")]),
-  'assistance': z.union([z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]),
-  'feedback': z.string(),
-  'answerEvidence': z.string(),
-  'assessedAt': z.number(),
-  'contentReviewId': z.union([z.undefined(), z.string()]).optional(),
-  'correctedAt': z.union([z.undefined(), z.number()]).optional(),
-  'criteria': z.union([z.undefined(), z.array(z.union([z.literal("method"), z.literal("basic"), z.literal("variation")]))]).optional(),
-  'criterionCorrection': z.union([z.undefined(), z.object({
-  'sessionId': z.string(),
-  'messageId': z.string(),
-  'inputVersion': z.string(),
-  'rawResponse': z.string(),
-})]).optional(),
-  'userConfirmation': z.union([z.undefined(), z.string()]).optional(),
-  'errorType': z.union([z.undefined(), z.literal("pattern"), z.literal("place-value"), z.literal("carry-borrow"), z.literal("operation-choice"), z.literal("calculation"), z.literal("unit-quantity"), z.literal("reading-task"), z.literal("geometry-feature"), z.literal("money-measure"), z.literal("reasoning-incomplete"), z.literal("pinyin-tone"), z.literal("character-form"), z.literal("character-usage"), z.literal("word-meaning"), z.literal("reading-evidence"), z.literal("order"), z.literal("expression-incomplete"), z.literal("punctuation"), z.literal("listening"), z.literal("spelling"), z.literal("word-form"), z.literal("sentence-pattern"), z.literal("usage-context"), z.literal("spoken-response"), z.literal("writing-complete")]).optional(),
-  'official': z.union([z.undefined(), z.object({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.intersection(z.object({
-  'questionId': z.string(),
-  'correct': z.union([z.literal(null), z.literal(false), z.literal(true)]),
-  'status': z.union([z.literal("correct"), z.literal("incorrect")]),
-  'earned': z.number(),
-  'aiComment': z.union([z.undefined(), z.string()]).optional(),
-}), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema4()))])))]),
-})]).optional(),
-  'officialHistory': z.union([z.undefined(), z.array(z.object({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.intersection(z.object({
-  'questionId': z.string(),
-  'correct': z.union([z.literal(null), z.literal(false), z.literal(true)]),
-  'status': z.union([z.literal("correct"), z.literal("incorrect")]),
-  'earned': z.number(),
-  'aiComment': z.union([z.undefined(), z.string()]).optional(),
-}), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema4())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema4()))])))]),
-}))]).optional(),
-  'grading': z.union([z.undefined(), z.literal("pending"), z.literal("aligned"), z.literal("equivalent"), z.literal("conflict")]).optional(),
-})),
-  'answerDate': z.union([z.undefined(), z.object({
-  'kind': z.literal("unknown"),
-}), z.object({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'responseUpdates': z.union([z.undefined(), z.array(z.object({
-  'responseId': z.string(),
-  'assistance': z.union([z.undefined(), z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]).optional(),
-  'answerDate': z.union([z.undefined(), z.object({
-  'kind': z.literal("unknown"),
-}), z.object({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'userConfirmation': z.string(),
-}))]).optional(),
-}), z.object({
-  'kind': z.literal("daily-control"),
-  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
-  'owner': z.union([z.object({
-  'kind': z.literal("plan"),
-  'day': z.string(),
-}), z.object({
-  'kind': z.literal("block"),
-  'id': z.string(),
-})]),
-})]))
-let _winterhuan_dsh_student_student_manualContext_result$schema$value
-const _winterhuan_dsh_student_student_manualContext_result$schema = () => (_winterhuan_dsh_student_student_manualContext_result$schema$value ??= z.object({
-  'readStatus': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
-  'termId': z.union([z.undefined(), z.string()]).optional(),
-  'versions': z.array(z.object({
-  'version': z.string(),
-  'path': z.string(),
-  'targetKey': z.string(),
-})),
-  'baseline': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema3()))])),
-  'issues': z.array(z.object({
-  'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
-})),
-  'backupIssues': z.union([z.undefined(), z.array(z.object({
-  'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
-}))]).optional(),
-}))
 let _winterhuan_dsh_student_student_query_parameter_0$schema$value
 const _winterhuan_dsh_student_student_query_parameter_0$schema = () => (_winterhuan_dsh_student_student_query_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_query_parameter_1$schema$value
-const _winterhuan_dsh_student_student_query_parameter_1$schema = () => (_winterhuan_dsh_student_student_query_parameter_1$schema$value ??= z.union([z.object({
-  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'id': z.union([z.undefined(), z.string()]).optional(),
-  'unit': z.union([z.undefined(), z.string()]).optional(),
-  'grade': z.union([z.undefined(), z.number()]).optional(),
-  'term': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'offset': z.union([z.undefined(), z.number()]).optional(),
-}), z.object({
-  'kind': z.literal("dashboard"),
-  'options': z.union([z.undefined(), z.object({
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'mistakeOffset': z.union([z.undefined(), z.number()]).optional(),
-  'mistakeStatus': z.union([z.undefined(), z.literal("reviewing"), z.literal("due"), z.literal("all"), z.literal("mastered")]).optional(),
-  'mapGrade': z.union([z.undefined(), z.number()]).optional(),
-  'mapTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagGrade': z.union([z.undefined(), z.number()]).optional(),
-  'diagTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagUnit': z.union([z.undefined(), z.string()]).optional(),
-  'tab': z.union([z.undefined(), z.literal("map"), z.literal("mistakes"), z.literal("today"), z.literal("parent")]).optional(),
-})]).optional(),
-}), z.object({
-  'kind': z.literal("learning-content"),
-})]))
+const _winterhuan_dsh_student_student_query_parameter_1$schema = () => (_winterhuan_dsh_student_student_query_parameter_1$schema$value ??= z.object({
+  'kind': z.union([z.literal("settings"), z.literal("learning-content")]),
+}))
 let _winterhuan_dsh_student_student_query_result$schema$value
 const _winterhuan_dsh_student_student_query_result$schema = () => (_winterhuan_dsh_student_student_query_result$schema$value ??= z.object({
+  'status': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid")]),
   'data': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema()))]),
   'readAt': z.number(),
   'refreshAfter': z.number(),
   'token': z.string(),
-  'native': z.object({
-  'status': z.union([z.literal("unavailable"), z.literal("available")]),
-  'cut': z.union([z.undefined(), z.object({
-  'sessionId': z.string(),
-  'cursor': z.number(),
-  'source': z.union([z.literal("live"), z.literal("prepared")]),
-  'inheritedEventCount': z.number(),
-  'revision': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
-  'inputs': z.array(z.object({
-  'status': z.literal("consumed"),
-  'intention': z.union([z.undefined(), z.object({
-  'version': z.literal(2),
-  'nativeSessionId': z.string(),
-  'request': z.string(),
-  'learnerId': z.union([z.undefined(), z.string()]).optional(),
-  'termId': z.union([z.undefined(), z.string()]).optional(),
-  'blockId': z.union([z.undefined(), z.string()]).optional(),
-  'questionId': z.union([z.undefined(), z.string()]).optional(),
-  'responseId': z.union([z.undefined(), z.string()]).optional(),
-  'selection': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'dailyContext': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'dailyAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'nextAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'previousActivity': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'continuationAction': z.union([z.undefined(), z.string()]).optional(),
-  'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema2()))]).optional(),
-  'reading': z.union([z.undefined(), z.object({
-  'bookId': z.string(),
-  'lessonId': z.string(),
-  'indexSha256': z.string(),
-})]).optional(),
-  'generation': z.union([z.undefined(), z.object({
-  'bookId': z.string(),
-  'indexSha256': z.string(),
-  'target': z.union([z.object({
-  'unit': z.string(),
-}), z.object({
-  'lessonId': z.string(),
-})]),
-  'mode': z.union([z.literal("course"), z.literal("widget")]),
-})]).optional(),
-})]).optional(),
-  'messageId': z.string(),
-  'requestId': z.union([z.undefined(), z.string()]).optional(),
-  'inputVersion': z.string(),
-  'consumedSeq': z.number(),
-  'rawResponse': z.union([z.undefined(), z.string()]).optional(),
-  'textUnavailable': z.union([z.undefined(), z.string()]).optional(),
-  'receipt': z.union([z.object({
-  'kind': z.literal("known"),
-  'at': z.number(),
-  'seq': z.number(),
-}), z.object({
-  'kind': z.literal("unknown"),
-  'reason': z.string(),
-})]),
-  'learningScope': z.union([z.undefined(), z.object({
-  'learnerId': z.string(),
-  'termId': z.string(),
-  'blockId': z.string(),
-  'questionId': z.string(),
-  'responseId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
-  'attachments': z.array(z.object({
-  'kind': z.union([z.literal("file"), z.literal("image")]),
-  'attachmentId': z.string(),
-})),
-  'omittedAttachments': z.number(),
-})),
-  'admissions': z.array(z.object({
-  'messageId': z.string(),
-  'requestId': z.union([z.undefined(), z.string()]).optional(),
-  'status': z.union([z.literal("pending"), z.literal("consumed"), z.literal("claimed"), z.literal("removed")]),
-})),
-  'omitted': z.number(),
-  'omittedAdmissions': z.number(),
-  'reason': z.union([z.undefined(), z.string()]).optional(),
-}),
-  'backupIssues': z.array(z.object({
+  'versions': z.array(z.object({
   'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
+  'targetKey': z.string(),
+  'version': z.string(),
 })),
-  'status': z.union([z.literal("missing"), z.literal("invalid"), z.literal("partial"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'issues': z.union([z.undefined(), z.array(z.object({
   'path': z.string(),
   'field': z.string(),
   'rule': z.string(),
   'correction': z.string(),
 }))]).optional(),
-  'versions': z.array(z.object({
-  'version': z.string(),
-  'path': z.string(),
-  'targetKey': z.string(),
-})),
-}))
-let _winterhuan_dsh_student_student_saveManual_parameter_0$schema$value
-const _winterhuan_dsh_student_student_saveManual_parameter_0$schema = () => (_winterhuan_dsh_student_student_saveManual_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_saveManual_parameter_1$schema$value
-const _winterhuan_dsh_student_student_saveManual_parameter_1$schema = () => (_winterhuan_dsh_student_student_saveManual_parameter_1$schema$value ??= z.object({
-  'baseline': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema6()))])),
-  'termId': z.string(),
-  'intent': z.union([z.object({
-  'kind': z.literal("settings"),
-  'command': z.object({
-  'action': z.literal("setup"),
-  'profile': z.object({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-  'nickname': z.string(),
-  'schoolAlias': z.string(),
-  'parentConfirmation': z.string(),
-}),
-}),
-  'editedProfileFields': z.array(z.union([z.literal("region"), z.literal("schoolYear"), z.literal("grade"), z.literal("term"), z.literal("schoolSystem"), z.literal("nickname"), z.literal("schoolAlias"), z.literal("parentConfirmation")])),
-}), z.object({
-  'kind': z.literal("settings"),
-  'command': z.union([z.object({
-  'action': z.literal("configure-course"),
-  'material': z.object({
-  'id': z.string(),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'scope': z.object({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-}),
-  'title': z.string(),
-  'publisher': z.string(),
-  'edition': z.string(),
-  'editionStatus': z.union([z.literal("unconfirmed"), z.literal("identified")]),
-  'kind': z.union([z.literal("official-textbook"), z.literal("school-material"), z.literal("reference"), z.literal("generated")]),
-  'locator': z.string(),
-  'evidence': z.string(),
-}),
-  'course': z.object({
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'materialId': z.string(),
-  'unit': z.string(),
-  'parentConfirmation': z.string(),
-}),
-  'progress': z.union([z.undefined(), z.object({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-})]).optional(),
-}), z.object({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-  'action': z.literal("school-progress"),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-}), z.object({
-  'action': z.literal("openmaic-settings"),
-  'baseUrl': z.string(),
-  'parentConfirmation': z.string(),
-}), z.object({
-  'action': z.literal("interests"),
-  'tags': z.array(z.string()),
-  'parentConfirmation': z.string(),
-})]),
-  'editedProfileFields': z.undefined().optional(),
-}), z.object({
-  'kind': z.literal("worksheet-assessments"),
-  'worksheetId': z.string(),
-  'assessments': z.array(z.object({
-  'id': z.string(),
-  'responseId': z.string(),
-  'result': z.union([z.literal("correct"), z.literal("partial"), z.literal("incorrect"), z.literal("unassessed"), z.literal("stuck")]),
-  'assistance': z.union([z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]),
-  'feedback': z.string(),
-  'answerEvidence': z.string(),
-  'assessedAt': z.number(),
-  'contentReviewId': z.union([z.undefined(), z.string()]).optional(),
-  'correctedAt': z.union([z.undefined(), z.number()]).optional(),
-  'criteria': z.union([z.undefined(), z.array(z.union([z.literal("method"), z.literal("basic"), z.literal("variation")]))]).optional(),
-  'criterionCorrection': z.union([z.undefined(), z.object({
-  'sessionId': z.string(),
-  'messageId': z.string(),
-  'inputVersion': z.string(),
-  'rawResponse': z.string(),
-})]).optional(),
-  'userConfirmation': z.union([z.undefined(), z.string()]).optional(),
-  'errorType': z.union([z.undefined(), z.literal("pattern"), z.literal("place-value"), z.literal("carry-borrow"), z.literal("operation-choice"), z.literal("calculation"), z.literal("unit-quantity"), z.literal("reading-task"), z.literal("geometry-feature"), z.literal("money-measure"), z.literal("reasoning-incomplete"), z.literal("pinyin-tone"), z.literal("character-form"), z.literal("character-usage"), z.literal("word-meaning"), z.literal("reading-evidence"), z.literal("order"), z.literal("expression-incomplete"), z.literal("punctuation"), z.literal("listening"), z.literal("spelling"), z.literal("word-form"), z.literal("sentence-pattern"), z.literal("usage-context"), z.literal("spoken-response"), z.literal("writing-complete")]).optional(),
-  'official': z.union([z.undefined(), z.object({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.intersection(z.object({
-  'questionId': z.string(),
-  'correct': z.union([z.literal(null), z.literal(false), z.literal(true)]),
-  'status': z.union([z.literal("correct"), z.literal("incorrect")]),
-  'earned': z.number(),
-  'aiComment': z.union([z.undefined(), z.string()]).optional(),
-}), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema6()))])))]),
-})]).optional(),
-  'officialHistory': z.union([z.undefined(), z.array(z.object({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.intersection(z.object({
-  'questionId': z.string(),
-  'correct': z.union([z.literal(null), z.literal(false), z.literal(true)]),
-  'status': z.union([z.literal("correct"), z.literal("incorrect")]),
-  'earned': z.number(),
-  'aiComment': z.union([z.undefined(), z.string()]).optional(),
-}), z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema6())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema6()))])))]),
-}))]).optional(),
-  'grading': z.union([z.undefined(), z.literal("pending"), z.literal("aligned"), z.literal("equivalent"), z.literal("conflict")]).optional(),
-})),
-  'answerDate': z.union([z.undefined(), z.object({
-  'kind': z.literal("unknown"),
-}), z.object({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'responseUpdates': z.union([z.undefined(), z.array(z.object({
-  'responseId': z.string(),
-  'assistance': z.union([z.undefined(), z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]).optional(),
-  'answerDate': z.union([z.undefined(), z.object({
-  'kind': z.literal("unknown"),
-}), z.object({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'userConfirmation': z.string(),
-}))]).optional(),
-}), z.object({
-  'kind': z.literal("daily-control"),
-  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
-  'owner': z.union([z.object({
-  'kind': z.literal("plan"),
-  'day': z.string(),
-}), z.object({
-  'kind': z.literal("block"),
-  'id': z.string(),
-})]),
-})]),
-  'expectedVersions': z.array(z.object({
-  'path': z.string(),
-  'version': z.string(),
-})),
-}))
-let _winterhuan_dsh_student_student_saveManual_result$schema$value
-const _winterhuan_dsh_student_student_saveManual_result$schema = () => (_winterhuan_dsh_student_student_saveManual_result$schema$value ??= z.object({
-  'status': z.union([z.literal("unknown"), z.literal("invalid"), z.literal("conflict"), z.literal("saved"), z.literal("unchanged"), z.literal("old-term")]),
-  'current': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema5())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema5()))])),
-  'termId': z.union([z.undefined(), z.string()]).optional(),
-  'versions': z.array(z.object({
-  'version': z.string(),
-  'path': z.string(),
-  'targetKey': z.string(),
-})),
-  'readStatus': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
-  'issues': z.array(z.object({
-  'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
-})),
-  'backupIssues': z.union([z.undefined(), z.array(z.object({
-  'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
-}))]).optional(),
-  'reason': z.union([z.undefined(), z.string()]).optional(),
 }))
 let _winterhuan_dsh_student_student_submitIntent_parameter_0$schema$value
 const _winterhuan_dsh_student_student_submitIntent_parameter_0$schema = () => (_winterhuan_dsh_student_student_submitIntent_parameter_0$schema$value ??= z.string())
@@ -723,26 +195,7 @@ const _winterhuan_dsh_student_student_submitIntent_parameter_1$schema = () => (_
   'intent': z.object({
   'version': z.literal(2),
   'nativeSessionId': z.string(),
-  'request': z.string(),
-  'learnerId': z.union([z.undefined(), z.string()]).optional(),
-  'termId': z.union([z.undefined(), z.string()]).optional(),
-  'blockId': z.union([z.undefined(), z.string()]).optional(),
-  'questionId': z.union([z.undefined(), z.string()]).optional(),
-  'responseId': z.union([z.undefined(), z.string()]).optional(),
-  'selection': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'dailyContext': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'dailyAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'nextAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'previousActivity': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'continuationAction': z.union([z.undefined(), z.string()]).optional(),
-  'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'reading': z.union([z.undefined(), z.object({
-  'bookId': z.string(),
-  'lessonId': z.string(),
-  'indexSha256': z.string(),
-})]).optional(),
-  'generation': z.union([z.undefined(), z.object({
+  'generation': z.object({
   'bookId': z.string(),
   'indexSha256': z.string(),
   'target': z.union([z.object({
@@ -750,31 +203,16 @@ const _winterhuan_dsh_student_student_submitIntent_parameter_1$schema = () => (_
 }), z.object({
   'lessonId': z.string(),
 })]),
-  'mode': z.union([z.literal("course"), z.literal("widget")]),
-})]).optional(),
+  'mode': z.literal("course"),
+  'requirement': z.union([z.undefined(), z.string()]).optional(),
+  'pageIds': z.union([z.undefined(), z.array(z.string())]).optional(),
 }),
-  'photo': z.union([z.undefined(), z.object({
-  'mediaType': z.union([z.literal("image/jpeg"), z.literal("image/png"), z.literal("image/webp")]),
-  'data': z.string(),
-  'name': z.string(),
-})]).optional(),
+  'request': z.string(),
+}),
 }))
 let _winterhuan_dsh_student_student_submitIntent_result$schema$value
 const _winterhuan_dsh_student_student_submitIntent_result$schema = () => (_winterhuan_dsh_student_student_submitIntent_result$schema$value ??= z.object({
   'accepted': z.literal(true),
-}))
-let _winterhuan_dsh_student_student_syncFeedback_parameter_0$schema$value
-const _winterhuan_dsh_student_student_syncFeedback_parameter_0$schema = () => (_winterhuan_dsh_student_student_syncFeedback_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_syncFeedback_parameter_1$schema$value
-const _winterhuan_dsh_student_student_syncFeedback_parameter_1$schema = () => (_winterhuan_dsh_student_student_syncFeedback_parameter_1$schema$value ??= z.object({
-  'lessonId': z.string(),
-  'trigger': z.union([z.literal("pause"), z.literal("continue"), z.literal("return"), z.literal("resume")]),
-}))
-let _winterhuan_dsh_student_student_syncFeedback_result$schema$value
-const _winterhuan_dsh_student_student_syncFeedback_result$schema = () => (_winterhuan_dsh_student_student_syncFeedback_result$schema$value ??= z.object({
-  'lessonId': z.string(),
-  'status': z.union([z.literal("unavailable"), z.literal("queued"), z.literal("saved"), z.literal("coalesced"), z.literal("paused")]),
-  'messageId': z.union([z.undefined(), z.string()]).optional(),
 }))
 let _winterhuan_dsh_student_student_textbookDevices_parameter_0$schema$value
 const _winterhuan_dsh_student_student_textbookDevices_parameter_0$schema = () => (_winterhuan_dsh_student_student_textbookDevices_parameter_0$schema$value ??= z.string())
@@ -910,7 +348,7 @@ const _winterhuan_dsh_student_student_textbooks_result$schema = () => (_winterhu
   'height': z.number(),
   'original': z.string(),
   'revision': z.number(),
-  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'status': z.union([z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed"), z.literal("failed")]),
   'updatedAt': z.number(),
   'excluded': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'duplicateOf': z.union([z.undefined(), z.string()]).optional(),
@@ -959,7 +397,7 @@ const _winterhuan_dsh_student_student_textbooks_result$schema = () => (_winterhu
   'height': z.number(),
   'original': z.string(),
   'revision': z.number(),
-  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'status': z.union([z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed"), z.literal("failed")]),
   'updatedAt': z.number(),
   'excluded': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'duplicateOf': z.union([z.undefined(), z.string()]).optional(),
@@ -1006,7 +444,7 @@ const _winterhuan_dsh_student_student_textbooks_result$schema = () => (_winterhu
   'provider': z.string(),
   'model': z.string(),
 }),
-  'state': z.union([z.literal("generating"), z.literal("ready"), z.literal("failed"), z.literal("queued"), z.literal("stale"), z.literal("reviewing"), z.literal("checking"), z.literal("needs-correction"), z.literal("budget"), z.literal("uncertain")]),
+  'state': z.union([z.literal("queued"), z.literal("failed"), z.literal("stale"), z.literal("reviewing"), z.literal("generating"), z.literal("checking"), z.literal("ready"), z.literal("needs-correction"), z.literal("budget"), z.literal("uncertain")]),
   'updatedAt': z.number(),
   'completedPages': z.number(),
   'totalPages': z.number(),
@@ -1058,7 +496,7 @@ const _winterhuan_dsh_student_student_textbookUpload_result$schema = () => (_win
   'height': z.number(),
   'original': z.string(),
   'revision': z.number(),
-  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'status': z.union([z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed"), z.literal("failed")]),
   'updatedAt': z.number(),
   'excluded': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'duplicateOf': z.union([z.undefined(), z.string()]).optional(),
@@ -1107,7 +545,7 @@ const _winterhuan_dsh_student_student_textbookUpload_result$schema = () => (_win
   'height': z.number(),
   'original': z.string(),
   'revision': z.number(),
-  'status': z.union([z.literal("failed"), z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed")]),
+  'status': z.union([z.literal("received"), z.literal("queued"), z.literal("parsing"), z.literal("review"), z.literal("confirmed"), z.literal("failed")]),
   'updatedAt': z.number(),
   'excluded': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
   'duplicateOf': z.union([z.undefined(), z.string()]).optional(),
@@ -1154,7 +592,7 @@ const _winterhuan_dsh_student_student_textbookUpload_result$schema = () => (_win
   'provider': z.string(),
   'model': z.string(),
 }),
-  'state': z.union([z.literal("generating"), z.literal("ready"), z.literal("failed"), z.literal("queued"), z.literal("stale"), z.literal("reviewing"), z.literal("checking"), z.literal("needs-correction"), z.literal("budget"), z.literal("uncertain")]),
+  'state': z.union([z.literal("queued"), z.literal("failed"), z.literal("stale"), z.literal("reviewing"), z.literal("generating"), z.literal("checking"), z.literal("ready"), z.literal("needs-correction"), z.literal("budget"), z.literal("uncertain")]),
   'updatedAt': z.number(),
   'completedPages': z.number(),
   'totalPages': z.number(),
@@ -1166,194 +604,41 @@ const _winterhuan_dsh_student_student_textbookUpload_result$schema = () => (_win
 let _winterhuan_dsh_student_student_watch_parameter_0$schema$value
 const _winterhuan_dsh_student_student_watch_parameter_0$schema = () => (_winterhuan_dsh_student_student_watch_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_watch_parameter_1$schema$value
-const _winterhuan_dsh_student_student_watch_parameter_1$schema = () => (_winterhuan_dsh_student_student_watch_parameter_1$schema$value ??= z.union([z.object({
-  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'id': z.union([z.undefined(), z.string()]).optional(),
-  'unit': z.union([z.undefined(), z.string()]).optional(),
-  'grade': z.union([z.undefined(), z.number()]).optional(),
-  'term': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'offset': z.union([z.undefined(), z.number()]).optional(),
-}), z.object({
-  'kind': z.literal("dashboard"),
-  'options': z.union([z.undefined(), z.object({
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'mistakeOffset': z.union([z.undefined(), z.number()]).optional(),
-  'mistakeStatus': z.union([z.undefined(), z.literal("reviewing"), z.literal("due"), z.literal("all"), z.literal("mastered")]).optional(),
-  'mapGrade': z.union([z.undefined(), z.number()]).optional(),
-  'mapTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagGrade': z.union([z.undefined(), z.number()]).optional(),
-  'diagTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagUnit': z.union([z.undefined(), z.string()]).optional(),
-  'tab': z.union([z.undefined(), z.literal("map"), z.literal("mistakes"), z.literal("today"), z.literal("parent")]).optional(),
-})]).optional(),
-}), z.object({
-  'kind': z.literal("learning-content"),
-})]))
+const _winterhuan_dsh_student_student_watch_parameter_1$schema = () => (_winterhuan_dsh_student_student_watch_parameter_1$schema$value ??= z.object({
+  'kind': z.union([z.literal("settings"), z.literal("learning-content")]),
+}))
 let _winterhuan_dsh_student_student_watch_result$schema$value
 const _winterhuan_dsh_student_student_watch_result$schema = () => (_winterhuan_dsh_student_student_watch_result$schema$value ??= z.union([z.object({
   'kind': z.literal("snapshot"),
   'value': z.object({
+  'status': z.union([z.literal("missing"), z.literal("invalid"), z.literal("valid")]),
   'data': z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => StudentJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => StudentJsonValueRemoteCodec$schema2()))]),
   'readAt': z.number(),
   'refreshAfter': z.number(),
   'token': z.string(),
-  'native': z.object({
-  'status': z.union([z.literal("unavailable"), z.literal("available")]),
-  'cut': z.union([z.undefined(), z.object({
-  'sessionId': z.string(),
-  'cursor': z.number(),
-  'source': z.union([z.literal("live"), z.literal("prepared")]),
-  'inheritedEventCount': z.number(),
-  'revision': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
-  'inputs': z.array(z.object({
-  'status': z.literal("consumed"),
-  'intention': z.union([z.undefined(), z.object({
-  'version': z.literal(2),
-  'nativeSessionId': z.string(),
-  'request': z.string(),
-  'learnerId': z.union([z.undefined(), z.string()]).optional(),
-  'termId': z.union([z.undefined(), z.string()]).optional(),
-  'blockId': z.union([z.undefined(), z.string()]).optional(),
-  'questionId': z.union([z.undefined(), z.string()]).optional(),
-  'responseId': z.union([z.undefined(), z.string()]).optional(),
-  'selection': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'dailyContext': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'dailyAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'nextAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'previousActivity': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'continuationAction': z.union([z.undefined(), z.string()]).optional(),
-  'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => PanelJsonValueRemoteCodec$schema3())), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))])), z.record(z.string(), z.lazy(() => PanelJsonValueRemoteCodec$schema3()))]).optional(),
-  'reading': z.union([z.undefined(), z.object({
-  'bookId': z.string(),
-  'lessonId': z.string(),
-  'indexSha256': z.string(),
-})]).optional(),
-  'generation': z.union([z.undefined(), z.object({
-  'bookId': z.string(),
-  'indexSha256': z.string(),
-  'target': z.union([z.object({
-  'unit': z.string(),
-}), z.object({
-  'lessonId': z.string(),
-})]),
-  'mode': z.union([z.literal("course"), z.literal("widget")]),
-})]).optional(),
-})]).optional(),
-  'messageId': z.string(),
-  'requestId': z.union([z.undefined(), z.string()]).optional(),
-  'inputVersion': z.string(),
-  'consumedSeq': z.number(),
-  'rawResponse': z.union([z.undefined(), z.string()]).optional(),
-  'textUnavailable': z.union([z.undefined(), z.string()]).optional(),
-  'receipt': z.union([z.object({
-  'kind': z.literal("known"),
-  'at': z.number(),
-  'seq': z.number(),
-}), z.object({
-  'kind': z.literal("unknown"),
-  'reason': z.string(),
-})]),
-  'learningScope': z.union([z.undefined(), z.object({
-  'learnerId': z.string(),
-  'termId': z.string(),
-  'blockId': z.string(),
-  'questionId': z.string(),
-  'responseId': z.union([z.undefined(), z.string()]).optional(),
-})]).optional(),
-  'attachments': z.array(z.object({
-  'kind': z.union([z.literal("file"), z.literal("image")]),
-  'attachmentId': z.string(),
-})),
-  'omittedAttachments': z.number(),
-})),
-  'admissions': z.array(z.object({
-  'messageId': z.string(),
-  'requestId': z.union([z.undefined(), z.string()]).optional(),
-  'status': z.union([z.literal("pending"), z.literal("consumed"), z.literal("claimed"), z.literal("removed")]),
-})),
-  'omitted': z.number(),
-  'omittedAdmissions': z.number(),
-  'reason': z.union([z.undefined(), z.string()]).optional(),
-}),
-  'backupIssues': z.array(z.object({
+  'versions': z.array(z.object({
   'path': z.string(),
-  'field': z.string(),
-  'rule': z.string(),
-  'correction': z.string(),
+  'targetKey': z.string(),
+  'version': z.string(),
 })),
-  'status': z.union([z.literal("missing"), z.literal("invalid"), z.literal("partial"), z.literal("valid"), z.literal("future-format"), z.literal("changing"), z.literal("legacy"), z.literal("archived")]),
   'issues': z.union([z.undefined(), z.array(z.object({
   'path': z.string(),
   'field': z.string(),
   'rule': z.string(),
   'correction': z.string(),
 }))]).optional(),
-  'versions': z.array(z.object({
-  'version': z.string(),
-  'path': z.string(),
-  'targetKey': z.string(),
-})),
 }),
 }), z.object({
   'kind': z.literal("failure"),
   'message': z.string(),
   'reason': z.union([z.undefined(), z.literal("main-session-required")]).optional(),
 })]))
-let _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_mini_result$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_mini_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_mini_result$schema$value ??= z.object({
-  'id': z.string(),
-  'html': z.string(),
-}))
 let _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_0$schema$value
 const _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_0$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_0$schema$value ??= z.string())
 let _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_1$schema$value
 const _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_1$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_1$schema$value ??= z.string())
 let _winterhuan_dsh_student_studentOpenmaicPlayback_open_result$schema$value
 const _winterhuan_dsh_student_studentOpenmaicPlayback_open_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_open_result$schema$value ??= z.union([z.object({
-  'status': z.union([z.literal("opened"), z.literal("login-required"), z.literal("identity-mismatch")]),
-  'browser': z.literal("dedicated-chrome"),
-  'classroomUrl': z.string(),
-  'loginUrl': z.union([z.undefined(), z.string()]).optional(),
-  'reason': z.union([z.undefined(), z.literal("credentials-missing"), z.literal("form-unavailable"), z.literal("callback-pending")]).optional(),
-}), z.object({
-  'status': z.union([z.literal("unavailable"), z.literal("ownership-unresolved")]),
-  'reason': z.string(),
-})]))
-let _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_progress_result$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_progress_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_progress_result$schema$value ??= z.object({
-  'checkedAt': z.number(),
-  'result': z.union([z.undefined(), z.object({
-  'status': z.union([z.literal("generating"), z.literal("ready"), z.literal("failed")]),
-  'jobId': z.string(),
-  'pollUrl': z.string(),
-  'base': z.string(),
-  'learnerId': z.string(),
-  'termId': z.string(),
-  'blockId': z.string(),
-  'learnerKey': z.string(),
-  'classroomId': z.union([z.undefined(), z.string()]).optional(),
-  'url': z.union([z.undefined(), z.string()]).optional(),
-  'retryable': z.boolean(),
-})]).optional(),
-  'failure': z.union([z.undefined(), z.string()]).optional(),
-}))
-let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_result$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_result$schema$value ??= z.union([z.object({
   'status': z.union([z.literal("opened"), z.literal("login-required"), z.literal("identity-mismatch")]),
   'browser': z.literal("dedicated-chrome"),
   'classroomUrl': z.string(),
@@ -1389,36 +674,13 @@ let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema$value
 const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_2$schema$value ??= z.string())
 let _winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema$value
 const _winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_result$schema$value ??= z.void())
-let closed$PanelJsonValueRemoteCodec$schema$value
-const closed$PanelJsonValueRemoteCodec$schema = () => (closed$PanelJsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]))
-let closed$StudentJsonValueRemoteCodec$schema$value
-const closed$StudentJsonValueRemoteCodec$schema = () => (closed$StudentJsonValueRemoteCodec$schema$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))]))
-let closed$StudentJsonValueRemoteCodec$schema2$value
-const closed$StudentJsonValueRemoteCodec$schema2 = () => (closed$StudentJsonValueRemoteCodec$schema2$value ??= z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))]))
 let _winterhuan_dsh_student_student_course_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_course_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_course_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_course_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_student_course_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_course_parameter_1_strict$schema$value ??= z.strictObject({
-  'action': z.union([z.literal("list"), z.literal("profile"), z.literal("results"), z.literal("continue"), z.literal("read"), z.literal("validate"), z.literal("schema"), z.literal("prepare"), z.literal("sync"), z.literal("finish"), z.literal("backup"), z.literal("restore")]),
+  'action': z.union([z.literal("list"), z.literal("read"), z.literal("continue"), z.literal("results")]),
   'id': z.union([z.undefined(), z.string()]).optional(),
-  'draftPath': z.union([z.undefined(), z.string()]).optional(),
-}))
-let _winterhuan_dsh_student_student_inspectSubmission_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_student_inspectSubmission_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_inspectSubmission_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_inspectSubmission_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_student_inspectSubmission_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_inspectSubmission_parameter_1_strict$schema$value ??= z.strictObject({
-  'requestId': z.string(),
-  'response': z.union([z.undefined(), z.strictObject({
-  'termId': z.string(),
-  'owner': z.union([z.strictObject({
-  'kind': z.literal("block"),
-  'id': z.string(),
-}), z.strictObject({
-  'kind': z.literal("worksheet"),
-  'id': z.string(),
-})]),
-  'responseId': z.string(),
-})]).optional(),
+  'requirement': z.union([z.undefined(), z.string()]).optional(),
 }))
 let _winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_knowledge_parameter_0_strict$schema$value ??= z.string())
@@ -1438,340 +700,11 @@ const _winterhuan_dsh_student_student_knowledge_parameter_1_strict$schema = () =
   'image': z.union([z.literal("original"), z.literal("asset")]),
   'index': z.number(),
 })]))
-let _winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_manualContext_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_student_manualContext_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_manualContext_parameter_1_strict$schema$value ??= z.union([z.strictObject({
-  'kind': z.literal("settings"),
-  'command': z.strictObject({
-  'action': z.literal("setup"),
-  'profile': z.strictObject({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-  'nickname': z.string(),
-  'schoolAlias': z.string(),
-  'parentConfirmation': z.string(),
-}),
-}),
-  'editedProfileFields': z.array(z.union([z.literal("region"), z.literal("schoolYear"), z.literal("grade"), z.literal("term"), z.literal("schoolSystem"), z.literal("nickname"), z.literal("schoolAlias"), z.literal("parentConfirmation")])),
-}), z.strictObject({
-  'kind': z.literal("settings"),
-  'command': z.union([z.strictObject({
-  'action': z.literal("configure-course"),
-  'material': z.strictObject({
-  'id': z.string(),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'scope': z.strictObject({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-}),
-  'title': z.string(),
-  'publisher': z.string(),
-  'edition': z.string(),
-  'editionStatus': z.union([z.literal("unconfirmed"), z.literal("identified")]),
-  'kind': z.union([z.literal("official-textbook"), z.literal("school-material"), z.literal("reference"), z.literal("generated")]),
-  'locator': z.string(),
-  'evidence': z.string(),
-}),
-  'course': z.strictObject({
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'materialId': z.string(),
-  'unit': z.string(),
-  'parentConfirmation': z.string(),
-}),
-  'progress': z.union([z.undefined(), z.strictObject({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-})]).optional(),
-}), z.strictObject({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-  'action': z.literal("school-progress"),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-}), z.strictObject({
-  'action': z.literal("openmaic-settings"),
-  'baseUrl': z.string(),
-  'parentConfirmation': z.string(),
-}), z.strictObject({
-  'action': z.literal("interests"),
-  'tags': z.array(z.string()),
-  'parentConfirmation': z.string(),
-})]),
-  'editedProfileFields': z.undefined().optional(),
-}), z.strictObject({
-  'kind': z.literal("worksheet-assessments"),
-  'worksheetId': z.string(),
-  'assessments': z.array(z.strictObject({
-  'id': z.string(),
-  'responseId': z.string(),
-  'result': z.union([z.literal("correct"), z.literal("partial"), z.literal("incorrect"), z.literal("unassessed"), z.literal("stuck")]),
-  'assistance': z.union([z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]),
-  'feedback': z.string(),
-  'answerEvidence': z.string(),
-  'assessedAt': z.number(),
-  'contentReviewId': z.union([z.undefined(), z.string()]).optional(),
-  'correctedAt': z.union([z.undefined(), z.number()]).optional(),
-  'criteria': z.union([z.undefined(), z.array(z.union([z.literal("method"), z.literal("basic"), z.literal("variation")]))]).optional(),
-  'criterionCorrection': z.union([z.undefined(), z.strictObject({
-  'sessionId': z.string(),
-  'messageId': z.string(),
-  'inputVersion': z.string(),
-  'rawResponse': z.string(),
-})]).optional(),
-  'userConfirmation': z.union([z.undefined(), z.string()]).optional(),
-  'errorType': z.union([z.undefined(), z.literal("pattern"), z.literal("place-value"), z.literal("carry-borrow"), z.literal("operation-choice"), z.literal("calculation"), z.literal("unit-quantity"), z.literal("reading-task"), z.literal("geometry-feature"), z.literal("money-measure"), z.literal("reasoning-incomplete"), z.literal("pinyin-tone"), z.literal("character-form"), z.literal("character-usage"), z.literal("word-meaning"), z.literal("reading-evidence"), z.literal("order"), z.literal("expression-incomplete"), z.literal("punctuation"), z.literal("listening"), z.literal("spelling"), z.literal("word-form"), z.literal("sentence-pattern"), z.literal("usage-context"), z.literal("spoken-response"), z.literal("writing-complete")]).optional(),
-  'official': z.union([z.undefined(), z.strictObject({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.object({
-  'questionId': z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]),
-  'correct': z.union([z.union([z.literal(null), z.intersection(z.literal(null), z.string()), z.intersection(z.literal(null), z.number()), z.intersection(z.literal(null), z.literal(false)), z.intersection(z.literal(null), z.literal(true)), z.intersection(z.literal(null), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal(null), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.literal(false), z.literal(null)), z.intersection(z.literal(false), z.string()), z.intersection(z.literal(false), z.number()), z.literal(false), z.intersection(z.literal(false), z.literal(true)), z.intersection(z.literal(false), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal(false), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.literal(true), z.literal(null)), z.intersection(z.literal(true), z.string()), z.intersection(z.literal(true), z.number()), z.intersection(z.literal(true), z.literal(false)), z.literal(true), z.intersection(z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal(true), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))])]),
-  'status': z.union([z.union([z.intersection(z.literal("correct"), z.literal(null)), z.intersection(z.literal("correct"), z.string()), z.intersection(z.literal("correct"), z.number()), z.intersection(z.literal("correct"), z.literal(false)), z.intersection(z.literal("correct"), z.literal(true)), z.intersection(z.literal("correct"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal("correct"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.literal("incorrect"), z.literal(null)), z.intersection(z.literal("incorrect"), z.string()), z.intersection(z.literal("incorrect"), z.number()), z.intersection(z.literal("incorrect"), z.literal(false)), z.intersection(z.literal("incorrect"), z.literal(true)), z.intersection(z.literal("incorrect"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal("incorrect"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))])]),
-  'earned': z.union([z.intersection(z.number(), z.literal(null)), z.intersection(z.number(), z.string()), z.number(), z.intersection(z.number(), z.literal(false)), z.intersection(z.number(), z.literal(true)), z.intersection(z.number(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.number(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]),
-  'aiComment': z.union([z.union([z.intersection(z.undefined(), z.literal(null)), z.intersection(z.undefined(), z.string()), z.intersection(z.undefined(), z.number()), z.intersection(z.undefined(), z.literal(false)), z.intersection(z.undefined(), z.literal(true)), z.intersection(z.undefined(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.undefined(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))])]).optional(),
-}).catchall(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))]))]),
-})]).optional(),
-  'officialHistory': z.union([z.undefined(), z.array(z.strictObject({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.object({
-  'questionId': z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]),
-  'correct': z.union([z.union([z.literal(null), z.intersection(z.literal(null), z.string()), z.intersection(z.literal(null), z.number()), z.intersection(z.literal(null), z.literal(false)), z.intersection(z.literal(null), z.literal(true)), z.intersection(z.literal(null), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal(null), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.literal(false), z.literal(null)), z.intersection(z.literal(false), z.string()), z.intersection(z.literal(false), z.number()), z.literal(false), z.intersection(z.literal(false), z.literal(true)), z.intersection(z.literal(false), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal(false), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.literal(true), z.literal(null)), z.intersection(z.literal(true), z.string()), z.intersection(z.literal(true), z.number()), z.intersection(z.literal(true), z.literal(false)), z.literal(true), z.intersection(z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal(true), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))])]),
-  'status': z.union([z.union([z.intersection(z.literal("correct"), z.literal(null)), z.intersection(z.literal("correct"), z.string()), z.intersection(z.literal("correct"), z.number()), z.intersection(z.literal("correct"), z.literal(false)), z.intersection(z.literal("correct"), z.literal(true)), z.intersection(z.literal("correct"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal("correct"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.literal("incorrect"), z.literal(null)), z.intersection(z.literal("incorrect"), z.string()), z.intersection(z.literal("incorrect"), z.number()), z.intersection(z.literal("incorrect"), z.literal(false)), z.intersection(z.literal("incorrect"), z.literal(true)), z.intersection(z.literal("incorrect"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.literal("incorrect"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))])]),
-  'earned': z.union([z.intersection(z.number(), z.literal(null)), z.intersection(z.number(), z.string()), z.number(), z.intersection(z.number(), z.literal(false)), z.intersection(z.number(), z.literal(true)), z.intersection(z.number(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.number(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]),
-  'aiComment': z.union([z.union([z.intersection(z.undefined(), z.literal(null)), z.intersection(z.undefined(), z.string()), z.intersection(z.undefined(), z.number()), z.intersection(z.undefined(), z.literal(false)), z.intersection(z.undefined(), z.literal(true)), z.intersection(z.undefined(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.undefined(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))]), z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())))])]).optional(),
-}).catchall(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema()))]))]),
-}))]).optional(),
-  'grading': z.union([z.undefined(), z.literal("pending"), z.literal("aligned"), z.literal("equivalent"), z.literal("conflict")]).optional(),
-})),
-  'answerDate': z.union([z.undefined(), z.strictObject({
-  'kind': z.literal("unknown"),
-}), z.strictObject({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'responseUpdates': z.union([z.undefined(), z.array(z.strictObject({
-  'responseId': z.string(),
-  'assistance': z.union([z.undefined(), z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]).optional(),
-  'answerDate': z.union([z.undefined(), z.strictObject({
-  'kind': z.literal("unknown"),
-}), z.strictObject({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'userConfirmation': z.string(),
-}))]).optional(),
-}), z.strictObject({
-  'kind': z.literal("daily-control"),
-  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
-  'owner': z.union([z.strictObject({
-  'kind': z.literal("plan"),
-  'day': z.string(),
-}), z.strictObject({
-  'kind': z.literal("block"),
-  'id': z.string(),
-})]),
-})]))
 let _winterhuan_dsh_student_student_query_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_query_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_query_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_query_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_student_query_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_query_parameter_1_strict$schema$value ??= z.union([z.strictObject({
-  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'id': z.union([z.undefined(), z.string()]).optional(),
-  'unit': z.union([z.undefined(), z.string()]).optional(),
-  'grade': z.union([z.undefined(), z.number()]).optional(),
-  'term': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'offset': z.union([z.undefined(), z.number()]).optional(),
-}), z.strictObject({
-  'kind': z.literal("dashboard"),
-  'options': z.union([z.undefined(), z.strictObject({
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'mistakeOffset': z.union([z.undefined(), z.number()]).optional(),
-  'mistakeStatus': z.union([z.undefined(), z.literal("reviewing"), z.literal("due"), z.literal("all"), z.literal("mastered")]).optional(),
-  'mapGrade': z.union([z.undefined(), z.number()]).optional(),
-  'mapTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagGrade': z.union([z.undefined(), z.number()]).optional(),
-  'diagTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagUnit': z.union([z.undefined(), z.string()]).optional(),
-  'tab': z.union([z.undefined(), z.literal("map"), z.literal("mistakes"), z.literal("today"), z.literal("parent")]).optional(),
-})]).optional(),
-}), z.strictObject({
-  'kind': z.literal("learning-content"),
-})]))
-let _winterhuan_dsh_student_student_saveManual_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_student_saveManual_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_saveManual_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_saveManual_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_student_saveManual_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_saveManual_parameter_1_strict$schema$value ??= z.strictObject({
-  'baseline': z.record(z.string(), z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))])),
-  'termId': z.string(),
-  'intent': z.union([z.strictObject({
-  'kind': z.literal("settings"),
-  'command': z.strictObject({
-  'action': z.literal("setup"),
-  'profile': z.strictObject({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-  'nickname': z.string(),
-  'schoolAlias': z.string(),
-  'parentConfirmation': z.string(),
-}),
-}),
-  'editedProfileFields': z.array(z.union([z.literal("region"), z.literal("schoolYear"), z.literal("grade"), z.literal("term"), z.literal("schoolSystem"), z.literal("nickname"), z.literal("schoolAlias"), z.literal("parentConfirmation")])),
-}), z.strictObject({
-  'kind': z.literal("settings"),
-  'command': z.union([z.strictObject({
-  'action': z.literal("configure-course"),
-  'material': z.strictObject({
-  'id': z.string(),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'scope': z.strictObject({
-  'region': z.string(),
-  'grade': z.number(),
-  'term': z.union([z.literal("first"), z.literal("second")]),
-  'schoolYear': z.string(),
-  'schoolSystem': z.union([z.literal("five-four"), z.literal("six-three")]),
-}),
-  'title': z.string(),
-  'publisher': z.string(),
-  'edition': z.string(),
-  'editionStatus': z.union([z.literal("unconfirmed"), z.literal("identified")]),
-  'kind': z.union([z.literal("official-textbook"), z.literal("school-material"), z.literal("reference"), z.literal("generated")]),
-  'locator': z.string(),
-  'evidence': z.string(),
-}),
-  'course': z.strictObject({
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-  'materialId': z.string(),
-  'unit': z.string(),
-  'parentConfirmation': z.string(),
-}),
-  'progress': z.union([z.undefined(), z.strictObject({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-})]).optional(),
-}), z.strictObject({
-  'unitId': z.string(),
-  'posture': z.union([z.literal("keep-up"), z.literal("catch-up")]),
-  'preview': z.union([z.literal("on"), z.literal("off")]),
-  'pace': z.union([z.literal("review"), z.literal("teaching")]),
-  'parentConfirmation': z.string(),
-  'action': z.literal("school-progress"),
-  'subject': z.union([z.literal("chinese"), z.literal("math"), z.literal("english")]),
-}), z.strictObject({
-  'action': z.literal("openmaic-settings"),
-  'baseUrl': z.string(),
-  'parentConfirmation': z.string(),
-}), z.strictObject({
-  'action': z.literal("interests"),
-  'tags': z.array(z.string()),
-  'parentConfirmation': z.string(),
-})]),
-  'editedProfileFields': z.undefined().optional(),
-}), z.strictObject({
-  'kind': z.literal("worksheet-assessments"),
-  'worksheetId': z.string(),
-  'assessments': z.array(z.strictObject({
-  'id': z.string(),
-  'responseId': z.string(),
-  'result': z.union([z.literal("correct"), z.literal("partial"), z.literal("incorrect"), z.literal("unassessed"), z.literal("stuck")]),
-  'assistance': z.union([z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]),
-  'feedback': z.string(),
-  'answerEvidence': z.string(),
-  'assessedAt': z.number(),
-  'contentReviewId': z.union([z.undefined(), z.string()]).optional(),
-  'correctedAt': z.union([z.undefined(), z.number()]).optional(),
-  'criteria': z.union([z.undefined(), z.array(z.union([z.literal("method"), z.literal("basic"), z.literal("variation")]))]).optional(),
-  'criterionCorrection': z.union([z.undefined(), z.strictObject({
-  'sessionId': z.string(),
-  'messageId': z.string(),
-  'inputVersion': z.string(),
-  'rawResponse': z.string(),
-})]).optional(),
-  'userConfirmation': z.union([z.undefined(), z.string()]).optional(),
-  'errorType': z.union([z.undefined(), z.literal("pattern"), z.literal("place-value"), z.literal("carry-borrow"), z.literal("operation-choice"), z.literal("calculation"), z.literal("unit-quantity"), z.literal("reading-task"), z.literal("geometry-feature"), z.literal("money-measure"), z.literal("reasoning-incomplete"), z.literal("pinyin-tone"), z.literal("character-form"), z.literal("character-usage"), z.literal("word-meaning"), z.literal("reading-evidence"), z.literal("order"), z.literal("expression-incomplete"), z.literal("punctuation"), z.literal("listening"), z.literal("spelling"), z.literal("word-form"), z.literal("sentence-pattern"), z.literal("usage-context"), z.literal("spoken-response"), z.literal("writing-complete")]).optional(),
-  'official': z.union([z.undefined(), z.strictObject({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.object({
-  'questionId': z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]),
-  'correct': z.union([z.union([z.literal(null), z.intersection(z.literal(null), z.string()), z.intersection(z.literal(null), z.number()), z.intersection(z.literal(null), z.literal(false)), z.intersection(z.literal(null), z.literal(true)), z.intersection(z.literal(null), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal(null), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.literal(false), z.literal(null)), z.intersection(z.literal(false), z.string()), z.intersection(z.literal(false), z.number()), z.literal(false), z.intersection(z.literal(false), z.literal(true)), z.intersection(z.literal(false), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal(false), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.literal(true), z.literal(null)), z.intersection(z.literal(true), z.string()), z.intersection(z.literal(true), z.number()), z.intersection(z.literal(true), z.literal(false)), z.literal(true), z.intersection(z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal(true), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))])]),
-  'status': z.union([z.union([z.intersection(z.literal("correct"), z.literal(null)), z.intersection(z.literal("correct"), z.string()), z.intersection(z.literal("correct"), z.number()), z.intersection(z.literal("correct"), z.literal(false)), z.intersection(z.literal("correct"), z.literal(true)), z.intersection(z.literal("correct"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal("correct"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.literal("incorrect"), z.literal(null)), z.intersection(z.literal("incorrect"), z.string()), z.intersection(z.literal("incorrect"), z.number()), z.intersection(z.literal("incorrect"), z.literal(false)), z.intersection(z.literal("incorrect"), z.literal(true)), z.intersection(z.literal("incorrect"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal("incorrect"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))])]),
-  'earned': z.union([z.intersection(z.number(), z.literal(null)), z.intersection(z.number(), z.string()), z.number(), z.intersection(z.number(), z.literal(false)), z.intersection(z.number(), z.literal(true)), z.intersection(z.number(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.number(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]),
-  'aiComment': z.union([z.union([z.intersection(z.undefined(), z.literal(null)), z.intersection(z.undefined(), z.string()), z.intersection(z.undefined(), z.number()), z.intersection(z.undefined(), z.literal(false)), z.intersection(z.undefined(), z.literal(true)), z.intersection(z.undefined(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.undefined(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))])]).optional(),
-}).catchall(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))]))]),
-})]).optional(),
-  'officialHistory': z.union([z.undefined(), z.array(z.strictObject({
-  'recordId': z.string(),
-  'seq': z.number(),
-  'createdAt': z.string(),
-  'result': z.union([z.literal(null), z.object({
-  'questionId': z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]),
-  'correct': z.union([z.union([z.literal(null), z.intersection(z.literal(null), z.string()), z.intersection(z.literal(null), z.number()), z.intersection(z.literal(null), z.literal(false)), z.intersection(z.literal(null), z.literal(true)), z.intersection(z.literal(null), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal(null), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.literal(false), z.literal(null)), z.intersection(z.literal(false), z.string()), z.intersection(z.literal(false), z.number()), z.literal(false), z.intersection(z.literal(false), z.literal(true)), z.intersection(z.literal(false), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal(false), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.literal(true), z.literal(null)), z.intersection(z.literal(true), z.string()), z.intersection(z.literal(true), z.number()), z.intersection(z.literal(true), z.literal(false)), z.literal(true), z.intersection(z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal(true), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))])]),
-  'status': z.union([z.union([z.intersection(z.literal("correct"), z.literal(null)), z.intersection(z.literal("correct"), z.string()), z.intersection(z.literal("correct"), z.number()), z.intersection(z.literal("correct"), z.literal(false)), z.intersection(z.literal("correct"), z.literal(true)), z.intersection(z.literal("correct"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal("correct"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.literal("incorrect"), z.literal(null)), z.intersection(z.literal("incorrect"), z.string()), z.intersection(z.literal("incorrect"), z.number()), z.intersection(z.literal("incorrect"), z.literal(false)), z.intersection(z.literal("incorrect"), z.literal(true)), z.intersection(z.literal("incorrect"), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.literal("incorrect"), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))])]),
-  'earned': z.union([z.intersection(z.number(), z.literal(null)), z.intersection(z.number(), z.string()), z.number(), z.intersection(z.number(), z.literal(false)), z.intersection(z.number(), z.literal(true)), z.intersection(z.number(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.number(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]),
-  'aiComment': z.union([z.union([z.intersection(z.undefined(), z.literal(null)), z.intersection(z.undefined(), z.string()), z.intersection(z.undefined(), z.number()), z.intersection(z.undefined(), z.literal(false)), z.intersection(z.undefined(), z.literal(true)), z.intersection(z.undefined(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.undefined(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))]), z.union([z.intersection(z.string(), z.literal(null)), z.string(), z.intersection(z.string(), z.number()), z.intersection(z.string(), z.literal(false)), z.intersection(z.string(), z.literal(true)), z.intersection(z.string(), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))), z.intersection(z.string(), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())))])]).optional(),
-}).catchall(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2())), z.record(z.string(), z.lazy(() => closed$StudentJsonValueRemoteCodec$schema2()))]))]),
-}))]).optional(),
-  'grading': z.union([z.undefined(), z.literal("pending"), z.literal("aligned"), z.literal("equivalent"), z.literal("conflict")]).optional(),
-})),
-  'answerDate': z.union([z.undefined(), z.strictObject({
-  'kind': z.literal("unknown"),
-}), z.strictObject({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'responseUpdates': z.union([z.undefined(), z.array(z.strictObject({
-  'responseId': z.string(),
-  'assistance': z.union([z.undefined(), z.literal("unknown"), z.literal("independent"), z.literal("hint"), z.literal("worked-example")]).optional(),
-  'answerDate': z.union([z.undefined(), z.strictObject({
-  'kind': z.literal("unknown"),
-}), z.strictObject({
-  'kind': z.literal("day"),
-  'day': z.string(),
-  'parentConfirmation': z.string(),
-})]).optional(),
-  'userConfirmation': z.string(),
-}))]).optional(),
-}), z.strictObject({
-  'kind': z.literal("daily-control"),
-  'action': z.union([z.literal("stop"), z.literal("pause"), z.literal("continue")]),
-  'owner': z.union([z.strictObject({
-  'kind': z.literal("plan"),
-  'day': z.string(),
-}), z.strictObject({
-  'kind': z.literal("block"),
-  'id': z.string(),
-})]),
-})]),
-  'expectedVersions': z.array(z.strictObject({
-  'path': z.string(),
-  'version': z.string(),
-})),
+const _winterhuan_dsh_student_student_query_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_query_parameter_1_strict$schema$value ??= z.strictObject({
+  'kind': z.union([z.literal("settings"), z.literal("learning-content")]),
 }))
 let _winterhuan_dsh_student_student_submitIntent_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_submitIntent_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_submitIntent_parameter_0_strict$schema$value ??= z.string())
@@ -1781,26 +714,7 @@ const _winterhuan_dsh_student_student_submitIntent_parameter_1_strict$schema = (
   'intent': z.strictObject({
   'version': z.literal(2),
   'nativeSessionId': z.string(),
-  'request': z.string(),
-  'learnerId': z.union([z.undefined(), z.string()]).optional(),
-  'termId': z.union([z.undefined(), z.string()]).optional(),
-  'blockId': z.union([z.undefined(), z.string()]).optional(),
-  'questionId': z.union([z.undefined(), z.string()]).optional(),
-  'responseId': z.union([z.undefined(), z.string()]).optional(),
-  'selection': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'dailyContext': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'dailyAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'nextAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'previousActivity': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'continuationAction': z.union([z.undefined(), z.string()]).optional(),
-  'operation': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'courseAction': z.union([z.undefined(), z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => closed$PanelJsonValueRemoteCodec$schema())), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))])), z.record(z.string(), z.lazy(() => closed$PanelJsonValueRemoteCodec$schema()))]).optional(),
-  'reading': z.union([z.undefined(), z.strictObject({
-  'bookId': z.string(),
-  'lessonId': z.string(),
-  'indexSha256': z.string(),
-})]).optional(),
-  'generation': z.union([z.undefined(), z.strictObject({
+  'generation': z.strictObject({
   'bookId': z.string(),
   'indexSha256': z.string(),
   'target': z.union([z.strictObject({
@@ -1808,21 +722,12 @@ const _winterhuan_dsh_student_student_submitIntent_parameter_1_strict$schema = (
 }), z.strictObject({
   'lessonId': z.string(),
 })]),
-  'mode': z.union([z.literal("course"), z.literal("widget")]),
-})]).optional(),
+  'mode': z.literal("course"),
+  'requirement': z.union([z.undefined(), z.string()]).optional(),
+  'pageIds': z.union([z.undefined(), z.array(z.string())]).optional(),
 }),
-  'photo': z.union([z.undefined(), z.strictObject({
-  'mediaType': z.union([z.literal("image/jpeg"), z.literal("image/png"), z.literal("image/webp")]),
-  'data': z.string(),
-  'name': z.string(),
-})]).optional(),
-}))
-let _winterhuan_dsh_student_student_syncFeedback_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_student_syncFeedback_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_syncFeedback_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema$value ??= z.strictObject({
-  'lessonId': z.string(),
-  'trigger': z.union([z.literal("pause"), z.literal("continue"), z.literal("return"), z.literal("resume")]),
+  'request': z.string(),
+}),
 }))
 let _winterhuan_dsh_student_student_textbookDevices_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_textbookDevices_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_textbookDevices_parameter_0_strict$schema$value ??= z.string())
@@ -1919,46 +824,13 @@ const _winterhuan_dsh_student_student_textbookUpload_parameter_1_strict$schema =
 let _winterhuan_dsh_student_student_watch_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_student_watch_parameter_0_strict$schema = () => (_winterhuan_dsh_student_student_watch_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_student_watch_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_student_watch_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_watch_parameter_1_strict$schema$value ??= z.union([z.strictObject({
-  'kind': z.union([z.literal("status"), z.literal("concepts"), z.literal("daily-plan"), z.literal("capability-progress"), z.literal("capabilities"), z.literal("families"), z.literal("knowledge-sources"), z.literal("legacy-references"), z.literal("learning-context"), z.literal("summary"), z.literal("files"), z.literal("settings"), z.literal("curriculum"), z.literal("elements"), z.literal("exercises"), z.literal("review-sheet"), z.literal("diagnose"), z.literal("weak"), z.literal("due"), z.literal("pending"), z.literal("progress"), z.literal("objectives"), z.literal("relations"), z.literal("worksheets"), z.literal("paper-results"), z.literal("materials"), z.literal("mistakes"), z.literal("sessions"), z.literal("attempts")]),
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'id': z.union([z.undefined(), z.string()]).optional(),
-  'unit': z.union([z.undefined(), z.string()]).optional(),
-  'grade': z.union([z.undefined(), z.number()]).optional(),
-  'term': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'offset': z.union([z.undefined(), z.number()]).optional(),
-}), z.strictObject({
-  'kind': z.literal("dashboard"),
-  'options': z.union([z.undefined(), z.strictObject({
-  'subject': z.union([z.undefined(), z.literal("chinese"), z.literal("math"), z.literal("english")]).optional(),
-  'mistakeOffset': z.union([z.undefined(), z.number()]).optional(),
-  'mistakeStatus': z.union([z.undefined(), z.literal("reviewing"), z.literal("due"), z.literal("all"), z.literal("mastered")]).optional(),
-  'mapGrade': z.union([z.undefined(), z.number()]).optional(),
-  'mapTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagGrade': z.union([z.undefined(), z.number()]).optional(),
-  'diagTerm': z.union([z.undefined(), z.literal("first"), z.literal("second")]).optional(),
-  'diagUnit': z.union([z.undefined(), z.string()]).optional(),
-  'tab': z.union([z.undefined(), z.literal("map"), z.literal("mistakes"), z.literal("today"), z.literal("parent")]).optional(),
-})]).optional(),
-}), z.strictObject({
-  'kind': z.literal("learning-content"),
-})]))
-let _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1_strict$schema$value ??= z.string())
+const _winterhuan_dsh_student_student_watch_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_watch_parameter_1_strict$schema$value ??= z.strictObject({
+  'kind': z.union([z.literal("settings"), z.literal("learning-content")]),
+}))
 let _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_0_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_1_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_open_parameter_1_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$schema$value ??= z.string())
-let _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema$value
-const _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema$value ??= z.string())
 let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema$value
 const _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema = () => (_winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_0_strict$schema$value ??= z.union([z.literal("account"), z.literal("password"), z.literal("accessCode")]))
 let _winterhuan_dsh_student_studentOpenmaicSettings_set_parameter_1_strict$schema$value
@@ -1999,13 +871,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#CourseCommand',
             create: _winterhuan_dsh_student_student_course_parameter_1$schema,
-            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","profile","results","continue","read","validate","schema","prepare","sync","finish","backup","restore"]},"id":{"type":"string"},"draftPath":{"type":"string"}},"required":["action"],"additionalProperties":true},
+            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","read","continue","results"]},"id":{"type":"string"},"requirement":{"type":"string"}},"required":["action"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#CourseCommand',
             create: _winterhuan_dsh_student_student_course_parameter_1_strict$schema,
-            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","profile","results","continue","read","validate","schema","prepare","sync","finish","backup","restore"]},"id":{"type":"string"},"draftPath":{"type":"string"}},"required":["action"],"additionalProperties":false},
+            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","read","continue","results"]},"id":{"type":"string"},"requirement":{"type":"string"}},"required":["action"],"additionalProperties":false},
           },
         },
       ],
@@ -2017,57 +889,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Persisted operation result or read projection.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":390,"column":9},
-    },
-    'student/inspectSubmission': {
-      service: 'student',
-      description: 'Inspect an uncertain submission before deliberate recovery; this method never submits input.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'registered main native Session identity.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_inspectSubmission_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_inspectSubmission_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'request',
-          description: 'original native request and optional term/owner/response identity.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSubmissionRequest',
-            create: _winterhuan_dsh_student_student_inspectSubmission_parameter_1$schema,
-            jsonSchema: {"type":"object","properties":{"requestId":{"type":"string"},"response":{"type":"object","properties":{"termId":{"type":"string"},"owner":{"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"block"},"id":{"type":"string"}},"required":["kind","id"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"worksheet"},"id":{"type":"string"}},"required":["kind","id"],"additionalProperties":true}]},"responseId":{"type":"string"}},"required":["termId","owner","responseId"],"additionalProperties":true}},"required":["requestId"],"additionalProperties":true},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSubmissionRequest',
-            create: _winterhuan_dsh_student_student_inspectSubmission_parameter_1_strict$schema,
-            jsonSchema: {"type":"object","properties":{"requestId":{"type":"string"},"response":{"type":"object","properties":{"termId":{"type":"string"},"owner":{"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"block"},"id":{"type":"string"}},"required":["kind","id"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"worksheet"},"id":{"type":"string"}},"required":["kind","id"],"additionalProperties":false}]},"responseId":{"type":"string"}},"required":["termId","owner","responseId"],"additionalProperties":false}},"required":["requestId"],"additionalProperties":false},
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student/types#StudentSubmissionInspection',
-        create: _winterhuan_dsh_student_student_inspectSubmission_result$schema,
-        description: 'admission, saved-answer and valid-assessment facts separately; omitted admission remains unknown.',
-        jsonSchema: {"type":"object","properties":{"requestId":{"type":"string"},"admission":{"type":"string","enum":["unknown","accepted"]},"nativeStates":{"type":"array","items":{"type":"string","enum":["pending","consumed","claimed","removed"]}},"nativeSourceStatus":{"type":"string","enum":["unavailable","available"]},"cut":{"type":"object","properties":{"sessionId":{"type":"string"},"cursor":{"type":"number"},"source":{"type":"string","enum":["live","prepared"]},"inheritedEventCount":{"type":"number"},"revision":{"type":"string"}},"required":["sessionId","cursor","source","inheritedEventCount"],"additionalProperties":true},"answer":{"type":"string","enum":["unavailable","missing","saved","not-requested"]},"assessment":{"type":"string","enum":["unavailable","pending","valid","not-requested"]},"readStatus":{"type":"string","enum":["missing","invalid","valid","future-format","changing","legacy","archived"]},"versions":{"type":"array","items":{"type":"object","properties":{"version":{"type":"string"},"path":{"type":"string"},"targetKey":{"type":"string"}},"required":["version","path","targetKey"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}},"backupIssues":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"field":{"type":"string"},"rule":{"type":"string"},"correction":{"type":"string"}},"required":["path","field","rule","correction"],"additionalProperties":true}}},"required":["requestId","admission","nativeStates","nativeSourceStatus","answer","assessment","readStatus","versions","issues"],"additionalProperties":true},
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":316,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":274,"column":9},
     },
     'student/knowledge': {
       service: 'student',
@@ -2115,59 +937,9 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         typeSymbol: '@winterhuan/dsh-student/types#KnowledgeReply',
         create: _winterhuan_dsh_student_student_knowledge_result$schema,
         description: 'Navigation metadata or one source, without tutor activation.',
-        jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"catalog"},"books":{"type":"array","items":{"type":"object","properties":{"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"revision":{"type":"number"},"position":{"type":"number"},"printedPage":{"type":"string"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"hasContent":{"type":"boolean"}},"required":["id","revision","position","printedPage","status","hasContent"],"additionalProperties":true}},"index":{"oneOf":[{"type":"null","const":null},{"type":"object","properties":{"format":{"type":"number","const":1},"bookId":{"type":"string"},"pages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sha256":{"type":"string"},"contentSha256":{"type":"string"},"contentPath":{"type":"string"},"position":{"type":"number"}},"required":["id","sha256","contentSha256","contentPath","position"],"additionalProperties":true}},"lessons":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"unit":{"type":"string"},"title":{"type":"string"},"pageIds":{"type":"array","items":{"type":"string"}},"supplemental":{"type":"boolean"}},"required":["id","unit","title","pageIds","supplemental"],"additionalProperties":true}},"concepts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"definition":{"type":"string"},"example":{"type":"string"},"foundation":{"type":"string"},"sources":{"type":"array","items":{"type":"object","properties":{"lessonId":{"type":"string"},"pageId":{"type":"string"}},"required":["lessonId","pageId"],"additionalProperties":true}},"related":{"type":"array","items":{"type":"string"}}},"required":["id","name","definition","example","foundation","sources","related"],"additionalProperties":true}},"review":{"type":"object","properties":{"model":{"type":"string"},"candidateSha256":{"type":"string"},"at":{"type":"string"},"requests":{"type":"array","items":{"type":"string"}},"minimumScore":{"type":"number"},"threshold":{"type":"number"}},"required":["model","candidateSha256","at","requests","minimumScore","threshold"],"additionalProperties":true}},"required":["format","bookId","pages","lessons","concepts","review"],"additionalProperties":true}]},"indexState":{"type":"string","enum":["current","unreviewed","stale","missing","invalid"]},"error":{"type":"string"},"courses":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"chapterId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string"}},"required":["id","chapterId","title","state"],"additionalProperties":true}}},"required":["book","pages","index","indexState"],"additionalProperties":true}}},"required":["kind","books"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"page"},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"}},"required":["kind","page","markdown"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"image"},"data":{"type":"string"},"mediaType":{"type":"string"}},"required":["kind","data","mediaType"],"additionalProperties":true}]},
+        jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"catalog"},"books":{"type":"array","items":{"type":"object","properties":{"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"revision":{"type":"number"},"position":{"type":"number"},"printedPage":{"type":"string"},"status":{"type":"string","enum":["received","queued","parsing","review","confirmed","failed"]},"hasContent":{"type":"boolean"}},"required":["id","revision","position","printedPage","status","hasContent"],"additionalProperties":true}},"index":{"oneOf":[{"type":"null","const":null},{"type":"object","properties":{"format":{"type":"number","const":1},"bookId":{"type":"string"},"pages":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"sha256":{"type":"string"},"contentSha256":{"type":"string"},"contentPath":{"type":"string"},"position":{"type":"number"}},"required":["id","sha256","contentSha256","contentPath","position"],"additionalProperties":true}},"lessons":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"unit":{"type":"string"},"title":{"type":"string"},"pageIds":{"type":"array","items":{"type":"string"}},"supplemental":{"type":"boolean"}},"required":["id","unit","title","pageIds","supplemental"],"additionalProperties":true}},"concepts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"definition":{"type":"string"},"example":{"type":"string"},"foundation":{"type":"string"},"sources":{"type":"array","items":{"type":"object","properties":{"lessonId":{"type":"string"},"pageId":{"type":"string"}},"required":["lessonId","pageId"],"additionalProperties":true}},"related":{"type":"array","items":{"type":"string"}}},"required":["id","name","definition","example","foundation","sources","related"],"additionalProperties":true}},"review":{"type":"object","properties":{"model":{"type":"string"},"candidateSha256":{"type":"string"},"at":{"type":"string"},"requests":{"type":"array","items":{"type":"string"}},"minimumScore":{"type":"number"},"threshold":{"type":"number"}},"required":["model","candidateSha256","at","requests","minimumScore","threshold"],"additionalProperties":true}},"required":["format","bookId","pages","lessons","concepts","review"],"additionalProperties":true}]},"indexState":{"type":"string","enum":["current","unreviewed","stale","missing","invalid"]},"error":{"type":"string"},"courses":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"chapterId":{"type":"string"},"title":{"type":"string"},"state":{"type":"string"}},"required":["id","chapterId","title","state"],"additionalProperties":true}}},"required":["book","pages","index","indexState"],"additionalProperties":true}}},"required":["kind","books"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"page"},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["received","queued","parsing","review","confirmed","failed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"}},"required":["kind","page","markdown"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"image"},"data":{"type":"string"},"mediaType":{"type":"string"}},"required":["kind","data","mediaType"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":74,"column":9},
-    },
-    'student/manualContext': {
-      service: 'student',
-      description: 'Capture the shared owner\'s edited-field values from one actual read.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'registered main native Session identity.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_manualContext_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_manualContext_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'intent',
-          description: 'typed manual operation; setup must identify editedProfileFields.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#student/manualContext:intent',
-            create: _winterhuan_dsh_student_student_manualContext_parameter_1$schema,
-            jsonSchemaError: 'typert tool schema: unsupported undefined value',
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#student/manualContext:intent',
-            create: _winterhuan_dsh_student_student_manualContext_parameter_1_strict$schema,
-            jsonSchemaError: 'typert tool schema: unsupported undefined value',
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student/types#StudentManualContext',
-        create: _winterhuan_dsh_student_student_manualContext_result$schema,
-        description: 'exact current term identity, observed versions, draft baseline and read issues.',
-        jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":281,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":67,"column":9},
     },
     'student/query': {
       service: 'student',
@@ -2199,13 +971,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_query_parameter_1$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["reviewing","due","all","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":true}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"learning-content"}},"required":["kind"],"additionalProperties":true}]},
+            jsonSchema: {"type":"object","properties":{"kind":{"type":"string","enum":["settings","learning-content"]}},"required":["kind"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_query_parameter_1_strict$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["reviewing","due","all","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":false}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"learning-content"}},"required":["kind"],"additionalProperties":false}]},
+            jsonSchema: {"type":"object","properties":{"kind":{"type":"string","enum":["settings","learning-content"]}},"required":["kind"],"additionalProperties":false},
           },
         },
       ],
@@ -2217,57 +989,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'current projection, actual file versions, cut and explicit partial or unavailable status.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":222,"column":9},
-    },
-    'student/saveManual': {
-      service: 'student',
-      description: 'Save an explicit manual draft through the shared guarded filesystem owner.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'registered main native Session identity.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_saveManual_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_saveManual_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'request',
-          description: 'actual observed term, file versions, edited fields and retained baseline.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentManualSaveRequest',
-            create: _winterhuan_dsh_student_student_saveManual_parameter_1$schema,
-            jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentManualSaveRequest',
-            create: _winterhuan_dsh_student_student_saveManual_parameter_1_strict$schema,
-            jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student/types#StudentManualReply',
-        create: _winterhuan_dsh_student_student_saveManual_result$schema,
-        description: 'thin save outcome, current edited values and versions for subsequent draft saves.',
-        jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":296,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":203,"column":9},
     },
     'student/submitIntent': {
       service: 'student',
@@ -2299,13 +1021,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentPanelRequest',
             create: _winterhuan_dsh_student_student_submitIntent_parameter_1$schema,
-            jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
+            jsonSchemaError: 'typert tool schema: selected union branches overlap or have no required discriminator',
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentPanelRequest',
             create: _winterhuan_dsh_student_student_submitIntent_parameter_1_strict$schema,
-            jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
+            jsonSchemaError: 'typert tool schema: selected union branches overlap or have no required discriminator',
           },
         },
       ],
@@ -2314,60 +1036,10 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@winterhuan/dsh-student/types#StudentPanelReply',
         create: _winterhuan_dsh_student_student_submitIntent_result$schema,
-        description: 'Admission only; the agent authors and validates business files.',
+        description: 'Admission only; the skill generates the admitted course.',
         jsonSchema: {"type":"object","properties":{"accepted":{"type":"boolean","const":true}},"required":["accepted"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":166,"column":9},
-    },
-    'student/syncFeedback': {
-      service: 'student',
-      description: 'Queue one authorized feedback intent behind existing native input, or withdraw its pending system message.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'Registered main Student Session; Remote authorization is required.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_syncFeedback_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_student_syncFeedback_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'request',
-          description: 'Explicit return, continue or resume trigger; pause removes only this lesson\'s queued system intent before caller-owned native cancellation.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentFeedbackSyncRequest',
-            create: _winterhuan_dsh_student_student_syncFeedback_parameter_1$schema,
-            jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"trigger":{"type":"string","enum":["pause","continue","return","resume"]}},"required":["lessonId","trigger"],"additionalProperties":true},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentFeedbackSyncRequest',
-            create: _winterhuan_dsh_student_student_syncFeedback_parameter_1_strict$schema,
-            jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"trigger":{"type":"string","enum":["pause","continue","return","resume"]}},"required":["lessonId","trigger"],"additionalProperties":false},
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student/types#StudentFeedbackSyncReply',
-        create: _winterhuan_dsh_student_student_syncFeedback_result$schema,
-        description: 'Queue state only. Failure, cancellation and completion allow a later explicit retry; no automatic wake loop or academic write occurs.',
-        jsonSchema: {"type":"object","properties":{"lessonId":{"type":"string"},"status":{"type":"string","enum":["unavailable","queued","saved","coalesced","paused"]},"messageId":{"type":"string"}},"required":["lessonId","status"],"additionalProperties":true},
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":343,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":159,"column":9},
     },
     'student/textbookDevices': {
       service: 'student',
@@ -2418,7 +1090,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Remaining devices without secret credentials.',
         jsonSchema: {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"createdAt":{"type":"number"}},"required":["id","name","createdAt"],"additionalProperties":true}},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":125,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":118,"column":9},
     },
     'student/textbookImage': {
       service: 'student',
@@ -2553,7 +1225,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Bounded base64 image and media type.',
         jsonSchema: {"type":"object","properties":{"data":{"type":"string"},"mediaType":{"type":"string"}},"required":["data","mediaType"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":153,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":146,"column":9},
     },
     'student/textbookPair': {
       service: 'student',
@@ -2586,7 +1258,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Expiring grant with the HTTPS address and certificate pin.',
         jsonSchema: {"type":"object","properties":{"version":{"type":"number","const":1},"url":{"type":"string"},"pin":{"type":"string"},"code":{"type":"string"},"expiresAt":{"type":"number"}},"required":["version","url","pin","code","expiresAt"],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":114,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":107,"column":9},
     },
     'student/textbooks': {
       service: 'student',
@@ -2634,9 +1306,9 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         typeSymbol: '@winterhuan/dsh-student/types#TextbookReply',
         create: _winterhuan_dsh_student_student_textbooks_result$schema,
         description: 'Persisted library state after the operation.',
-        jsonSchema: {"type":"object","properties":{"workspaceId":{"type":"string"},"books":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true}},"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true}},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"},"candidateMarkdown":{"type":"string"},"processing":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"state":{"type":"string","enum":["generating","ready","failed","queued","stale","reviewing","checking","needs-correction","budget","uncertain"]},"updatedAt":{"type":"number"},"completedPages":{"type":"number"},"totalPages":{"type":"number"},"retryUncertain":{"type":"boolean"},"sourceKey":{"type":"string"},"message":{"type":"string"}},"required":["format","id","bookId","model","state","updatedAt","completedPages","totalPages","retryUncertain"],"additionalProperties":true}},"required":[],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"workspaceId":{"type":"string"},"books":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true}},"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["received","queued","parsing","review","confirmed","failed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true}},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["received","queued","parsing","review","confirmed","failed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"},"candidateMarkdown":{"type":"string"},"processing":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"state":{"type":"string","enum":["queued","failed","stale","reviewing","generating","checking","ready","needs-correction","budget","uncertain"]},"updatedAt":{"type":"number"},"completedPages":{"type":"number"},"totalPages":{"type":"number"},"retryUncertain":{"type":"boolean"},"sourceKey":{"type":"string"},"message":{"type":"string"}},"required":["format","id","bookId","model","state","updatedAt","completedPages","totalPages","retryUncertain"],"additionalProperties":true}},"required":[],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":104,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":97,"column":9},
     },
     'student/textbookUpload': {
       service: 'student',
@@ -2684,9 +1356,9 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         typeSymbol: '@winterhuan/dsh-student/types#TextbookReply',
         create: _winterhuan_dsh_student_student_textbookUpload_result$schema,
         description: 'Saved page referencing the retained original.',
-        jsonSchema: {"type":"object","properties":{"workspaceId":{"type":"string"},"books":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true}},"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true}},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["failed","received","queued","parsing","review","confirmed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"},"candidateMarkdown":{"type":"string"},"processing":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"state":{"type":"string","enum":["generating","ready","failed","queued","stale","reviewing","checking","needs-correction","budget","uncertain"]},"updatedAt":{"type":"number"},"completedPages":{"type":"number"},"totalPages":{"type":"number"},"retryUncertain":{"type":"boolean"},"sourceKey":{"type":"string"},"message":{"type":"string"}},"required":["format","id","bookId","model","state","updatedAt","completedPages","totalPages","retryUncertain"],"additionalProperties":true}},"required":[],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"workspaceId":{"type":"string"},"books":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true}},"book":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"title":{"type":"string"},"subject":{"type":"string","enum":["chinese","math","english","other"]},"expectedPages":{"oneOf":[{"type":"null","const":null},{"type":"number"}]},"revision":{"type":"number"},"confirmedAt":{"type":"number"}},"required":["format","id","title","subject","expectedPages","revision"],"additionalProperties":true},"pages":{"type":"array","items":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["received","queued","parsing","review","confirmed","failed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true}},"page":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"position":{"type":"number"},"printedPage":{"type":"string"},"sha256":{"type":"string"},"mediaType":{"type":"string","enum":["image/jpeg","image/png","image/webp"]},"width":{"type":"number"},"height":{"type":"number"},"original":{"type":"string"},"revision":{"type":"number"},"status":{"type":"string","enum":["received","queued","parsing","review","confirmed","failed"]},"updatedAt":{"type":"number"},"excluded":{"type":"boolean","enum":[false,true]},"duplicateOf":{"type":"string"},"content":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"candidate":{"type":"object","properties":{"path":{"type":"string"},"assets":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"left":{"type":"number"},"top":{"type":"number"},"width":{"type":"number"},"height":{"type":"number"}},"required":["path","left","top","width","height"],"additionalProperties":true}},"issues":{"type":"array","items":{"type":"string"}},"source":{"type":"string","enum":["agent","manual"]}},"required":["path","assets","issues","source"],"additionalProperties":true},"job":{"type":"object","properties":{"id":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true}},"required":["id","model"],"additionalProperties":true},"error":{"type":"string"}},"required":["format","id","bookId","position","printedPage","sha256","mediaType","width","height","original","revision","status","updatedAt"],"additionalProperties":true},"markdown":{"type":"string"},"candidateMarkdown":{"type":"string"},"processing":{"type":"object","properties":{"format":{"type":"number","const":1},"id":{"type":"string"},"bookId":{"type":"string"},"model":{"type":"object","properties":{"provider":{"type":"string"},"model":{"type":"string"}},"required":["provider","model"],"additionalProperties":true},"state":{"type":"string","enum":["queued","failed","stale","reviewing","generating","checking","ready","needs-correction","budget","uncertain"]},"updatedAt":{"type":"number"},"completedPages":{"type":"number"},"totalPages":{"type":"number"},"retryUncertain":{"type":"boolean"},"sourceKey":{"type":"string"},"message":{"type":"string"}},"required":["format","id","bookId","model","state","updatedAt","completedPages","totalPages","retryUncertain"],"additionalProperties":true}},"required":[],"additionalProperties":true},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":136,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":129,"column":9},
     },
     'student/watch': {
       service: 'student',
@@ -2719,13 +1391,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_watch_parameter_1$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["reviewing","due","all","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":true}},"required":["kind"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"learning-content"}},"required":["kind"],"additionalProperties":true}]},
+            jsonSchema: {"type":"object","properties":{"kind":{"type":"string","enum":["settings","learning-content"]}},"required":["kind"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#StudentQueryRequest',
             create: _winterhuan_dsh_student_student_watch_parameter_1_strict$schema,
-            jsonSchema: {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","enum":["status","concepts","daily-plan","capability-progress","capabilities","families","knowledge-sources","legacy-references","learning-context","summary","files","settings","curriculum","elements","exercises","review-sheet","diagnose","weak","due","pending","progress","objectives","relations","worksheets","paper-results","materials","mistakes","sessions","attempts"]},"subject":{"type":"string","enum":["chinese","math","english"]},"id":{"type":"string"},"unit":{"type":"string"},"grade":{"type":"number"},"term":{"type":"string","enum":["first","second"]},"offset":{"type":"number"}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"dashboard"},"options":{"type":"object","properties":{"subject":{"type":"string","enum":["chinese","math","english"]},"mistakeOffset":{"type":"number"},"mistakeStatus":{"type":"string","enum":["reviewing","due","all","mastered"]},"mapGrade":{"type":"number"},"mapTerm":{"type":"string","enum":["first","second"]},"diagGrade":{"type":"number"},"diagTerm":{"type":"string","enum":["first","second"]},"diagUnit":{"type":"string"},"tab":{"type":"string","enum":["map","mistakes","today","parent"]}},"required":[],"additionalProperties":false}},"required":["kind"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"learning-content"}},"required":["kind"],"additionalProperties":false}]},
+            jsonSchema: {"type":"object","properties":{"kind":{"type":"string","enum":["settings","learning-content"]}},"required":["kind"],"additionalProperties":false},
           },
         },
       ],
@@ -2737,57 +1409,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'an initial snapshot and later changes or recoverable read-failure frames.',
         jsonSchemaError: 'typert tool schema: recursive selected type requires a supported JSON value declaration',
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":255,"column":10},
-    },
-    'studentOpenmaicPlayback/mini': {
-      service: 'studentOpenmaicPlayback',
-      description: 'Read a versioned teaching card without model inference or learning writes.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'Authorized main session.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'miniId',
-          description: 'Saved mini-lesson identity; never an arbitrary path.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/mini:miniId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/mini:miniId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_mini_parameter_1_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/mini:result',
-        create: _winterhuan_dsh_student_studentOpenmaicPlayback_mini_result$schema,
-        description: 'Verified original HTML for sandboxed display.',
-        jsonSchema: {"type":"object","properties":{"id":{"type":"string"},"html":{"type":"string"}},"required":["id","html"],"additionalProperties":true},
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/playback.ts","line":38,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/remote-service.ts","line":249,"column":10},
     },
     'studentOpenmaicPlayback/open': {
       service: 'studentOpenmaicPlayback',
@@ -2837,107 +1459,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         description: 'Safe playback, unresolved ownership or recovery outcome.',
         jsonSchema: {"oneOf":[{"type":"object","properties":{"status":{"type":"string","enum":["opened","login-required","identity-mismatch"]},"browser":{"type":"string","const":"dedicated-chrome"},"classroomUrl":{"type":"string"},"loginUrl":{"type":"string"},"reason":{"type":"string","enum":["credentials-missing","form-unavailable","callback-pending"]}},"required":["status","browser","classroomUrl"],"additionalProperties":true},{"type":"object","properties":{"status":{"type":"string","enum":["unavailable","ownership-unresolved"]},"reason":{"type":"string"}},"required":["status","reason"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/playback.ts","line":78,"column":9},
-    },
-    'studentOpenmaicPlayback/progress': {
-      service: 'studentOpenmaicPlayback',
-      description: 'Poll an existing authorized job without inference or academic writes.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'Authorized main session.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'lessonId',
-          description: 'Saved lesson identity.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/progress:lessonId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/progress:lessonId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_progress_parameter_1_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student/openmaic#LessonGenerationStatus',
-        create: _winterhuan_dsh_student_studentOpenmaicPlayback_progress_result$schema,
-        description: 'Real transport result or a safe recovery reason and check time.',
-        jsonSchema: {"type":"object","properties":{"checkedAt":{"type":"number"},"result":{"type":"object","properties":{"status":{"type":"string","enum":["generating","ready","failed"]},"jobId":{"type":"string"},"pollUrl":{"type":"string"},"base":{"type":"string"},"learnerId":{"type":"string"},"termId":{"type":"string"},"blockId":{"type":"string"},"learnerKey":{"type":"string"},"classroomId":{"type":"string"},"url":{"type":"string"},"retryable":{"type":"boolean"}},"required":["status","jobId","pollUrl","base","learnerId","termId","blockId","learnerKey","retryable"],"additionalProperties":true},"failure":{"type":"string"}},"required":["checkedAt"],"additionalProperties":true},
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/playback.ts","line":59,"column":9},
-    },
-    'studentOpenmaicPlayback/repeat': {
-      service: 'studentOpenmaicPlayback',
-      description: 'Start a new local study of the same classroom with the same provider account.',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'sessionId',
-          description: 'Registered main Student conversation identity.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student/types#StudentSessionId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_0_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-        {
-          name: 'lessonId',
-          description: 'Original agent-authored lesson-log entry.',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/repeat:lessonId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1$schema,
-            jsonSchema: {"type":"string"},
-          },
-          strictCodec: {
-            mode: 'strict',
-            typeSymbol: '@winterhuan/dsh-student#studentOpenmaicPlayback/repeat:lessonId',
-            create: _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_parameter_1_strict$schema,
-            jsonSchema: {"type":"string"},
-          },
-        },
-      ],
-      cancellation: { parameter: 'signal' },
-      result: {
-        mode: 'strict',
-        typeSymbol: '@winterhuan/dsh-student/openmaic#OpenmaicPlaybackResult',
-        create: _winterhuan_dsh_student_studentOpenmaicPlayback_repeat_result$schema,
-        description: 'Safe playback for the new study, unresolved ownership or recovery outcome.',
-        jsonSchema: {"oneOf":[{"type":"object","properties":{"status":{"type":"string","enum":["opened","login-required","identity-mismatch"]},"browser":{"type":"string","const":"dedicated-chrome"},"classroomUrl":{"type":"string"},"loginUrl":{"type":"string"},"reason":{"type":"string","enum":["credentials-missing","form-unavailable","callback-pending"]}},"required":["status","browser","classroomUrl"],"additionalProperties":true},{"type":"object","properties":{"status":{"type":"string","enum":["unavailable","ownership-unresolved"]},"reason":{"type":"string"}},"required":["status","reason"],"additionalProperties":true}]},
-      },
-      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/playback.ts","line":94,"column":9},
+      sourceLocation: {"file":"packages/winterhuan/student/src/openmaic/playback.ts","line":27,"column":9},
     },
     'studentOpenmaicSettings/describe': {
       service: 'studentOpenmaicSettings',

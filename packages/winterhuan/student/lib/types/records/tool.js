@@ -4,11 +4,11 @@ import { courseOperation } from "./courses.js";
 export function registerCourseTool(ctx) {
     ctx.effect(() => ctx.tools.register(defineTool({
         name: 'study_course',
-        description: 'Manage saved interactive courses through the Host. list/read find requests and retained source; schema gives draft formats; profile/prepare accept a draft file; continue generates or reviews the same course; sync saves original answers before reviewing grades. backup/restore manage the SQLite database; restore preserves newer records. Never edit formal learning files.',
+        description: 'Generate an admitted textbook course. List or read the selection, then continue its id. The Host attaches the selected pages.',
         parameters: {
-            action: { type: 'string', required: true, enum: ['list', 'read', 'validate', 'schema', 'profile', 'prepare', 'continue', 'sync', 'finish', 'results', 'backup', 'restore'], description: 'Explicit business operation. results lists separate study attempts and scores; reads never start models.' },
-            id: { type: 'string', description: 'Saved request or lesson identity; backup identity for restore; course (default) or profile for schema.' },
-            draftPath: { type: 'string', description: 'Workspace-relative JSON draft for profile or prepare; obtain schema first.' },
+            action: { type: 'string', required: true, enum: ['list', 'read', 'continue'], description: 'list finds courses; read returns saved state; continue starts or refreshes the same generation job.' },
+            id: { type: 'string', description: 'Course id from the textbook library.' },
+            requirement: { type: 'string', description: 'Teaching goal and user instructions for initial generation.' },
         },
         output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
         isConcurrencySafe: () => false,

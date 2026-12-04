@@ -1,7 +1,7 @@
 /** Authorized official-service reads and recoverable generation; never writes learning records. */
-import { constants, publicEncrypt } from 'node:crypto'
-import { z } from 'zod'
-import { normalizeOpenmaicBase } from '../openmaic.ts'
+import { constants, publicEncrypt } from 'node:crypto';
+import { z } from 'zod';
+import { normalizeOpenmaicBase } from '../openmaic.ts';
 
 /** Host configuration carries credential references rather than secret values. */
 export interface OpenmaicConnectionConfig { baseUrl: string; accountBaseUrl: string; accountRef: string; passwordRef: string; accessCodeRef: string; tokenRef: string; accountId: string; requestTimeoutMs?: number; operationTimeoutMs?: number }

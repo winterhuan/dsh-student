@@ -11,7 +11,9 @@ export type KnowledgeLessonSelection = z.infer<typeof knowledgeLessonSelectionSc
 /** A directory lookup is pinned to the reviewed revision the learner saw. */
 export const knowledgeGenerationSchema = knowledgeLessonSelectionSchema.omit({ lessonId: true }).extend({
   target: z.union([z.object({ unit: text }).strict(), z.object({ lessonId: textbookId }).strict()]),
-  mode: z.enum(['course', 'widget']),
+  mode: z.literal('course'),
+  requirement: text.optional(),
+  pageIds: z.array(textbookId).min(1).max(2000).optional(),
 }).strict()
 export type KnowledgeGeneration = z.infer<typeof knowledgeGenerationSchema>
 const fingerprint = z.object({ id: textbookId, sha256: digest, contentSha256: digest, contentPath: z.string().max(300), position: z.number().int().positive() }).strict()

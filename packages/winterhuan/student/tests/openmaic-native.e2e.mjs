@@ -36,6 +36,10 @@ try {
   let installSource = process.env.STUDENT_PACKAGE_SOURCE
   if (!installSource) {
     const packed = JSON.parse((await execute('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', root], { cwd: packageRoot })).stdout)[0]
+    assert.equal(packed.files.some(file => /^(?:bin\/|lib\/(?:cli|cleanup-cli|files)\.js$)/u.test(file.path)), false, 'Retired Student entry points must not ship')
+    const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
+    assert.equal(manifest.bin, undefined)
+    assert.equal(manifest.exports['./files'], undefined)
     await writeFile(join(root, 'pack.json'), JSON.stringify(packed, null, 2))
     installSource = join(root, packed.filename)
   }
@@ -100,6 +104,7 @@ ctx.effect(()=>ctx.llm.registerAdapter(['openmaic-fixture'],new Fixture()));}
   const first = await run(calls)
   await writeFile(join(root, 'student.catalog.json'), JSON.stringify(first.requests, null, 2))
   for (const name of ['openmaic_generate', 'openmaic_widget', 'openmaic_render', 'openmaic_slide']) assert.ok(first.requests[0].tools.includes(name), name)
+  for (const name of ['study_status', 'study_review', 'openmaic_feedback']) assert.ok(!first.requests[0].tools.includes(name), name)
   for (const name of ['openmaic-teach', 'openmaic-widget', 'openmaic-render', 'openmaic-slide']) assert.ok(first.requests[0].skills.includes(name), name)
   assert.deepEqual(first.saved, { kind: 'grant', payload: { fixture: true } })
   // Windows does not expose POSIX credential permission bits.

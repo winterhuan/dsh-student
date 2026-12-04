@@ -1,7 +1,7 @@
 {
   "name": "@winterhuan/dsh-student",
-  "version": "0.2.21",
-  "description": "Short daily learning, confirmed curricula and spaced mistake review for primary-school students",
+  "version": "0.2.22",
+  "description": "Textbook-based interactive OpenMAIC courses and saved official learning results",
   "type": "module",
   "license": "MIT",
   "publishConfig": {
@@ -13,9 +13,6 @@
     "directory": "packages/winterhuan/student"
   },
   "main": "lib/index.js",
-  "bin": {
-    "study-validate": "lib/cli.js"
-  },
   "types": "lib/types/index.d.ts",
   "exports": {
     ".": {
@@ -23,7 +20,6 @@
       "default": "./lib/index.js"
     },
     "./package.json": "./package.json",
-    "./cli": "./lib/cli.js",
     "./client": {
       "types": "./lib/types/client/index.d.ts",
       "default": "./lib/client.js"
@@ -31,10 +27,6 @@
     "./agent": {
       "types": "./lib/types/agent.d.ts",
       "default": "./lib/agent.js"
-    },
-    "./files": {
-      "types": "./lib/types/files/index.d.ts",
-      "default": "./lib/files.js"
     },
     "./typert": {
       "types": "./lib/typert.host.d.ts",

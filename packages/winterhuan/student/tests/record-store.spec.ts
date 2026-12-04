@@ -43,12 +43,10 @@ it('rejects a v1 database without replacing its records', async () => {
   database.close()
 })
 
-it('backs up WAL commits and keeps projection reads separate from workspace files', async () => {
+it('keeps projection reads separate from workspace files', async () => {
   const fixture = await createFixture(), store = fixture.open()
   store.commit([fixture.change(1, null)])
-  await store.backup(join(fixture.root, 'backup.sqlite'))
   store.commit([fixture.change(2, '1')])
-  expect(fixture.open('backup.sqlite').read('.study/settings.json')?.revision).toBe(1)
   const files = store.files(nodeStudyFiles(fixture.root))
   expect(JSON.parse(Buffer.from(await files.read('.study/settings.json', new AbortController().signal, 10000)).toString()).revision).toBe(2)
   const snapshot = store.rows().map(({ path, revision }) => ({ path, revision }))

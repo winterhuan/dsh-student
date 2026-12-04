@@ -1,20 +1,15 @@
-import { c as selectedGenerationScope, l as selectedKnowledgeLesson, n as courseOperation, r as courseRequests, s as readKnowledge, t as admitCourse, u as TextbookStore } from "./courses-kdaxs-J2.js";
-import { _t as hasCourseWorkspace, dt as readInteractiveLessons, ft as readLessonFile, j as canonical, t as readWorkspace, vt as validateCourseWorkspace } from "./read-DLlsrgAj.js";
-import { c as TextbookError, f as textbookCommand, i as materialBytes, m as uploadSchema, o as knowledgeIndexSchema, p as textbookId, r as recordHash, t as StudentRecordStore } from "./store-BJVpW76U.js";
-import { i as StudyBackupRetention, r as StudyReadCacheOwner, t as applicationStudyFiles } from "./application-DHnfvsk7.js";
-import { _ as panelDisplay, f as readStudentWorkspace, v as panelIntentSchema } from "./generation-C46oWb-k.js";
-import { a as queryWorkspace, o as queryWorkspaceDashboard, r as queryJsonData } from "./queries-CAQxcT5q.js";
-import { n as StudentOpenmaic, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-B41KxNr3.js";
-import { n as saveManual, t as manualFields } from "./manual-XV7ulyv4.js";
+import { a as applicationStudyFiles, c as knowledgeGenerationSchema, d as TextbookStore, f as TextbookError, h as uploadSchema, i as selectedGenerationScope, l as knowledgeIndexSchema, m as textbookId, n as courseOperation, o as StudentRecordStore, p as textbookCommand, r as readKnowledge, s as recordHash, t as admitCourse, u as termSettingsSchema } from "./courses-C54VQQ3l.js";
+import { a as lessonSchema, i as interactiveLessonsView } from "./connection-Bp9dBeRm.js";
+import { n as StudentOpenmaic, o as canonical, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-BMkqi7js.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { defineTool } from "@deepseek-ai/dsh-tools";
-import { X509Certificate, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative } from "node:path";
-import { Service } from "@deepseek-ai/cordis";
 import sharp from "sharp";
+import { X509Certificate, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { isAbsolute, join, relative } from "node:path";
+import { Service } from "@deepseek-ai/cordis";
 import { credentialKey, credentialRef } from "@deepseek-ai/dsh-credentials";
 import z$1 from "@deepseek-ai/schemastery";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
@@ -73,6 +68,12 @@ var StudentRecords = class extends Service {
 		const path = join(this.root, recordHash(owner), "records.sqlite");
 		if (!store) {
 			store = new StudentRecordStore(path, owner);
+			try {
+				store.cutover();
+			} catch (error) {
+				store.close();
+				throw error;
+			}
 			this.stores.set(owner, store);
 		}
 		return store;
@@ -100,138 +101,27 @@ var StudentRecords = class extends Service {
 	ensure(exec) {
 		return this.current(this.assertProtected(exec));
 	}
-	/** Validate related documents against the current snapshots before committing all changes. */
-	async commit(store, source, changes, signal) {
-		if (changes.every((change) => change.path.startsWith(".study/textbooks/"))) {
-			signal.throwIfAborted();
-			store.commit(changes);
-			return;
-		}
-		if (changes.length === 1 && changes[0].path === ".study/settings.json") {
-			signal.throwIfAborted();
-			store.commit(changes);
-			return;
-		}
-		const snapshot = store.rows().map(({ path, revision }) => ({
-			path,
-			revision
-		}));
-		const files = store.files(source);
-		const prior = await readWorkspace(files, signal);
-		const next = new Map(changes.map((change) => [change.path, change.body]));
-		const overlay = {
-			courseRecords: true,
-			stat: async (path, signal) => next.has(path) ? {
-				type: "file",
-				version: "candidate",
-				targetKey: `${store.path}:${path}`
-			} : files.stat(path, signal),
-			read: async (path, signal, limit) => {
-				const body = next.get(path);
-				if (body === void 0) return files.read(path, signal, limit);
-				if (Buffer.byteLength(body) > limit) throw new Error("Student record exceeds its read limit.");
-				return Buffer.from(body);
-			},
-			list: async (path, signal) => {
-				const entries = await files.list(path, signal);
-				for (const key of next.keys()) if (key.startsWith(`${path}/`) && !key.slice(path.length + 1).includes("/") && !entries.some((entry) => entry.name === key.slice(path.length + 1))) entries.push({
-					name: key.slice(path.length + 1),
-					type: "file"
-				});
-				return entries;
-			}
-		};
-		const read = await readWorkspace(overlay, signal, prior.files.flatMap((file) => file.file ? [{
-			path: file.path,
-			file: file.file
-		}] : []));
-		const lessons = await readLessonFile(overlay, signal);
-		if (!hasCourseWorkspace(read)) throw new Error(`Invalid Student operation: ${JSON.stringify(read.issues.slice(0, 4))}`);
-		const courseIssues = [...lessons.issues, ...lessons.file ? validateCourseWorkspace(lessons.file, read.workspace) : []];
-		if (!["valid", "missing"].includes(lessons.status) || courseIssues.length) throw new Error(`Invalid course operation: ${JSON.stringify(courseIssues.slice(0, 4))}`);
+	/** Commit textbook metadata; retired learning documents cannot be written. */
+	async commit(store, changes, signal) {
+		if (!changes.every((change) => change.path.startsWith(".study/textbooks/"))) throw new Error("Only textbook metadata can be saved through file operations.");
 		signal.throwIfAborted();
-		store.commit(changes, snapshot);
-	}
-	/** Back up the database and every registered material; publish the manifest last. */
-	async backup(store) {
-		const id = randomUUID(), directory = join(store.path, "..", "backups", id);
-		mkdirSync(directory, {
-			recursive: true,
-			mode: 448
-		});
-		const before = JSON.stringify(store.rows());
-		await store.backup(join(directory, "records.sqlite"));
-		const snapshot = new StudentRecordStore(join(directory, "records.sqlite"), store.workspace);
-		try {
-			const files = snapshot.materialFiles();
-			for (const file of files) {
-				const bytes = materialBytes(store.workspace, file.path);
-				if (bytes.length !== file.size || createHash("sha256").update(bytes).digest("hex") !== file.sha256) throw new Error("Material changed during backup; retry.");
-				const destination = join(directory, "workspace", file.path);
-				mkdirSync(dirname(destination), {
-					recursive: true,
-					mode: 448
-				});
-				writeFileSync(destination, bytes, {
-					flag: "wx",
-					mode: 384
-				});
-			}
-			if (JSON.stringify(store.rows()) !== before) throw new Error("Student records changed during backup; retry.");
-			writeFileSync(join(directory, "manifest.json"), JSON.stringify({
-				format: 2,
-				files
-			}), {
-				flag: "wx",
-				mode: 384
-			});
-			return id;
-		} finally {
-			snapshot.close();
-		}
-	}
-	/** Restore into a separate workspace so an older backup cannot replace newer answers. */
-	async restore(store, _source, id, signal) {
-		if (!/^[a-f0-9-]{36}$/u.test(id)) throw new Error("Use a backup identity returned by this workspace.");
-		const directory = join(store.path, "..", "backups", id);
-		const manifest = z.object({
-			format: z.literal(2),
-			files: z.array(z.object({
-				path: z.string(),
-				sha256: z.string(),
-				size: z.number()
-			}))
-		}).parse(JSON.parse(readFileSync(join(directory, "manifest.json"), "utf8")));
-		const workspace = join(dirname(store.workspace), "student-restored-" + randomUUID());
-		mkdirSync(workspace, { mode: 448 });
-		for (const file of manifest.files) {
-			signal.throwIfAborted();
-			const bytes = materialBytes(join(directory, "workspace"), file.path);
-			if (bytes.length !== file.size || createHash("sha256").update(bytes).digest("hex") !== file.sha256) throw new Error("Backup material failed integrity verification.");
-			const target = join(workspace, file.path);
-			mkdirSync(dirname(target), {
-				recursive: true,
-				mode: 448
-			});
-			writeFileSync(target, bytes, {
-				flag: "wx",
-				mode: 384
-			});
-		}
-		const database = join(this.root, recordHash(realpathSync(workspace)), "records.sqlite");
-		mkdirSync(dirname(database), {
-			recursive: true,
-			mode: 448
-		});
-		copyFileSync(join(directory, "records.sqlite"), database);
-		const restored = this.current(workspace);
-		restored.verifyIntegrity();
-		return {
-			restored: restored.rows().length,
-			workspace
-		};
+		store.commit(changes);
 	}
 };
+//#endregion
+//#region lib/types/panel-intent.js
+/** Course selections retained in the original native message source. */
+/** Selected textbook scope and the native Session that requested generation. */
+const panelIntentSchema = z.object({
+	version: z.literal(2),
+	nativeSessionId: z.string().min(1),
+	generation: knowledgeGenerationSchema,
+	request: z.string().min(1).max(8e3)
+}).strict();
+/** Short visible admission text; selected materials remain in the course record. */
+function panelDisplay(_intent) {
+	return "生成互动课程";
+}
 //#endregion
 //#region ../../../node_modules/.pnpm/@deepseek-ai+dsh-util-values@0.2.2-rc.5_@deepseek-ai+cordis@4.1.0/node_modules/@deepseek-ai/dsh-util-values/lib/index.js
 /**
@@ -2304,10 +2194,6 @@ let StudentRemote = (() => {
 	let _submitIntent_decorators;
 	let _query_decorators;
 	let _watch_decorators;
-	let _manualContext_decorators;
-	let _saveManual_decorators;
-	let _inspectSubmission_decorators;
-	let _syncFeedback_decorators;
 	let _course_decorators;
 	return class StudentRemote extends _classSuper {
 		static {
@@ -2324,10 +2210,6 @@ let StudentRemote = (() => {
 				mode: "stream",
 				resources: { session: (sessionId) => sessionId }
 			})];
-			_manualContext_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
-			_saveManual_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
-			_inspectSubmission_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
-			_syncFeedback_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			_course_decorators = [Remote({ resources: { session: (sessionId) => sessionId } })];
 			__esDecorate$1(this, null, _knowledge_decorators, {
 				kind: "method",
@@ -2428,50 +2310,6 @@ let StudentRemote = (() => {
 				},
 				metadata: _metadata
 			}, null, _instanceExtraInitializers);
-			__esDecorate$1(this, null, _manualContext_decorators, {
-				kind: "method",
-				name: "manualContext",
-				static: false,
-				private: false,
-				access: {
-					has: (obj) => "manualContext" in obj,
-					get: (obj) => obj.manualContext
-				},
-				metadata: _metadata
-			}, null, _instanceExtraInitializers);
-			__esDecorate$1(this, null, _saveManual_decorators, {
-				kind: "method",
-				name: "saveManual",
-				static: false,
-				private: false,
-				access: {
-					has: (obj) => "saveManual" in obj,
-					get: (obj) => obj.saveManual
-				},
-				metadata: _metadata
-			}, null, _instanceExtraInitializers);
-			__esDecorate$1(this, null, _inspectSubmission_decorators, {
-				kind: "method",
-				name: "inspectSubmission",
-				static: false,
-				private: false,
-				access: {
-					has: (obj) => "inspectSubmission" in obj,
-					get: (obj) => obj.inspectSubmission
-				},
-				metadata: _metadata
-			}, null, _instanceExtraInitializers);
-			__esDecorate$1(this, null, _syncFeedback_decorators, {
-				kind: "method",
-				name: "syncFeedback",
-				static: false,
-				private: false,
-				access: {
-					has: (obj) => "syncFeedback" in obj,
-					get: (obj) => obj.syncFeedback
-				},
-				metadata: _metadata
-			}, null, _instanceExtraInitializers);
 			__esDecorate$1(this, null, _course_decorators, {
 				kind: "method",
 				name: "course",
@@ -2492,7 +2330,6 @@ let StudentRemote = (() => {
 		}
 		config = __runInitializers$1(this, _instanceExtraInitializers);
 		panelIntents = /* @__PURE__ */ new WeakMap();
-		feedbackIntents = /* @__PURE__ */ new WeakMap();
 		static inject = [
 			"typert",
 			"sessionQuery",
@@ -2624,27 +2461,15 @@ let StudentRemote = (() => {
 		* @param sessionId - Authorized main Session.
 		* @param request - Stable request identity and bounded panel intent.
 		* @param signal - Cancellation before admission.
-		* @returns Admission only; the agent authors and validates business files.
+		* @returns Admission only; the skill generates the admitted course.
 		*/
 		async submitIntent(sessionId, request, signal) {
 			signal.throwIfAborted();
 			const intent = panelIntentSchema.parse(request.intent);
 			if (intent.nativeSessionId !== sessionId || !/^[a-zA-Z0-9_-]{1,160}$/u.test(request.requestId) || Buffer.byteLength(JSON.stringify(intent)) > 16384) throw new Error("Invalid Student panel request.");
-			const photo = request.photo === void 0 ? void 0 : z.object({
-				mediaType: z.enum([
-					"image/png",
-					"image/jpeg",
-					"image/webp"
-				]),
-				data: z.string().min(1).max(20971520),
-				name: z.string().min(1).max(200)
-			}).strict().parse(request.photo);
 			if (!this.ctx.agents.get(sessionId)) await this.ctx.typert.lookups.get("agent")?.resolve(sessionId);
 			const agent = await this.mainAgent(sessionId, signal);
-			const hash = createHash("sha256").update(canonical({
-				intent,
-				photo: photo ?? null
-			})).digest("hex");
+			const hash = createHash("sha256").update(canonical(intent)).digest("hex");
 			const admitted = () => {
 				const prior = agent.session.snapshotEvents().flatMap((event) => event.type === "agent/inbox/spliced" ? event.data.inserted : []).find((message) => message.source.kind === "user" && "rpcId" in message.source && message.source.rpcId === request.requestId);
 				if (!prior) return false;
@@ -2652,21 +2477,15 @@ let StudentRemote = (() => {
 				return true;
 			};
 			if (admitted()) return { accepted: true };
-			let display = panelDisplay(intent);
-			if (intent.reading || intent.generation) {
-				const catalog = await this.knowledge(sessionId, { kind: "catalog" }, signal);
-				if (catalog.kind !== "catalog") throw new Error("Read the current textbook catalog before starting a lesson.");
-				if (intent.reading) selectedKnowledgeLesson(catalog.books, intent.reading);
-				if (intent.generation) {
-					const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
-					if (intent.generation.mode === "course" && agent.ctx.get("studentRecords")) await admitCourse({
-						agent,
-						signal
-					}, request.requestId, hash, intent.generation, catalog.books);
-					const { target } = intent.generation;
-					display = `${"unit" in target ? target.unit : lessons[0].title} · ${display} · ${book.book.title}`;
-				}
-			}
+			const catalog = await this.knowledge(sessionId, { kind: "catalog" }, signal);
+			if (catalog.kind !== "catalog") throw new Error("Read the current textbook catalog before starting a lesson.");
+			const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
+			const accepted = await admitCourse({
+				agent,
+				signal
+			}, request.requestId, hash, intent.generation, catalog.books);
+			const { target } = intent.generation;
+			const display = `${"unit" in target ? target.unit : lessons[0].title} · ${panelDisplay(intent)} · ${book.book.title} · study_course continue id=${accepted.id}`;
 			let requests = this.panelIntents.get(agent);
 			if (!requests) {
 				requests = /* @__PURE__ */ new Map();
@@ -2679,21 +2498,7 @@ let StudentRemote = (() => {
 			}
 			const principal = principalOf(this.ctx.invocation);
 			const pending = (async () => {
-				if (photo) {
-					if (!this.ctx.get("attachments")) throw new Error("Native image admission is unavailable in this session.");
-					const current = agent.model.current();
-					if (current) {
-						const model = await this.ctx.llm.resolveModelInfo(current.provider, current.model);
-						if (model.inputModalities && !model.inputModalities.includes("image")) throw new Error("The current model cannot read images.");
-					}
-				}
-				const content = photo ? await this.ctx.attachments.admitPromptContent([{
-					type: "text",
-					text: display
-				}, {
-					type: "image",
-					...photo
-				}]) : [{
+				const content = [{
 					type: "text",
 					text: display
 				}];
@@ -2731,82 +2536,61 @@ let StudentRemote = (() => {
 		async query(sessionId, request, signal) {
 			const agent = await this.mainAgent(sessionId, signal);
 			this.wire(request);
-			const { read, native, backupIssues } = request.kind === "learning-content" ? {
-				read: await readWorkspace(applicationStudyFiles({
+			const kind = z.enum(["settings", "learning-content"]).parse(request.kind);
+			const now = Date.now();
+			let status = "valid";
+			let data = null;
+			const versions = [];
+			const issues = [];
+			if (kind === "learning-content") {
+				const store = agent.ctx.get("studentRecords")?.current(agent.session.header.cwd);
+				const lessons = (store?.interactiveCards() ?? []).map((row) => lessonSchema.parse(JSON.parse(String(row.lesson))));
+				const content = {
+					learnerId: store?.courseOwner().learnerId ?? null,
+					termId: store?.courseOwner().termId ?? "default",
+					catalog: interactiveLessonsView(void 0, lessons)
+				};
+				data = z.json().parse(content);
+			} else {
+				const files = applicationStudyFiles({
 					agent,
 					signal
-				}), signal),
-				native: {
-					status: "unavailable",
-					inputs: [],
-					admissions: [],
-					observations: [],
-					omitted: 0,
-					omittedAdmissions: 0,
-					reason: "Course navigation does not request academic source verification."
-				},
-				backupIssues: []
-			} : await readStudentWorkspace({
-				agent,
-				signal
-			}, this.ctx, void 0, request.kind === "daily-plan" && request.id && /^\d{4}-\d{2}-\d{2}$/u.test(request.id) ? request.id : void 0);
-			const now = Date.now();
-			let query;
-			if (request.kind === "dashboard") {
-				const page = queryWorkspaceDashboard(read, now, request.options);
-				query = page.data ? {
-					...page,
-					data: {
-						...page.data,
-						interactiveLessons: await readInteractiveLessons(applicationStudyFiles({
-							agent,
-							signal
-						}), signal, page.data.study?.openmaic.savedBaseUrl, read.workspace)
-					}
-				} : page;
-			} else if (request.kind === "learning-content") {
-				query = {
-					status: read.status,
-					versions: read.files.map(({ path, targetKey, version }) => ({
+				}), path = ".study/settings.json";
+				const before = await files.stat(path, signal);
+				if (!before) status = "missing";
+				else try {
+					if (before.type !== "file") throw new Error("Student profile must be a file.");
+					const bytes = await files.read(path, signal, 1048576);
+					const after = await files.stat(path, signal);
+					if (after?.version !== before.version || after.targetKey !== before.targetKey) throw new Error("Student profile changed. Refresh and retry.");
+					data = z.json().parse(termSettingsSchema.parse(JSON.parse(Buffer.from(bytes).toString("utf8"))));
+					versions.push({
 						path,
-						targetKey,
-						version
-					})),
-					issues: read.issues
-				};
-				if (hasCourseWorkspace(read)) {
-					const { settings } = read.workspace;
-					const data = {
-						attempts: agent.ctx.get("studentRecords")?.current(agent.session.header.cwd).results() ?? [],
-						learnerId: settings.learnerId ?? null,
-						termId: settings.termId,
-						catalog: await readInteractiveLessons(applicationStudyFiles({
-							agent,
-							signal
-						}), signal, settings.openmaic?.baseUrl, read.workspace),
-						requests: courseRequests(agent.ctx.get("studentRecords")?.current(agent.session.header.cwd)).filter((row) => row.learnerId === settings.learnerId && row.termId === settings.termId).slice(0, 80)
-					};
-					query = {
-						...query,
-						status: read.status === "valid" ? "valid" : "partial",
-						data
-					};
+						targetKey: before.targetKey,
+						version: before.version
+					});
+				} catch (error) {
+					if (signal.aborted) throw error;
+					status = "invalid";
+					issues.push({
+						path,
+						field: "",
+						rule: "profile-read",
+						correction: error instanceof Error ? error.message : "Student profile could not be read."
+					});
 				}
-			} else query = queryWorkspace(read, request, now);
-			const { observations: _observations, ...view } = native;
-			const { data: _data, ...facts } = query;
+			}
+			const value = {
+				status,
+				data,
+				versions,
+				issues
+			};
 			const result = {
-				...facts,
-				data: queryJsonData(query),
+				...value,
 				readAt: now,
-				refreshAfter: query.refreshAfter ?? now + this.config.refreshIntervalMs,
-				token: createHash("sha256").update(JSON.stringify([
-					query,
-					view,
-					backupIssues
-				])).digest("hex"),
-				native: view,
-				backupIssues
+				refreshAfter: now + this.config.refreshIntervalMs,
+				token: createHash("sha256").update(JSON.stringify(value)).digest("hex")
 			};
 			signal.throwIfAborted();
 			return this.wire(result);
@@ -2849,208 +2633,6 @@ let StudentRemote = (() => {
 				}
 			}
 		}
-		/**
-		* Capture the shared owner's edited-field values from one actual read.
-		* @param sessionId - registered main native Session identity.
-		* @param intent - typed manual operation; setup must identify editedProfileFields.
-		* @param signal - cancellation for source and official-file reads.
-		* @returns exact current term identity, observed versions, draft baseline and read issues.
-		*/
-		async manualContext(sessionId, intent, signal) {
-			const agent = await this.mainAgent(sessionId, signal);
-			this.wire(intent);
-			const read = intent.kind === "worksheet-assessments" ? (await readStudentWorkspace({
-				agent,
-				signal
-			}, this.ctx)).read : await readWorkspace(applicationStudyFiles({
-				agent,
-				signal
-			}), signal);
-			return this.wire({
-				...this.readFacts(read),
-				baseline: manualFields(read, intent)
-			});
-		}
-		/**
-		* Save an explicit manual draft through the shared guarded filesystem owner.
-		* @param sessionId - registered main native Session identity.
-		* @param request - actual observed term, file versions, edited fields and retained baseline.
-		* @param signal - cancellation passed through the application save.
-		* @returns thin save outcome, current edited values and versions for subsequent draft saves.
-		*/
-		async saveManual(sessionId, request, signal) {
-			const agent = await this.mainAgent(sessionId, signal);
-			this.wire(request);
-			const records = agent.ctx.get("studentRecords");
-			const save = async () => {
-				if (records) records.ensure({
-					agent,
-					signal
-				});
-				return saveManual(applicationStudyFiles({
-					agent,
-					signal
-				}), request, Date.now(), signal);
-			};
-			const result = records ? await records.run(agent.session.header.cwd, save) : await save();
-			signal.throwIfAborted();
-			return this.wire({
-				...this.readFacts(result.read),
-				status: result.status,
-				current: result.current,
-				...result.reason === void 0 ? {} : { reason: result.reason }
-			});
-		}
-		/**
-		* Inspect an uncertain submission before deliberate recovery; this method never submits input.
-		* @param sessionId - registered main native Session identity.
-		* @param request - original native request and optional term/owner/response identity.
-		* @param signal - cancellation for the independent Session and file reads.
-		* @returns admission, saved-answer and valid-assessment facts separately; omitted admission remains unknown.
-		*/
-		async inspectSubmission(sessionId, request, signal) {
-			const agent = await this.mainAgent(sessionId, signal);
-			this.wire(request);
-			const { read, native } = await readStudentWorkspace({
-				agent,
-				signal
-			}, this.ctx);
-			const nativeStates = native.admissions.filter((row) => row.requestId === request.requestId).map((row) => row.status);
-			const result = {
-				requestId: request.requestId,
-				admission: nativeStates.length ? "accepted" : "unknown",
-				nativeStates,
-				nativeSourceStatus: native.status,
-				...native.cut ? { cut: native.cut } : {},
-				answer: "not-requested",
-				assessment: "not-requested",
-				...this.readFacts(read)
-			};
-			if (request.response) {
-				const { owner, responseId, termId } = request.response;
-				const path = `.study/${owner.kind === "block" ? "blocks" : "worksheets"}/${owner.id}.json`;
-				if (!read.workspace || read.workspace.settings.termId !== termId || read.issues.some((issue) => issue.path === path || issue.path === ".study/settings.json")) {
-					result.answer = "unavailable";
-					result.assessment = "unavailable";
-				} else {
-					const entity = owner.kind === "block" ? read.workspace.blocks.find((row) => row.id === owner.id) : read.workspace.worksheets.find((row) => row.id === owner.id);
-					result.answer = entity?.responses.some((row) => row.id === responseId) ? "saved" : "missing";
-					result.assessment = result.answer === "saved" && entity?.assessments.some((row) => row.responseId === responseId) ? "valid" : "pending";
-				}
-			}
-			return this.wire(result);
-		}
-		/**
-		* Queue one authorized feedback intent behind existing native input, or withdraw its pending system message.
-		* @param sessionId - Registered main Student Session; Remote authorization is required.
-		* @param request - Explicit return, continue or resume trigger; pause removes only this lesson's queued system intent before caller-owned native cancellation.
-		* @param signal - Cancellation before admission; admitted work belongs to the native queue.
-		* @returns Queue state only. Failure, cancellation and completion allow a later explicit retry; no automatic wake loop or academic write occurs.
-		*/
-		async syncFeedback(sessionId, request, signal) {
-			const agent = await this.mainAgent(sessionId, signal);
-			const { lessonId, trigger } = z.object({
-				lessonId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u),
-				trigger: z.enum([
-					"return",
-					"continue",
-					"resume",
-					"pause"
-				])
-			}).strict().parse(request);
-			if (agent.ctx.get("studentRecords")?.current(agent.session.header.cwd)) {
-				if (trigger === "pause") return {
-					lessonId,
-					status: "paused"
-				};
-				await courseOperation({
-					agent,
-					signal
-				}, {
-					action: "sync",
-					id: lessonId
-				});
-				return {
-					lessonId,
-					status: "saved"
-				};
-			}
-			const queued = () => [...agent.inbox.nextTurn, ...agent.inbox.nextStep].find((message) => message.source.kind === "student-sync" && message.source.lessonId === lessonId && message.source.sessionId === sessionId);
-			let intents = this.feedbackIntents.get(agent);
-			if (!intents) {
-				intents = /* @__PURE__ */ new Map();
-				this.feedbackIntents.set(agent, intents);
-			}
-			if (trigger === "pause") {
-				for (const message of [...agent.inbox.nextTurn, ...agent.inbox.nextStep]) if (message.source.kind === "student-sync" && message.source.lessonId === lessonId && message.source.sessionId === sessionId) agent.inbox.remove(message.id);
-				intents.delete(lessonId);
-				return {
-					lessonId,
-					status: "paused"
-				};
-			}
-			const existing = queued()?.id ?? intents.get(lessonId)?.messageId;
-			if (existing || intents.has(lessonId)) return {
-				lessonId,
-				status: "coalesced",
-				...existing ? { messageId: existing } : {}
-			};
-			const intent = {};
-			intents.set(lessonId, intent);
-			try {
-				const files = applicationStudyFiles({
-					agent,
-					signal
-				});
-				const read = await readWorkspace(files, signal);
-				const lessons = await readLessonFile(files, signal);
-				signal.throwIfAborted();
-				if (intents.get(lessonId) !== intent) return {
-					lessonId,
-					status: "paused"
-				};
-				const lesson = lessons.file?.lessons.find((lesson) => lesson.id === lessonId);
-				const owners = read.workspace ? [read.workspace, ...(read.workspace.archivedEvidence ?? []).map((archive) => archive.workspace)] : [];
-				if (read.status !== "valid" || lessons.status !== "valid" || lesson?.status !== "ready" || !lesson.feedback || !lesson.classroomId || !lesson.learnerKey || !owners.some((owner) => owner.settings.learnerId === lesson.learnerId && owner.settings.termId === lesson.termId && owner.blocks.some((block) => block.learnerId === lesson.learnerId && block.id === lesson.blockId)) || !agent.ctx.tools.get("study_status", agent)) return {
-					lessonId,
-					status: "unavailable"
-				};
-				const message = createUserMessage({
-					source: {
-						kind: "student-sync",
-						sessionId,
-						lessonId,
-						learnerId: lesson.learnerId,
-						termId: lesson.termId,
-						blockId: lesson.blockId,
-						trigger
-					},
-					content: [{
-						type: "text",
-						text: `Student feedback synchronization: ${JSON.stringify({
-							lessonId,
-							learnerId: lesson.learnerId,
-							termId: lesson.termId,
-							blockId: lesson.blockId,
-							trigger
-						})}. Load study and read this lesson with openmaic_feedback. Preserve original facts with native file tools, run the packaged read-only CLI, and advance its checkpoint only after independent consumption accepts the complete saved batch. ${trigger === "continue" ? "After accepted synchronization, the explicit Continue request may follow the shared study_status nextAction and legalActions." : "This return or resume requests synchronization only; retain the current activity."} This system intent supplies no child answer, help confirmation or actual answer date.`
-					}]
-				});
-				agent.followup(message);
-				intent.messageId = message.id;
-				const settled = () => {
-					if (intents.get(lessonId) === intent) intents.delete(lessonId);
-				};
-				agent.whenIdle().then(settled, settled);
-				return {
-					lessonId,
-					status: "queued",
-					messageId: message.id
-				};
-			} finally {
-				if (!intent.messageId && intents.get(lessonId) === intent) intents.delete(lessonId);
-			}
-		}
 		/** Run a course operation within the authorized main Session; reads do not mutate storage.
 		* @param sessionId - Authorized original main Session.
 		* @param command - Validated business intent and saved identity.
@@ -3066,19 +2648,6 @@ let StudentRemote = (() => {
 		wire(value) {
 			if (Buffer.byteLength(JSON.stringify(value)) > this.config.maxWireBytes) throw new RemoteError("gateway/bad-request", "Student JSON exceeds the configured limit; request fewer fields or a smaller projection.", {});
 			return value;
-		}
-		readFacts(read) {
-			return {
-				readStatus: read.status,
-				...read.workspace ? { termId: read.workspace.settings.termId } : {},
-				versions: read.files.map(({ path, targetKey, version }) => ({
-					path,
-					targetKey,
-					version
-				})),
-				issues: read.issues,
-				...read.backupIssues ? { backupIssues: read.backupIssues } : {}
-			};
 		}
 		async textbookAgent(sessionId, signal) {
 			signal.throwIfAborted();
@@ -4375,15 +3944,13 @@ const Config = z$1.object({
 	openmaic: openmaicConfig.default({}),
 	textbooks: textbookConfig.default({})
 });
-/** Register Student reads, manual saves and backup retention for the Host lifetime. */
+/** Register Student reads, textbook management and course access for the Host lifetime. */
 async function apply(context, config) {
 	context.plugin(Include, { path: new URL("./openmaic/cordis.yml", import.meta.url).href });
 	context.plugin(StudentOpenmaic, config.openmaic);
 	context.plugin(StudentOpenmaicSettings, config.openmaic);
 	context.plugin(StudentOpenmaicPlayback);
 	context.plugin(StudentRecords);
-	context.plugin(StudyBackupRetention);
-	context.plugin(StudyReadCacheOwner);
 	await context.plugin(StudentTextbooks, config.textbooks);
 	context.plugin(StudentRemote, config);
 }

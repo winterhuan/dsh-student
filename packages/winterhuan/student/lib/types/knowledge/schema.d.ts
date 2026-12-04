@@ -18,10 +18,9 @@ export declare const knowledgeGenerationSchema: z.ZodObject<{
     }, z.core.$strict>, z.ZodObject<{
         lessonId: z.ZodString;
     }, z.core.$strict>]>;
-    mode: z.ZodEnum<{
-        course: "course";
-        widget: "widget";
-    }>;
+    mode: z.ZodLiteral<"course">;
+    requirement: z.ZodOptional<z.ZodString>;
+    pageIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
 }, z.core.$strict>;
 export type KnowledgeGeneration = z.infer<typeof knowledgeGenerationSchema>;
 export declare const knowledgeIndexSchema: z.ZodObject<{

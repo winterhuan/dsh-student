@@ -11,7 +11,7 @@ export declare function selectedKnowledgeLesson(books: KnowledgeBook[], selectio
         format: 1;
         id: string;
         title: string;
-        subject: "chinese" | "math" | "english" | "other";
+        subject: "other" | "chinese" | "math" | "english";
         expectedPages: number | null;
         revision: number;
         confirmedAt?: number | undefined;
@@ -45,7 +45,7 @@ export declare function selectedKnowledgeLesson(books: KnowledgeBook[], selectio
     }[];
 };
 /** Resolve the selected chapter or unit against the exact directory shown by the library. */
-export declare function selectedGenerationScope(books: KnowledgeBook[], selection: Pick<KnowledgeGeneration, 'bookId' | 'target' | 'indexSha256'>): {
+export declare function selectedGenerationScope(books: KnowledgeBook[], selection: Pick<KnowledgeGeneration, 'bookId' | 'target' | 'indexSha256' | 'pageIds'>): {
     book: KnowledgeBook;
     lessons: {
         id: string;

@@ -1,7 +1,6 @@
 /** Host-owned relational records; source materials remain workspace files. */
 import { Service, type Context } from '@deepseek-ai/cordis';
 import type { ToolExecution } from '@deepseek-ai/dsh-tools';
-import type { StudyFiles } from '../files/read.ts';
 import { StudentRecordStore, type RecordChange } from './store.ts';
 type Execution = Pick<ToolExecution, 'agent' | 'signal'>;
 declare module '@deepseek-ai/cordis' {
@@ -29,15 +28,8 @@ export declare class StudentRecords extends Service {
     assertLegacyWrite(_workspace: string): never;
     /** Create a fresh schema without importing workspace JSON or prior databases. */
     ensure(exec: Execution): StudentRecordStore;
-    /** Validate related documents against the current snapshots before committing all changes. */
-    commit(store: StudentRecordStore, source: StudyFiles, changes: readonly RecordChange[], signal: AbortSignal): Promise<void>;
-    /** Back up the database and every registered material; publish the manifest last. */
-    backup(store: StudentRecordStore): Promise<string>;
-    /** Restore into a separate workspace so an older backup cannot replace newer answers. */
-    restore(store: StudentRecordStore, _source: StudyFiles, id: string, signal: AbortSignal): Promise<{
-        restored: number;
-        workspace: string;
-    }>;
+    /** Commit textbook metadata; retired learning documents cannot be written. */
+    commit(store: StudentRecordStore, changes: readonly RecordChange[], signal: AbortSignal): Promise<void>;
 }
 export {};
 //# sourceMappingURL=service.d.ts.map

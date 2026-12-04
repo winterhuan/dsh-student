@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { boundedOpenmaicOperation, OpenmaicError } from "./connection.js";
 const id = z.string().min(1).max(200);
+/** Maximum UTF-16 length of the complete outbound classroom requirement. */
+export const COURSE_REQUIREMENT_LIMIT = 8000;
 /** Generation and continuation input with stable Student activity ownership. */
-export const generationRequestSchema = z.object({ learnerId: id, termId: id, blockId: id, reviewId: z.string().regex(/^[a-f0-9]{64}$/u).optional(), jobId: id.optional(), requirement: z.string().trim().min(1).max(8000).optional(), language: z.enum(['zh-CN', 'en-US']).optional(), enableWebSearch: z.boolean().optional(), enableImageGeneration: z.boolean().optional(), enableVideoGeneration: z.boolean().optional(), enableTTS: z.boolean().optional(), agentMode: z.enum(['default', 'generate']).optional() }).strict();
-const jobSchema = z.object({ learnerId: id, termId: id, blockId: id, reviewId: z.string().regex(/^[a-f0-9]{64}$/u).optional(), learnerKey: id, baseUrl: z.string(), requirementHash: z.string(), status: z.enum(['starting', 'generating', 'ready', 'failed']), jobId: id.optional(), pollUrl: z.string().optional(), classroomId: id.optional(), url: z.string().optional() }).strict();
+export const generationRequestSchema = z.object({ learnerId: id, termId: id, blockId: id, material: z.object({ filename: z.string().min(1).max(200), text: z.string().min(1), images: z.array(z.object({ filename: z.string().min(1).max(200), data: z.string().min(1) })).max(20).optional() }).optional(), jobId: id.optional(), requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT).optional(), language: z.enum(['zh-CN', 'en-US']).optional(), enableWebSearch: z.boolean().optional(), enableImageGeneration: z.boolean().optional(), enableVideoGeneration: z.boolean().optional(), enableTTS: z.boolean().optional(), agentMode: z.enum(['default', 'generate']).optional() }).strict();
+const jobSchema = z.object({ learnerId: id, termId: id, blockId: id, learnerKey: id, baseUrl: z.string(), requirementHash: z.string(), status: z.enum(['starting', 'generating', 'ready', 'failed']), jobId: id.optional(), pollUrl: z.string().optional(), classroomId: id.optional(), url: z.string().optional() }).strict();
 function object(value) { const parsed = z.record(z.string(), z.unknown()).safeParse(value); if (!parsed.success)
     throw new OpenmaicError('invalid-response'); return parsed.data; }
 function pollingUrl(value, jobId, base) {
@@ -77,19 +79,13 @@ export class OpenmaicGeneration {
         const job = jobSchema.safeParse(await this.jobs.load(owner));
         return job.success && job.data.status === 'ready' && job.data.classroomId === classroomId && job.data.baseUrl === identity.baseUrl && job.data.learnerKey === identity.learnerKey && job.data.learnerId === owner.learnerId && job.data.termId === owner.termId && job.data.blockId === owner.blockId;
     }
-    /** Read the protected pre-generation review identity for this original job.
-     * @param owner - Original learner, term and block.
-     * @returns The review that authorized submission, absent for legacy jobs.
-     */
-    async reviewedPlan(owner) {
-        const job = jobSchema.safeParse(await this.jobs.load(owner));
-        return job.success ? job.data.reviewId : undefined;
-    }
     async perform(request, signal) {
         const identity = await this.connection.identity(signal);
         const saved = await this.jobs.load(request);
         let job;
-        if (saved !== undefined) {
+        const failed = jobSchema.safeParse(saved);
+        const retry = request.material && request.requirement && failed.success && failed.data.status === 'failed' && failed.data.learnerId === request.learnerId && failed.data.termId === request.termId && failed.data.blockId === request.blockId && failed.data.learnerKey === identity.learnerKey && failed.data.baseUrl === identity.baseUrl;
+        if (saved !== undefined && !retry) {
             const parsed = jobSchema.safeParse(saved);
             if (!parsed.success)
                 throw new OpenmaicError('invalid-response');
@@ -107,11 +103,23 @@ export class OpenmaicGeneration {
                 throw new OpenmaicError('identity-changed');
             if (!request.requirement)
                 throw new OpenmaicError('invalid-response');
-            job = { learnerId: request.learnerId, termId: request.termId, blockId: request.blockId, learnerKey: identity.learnerKey, baseUrl: identity.baseUrl, ...(request.reviewId ? { reviewId: request.reviewId } : {}), requirementHash: createHash('sha256').update(request.requirement).digest('hex'), status: 'starting' };
+            job = { learnerId: request.learnerId, termId: request.termId, blockId: request.blockId, learnerKey: identity.learnerKey, baseUrl: identity.baseUrl, requirementHash: createHash('sha256').update(request.requirement).digest('hex'), status: 'starting' };
             await this.connection.prepareGeneration(signal);
+            const material = request.material;
+            const attachment = material && z.object({ materialId: id }).parse(await this.connection.request('/api/materials', { method: 'POST', headers: { 'content-type': 'text/markdown', 'x-material-filename': encodeURIComponent(material.filename), 'x-request-id': request.blockId }, body: material.text }, signal));
+            const materialIds = attachment ? [attachment.materialId] : [];
+            for (const image of material?.images ?? []) {
+                const uploaded = z.object({ materialId: id }).parse(await this.connection.request('/api/materials', { method: 'POST', headers: { 'content-type': 'image/webp', 'x-material-filename': encodeURIComponent(image.filename), 'x-request-id': request.blockId }, body: Buffer.from(image.data, 'base64') }, signal));
+                materialIds.push(uploaded.materialId);
+            }
             await this.jobs.save(request, job);
-            const { learnerId: _learner, termId: _term, blockId: _block, jobId: _job, reviewId: _review, ...body } = request;
-            const submitted = object(await this.connection.request('/api/generate-classroom', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, signal));
+            const { material: _material, learnerId: _learner, termId: _term, blockId: _block, jobId: _job, ...body } = request;
+            const submitted = object(await this.connection.request('/api/generate-classroom', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, ...(materialIds.length ? { materialIds } : {}) }) }, signal).catch(async (error) => {
+                // A definite refusal can be retried; a lost response may already have created a classroom.
+                if (error instanceof OpenmaicError && [400, 401, 403, 404, 413, 415, 422, 429].includes(error.status ?? 0))
+                    await this.jobs.save(request, { ...job, status: 'failed' });
+                throw error;
+            }));
             if (typeof submitted.jobId !== 'string' || !submitted.jobId || typeof submitted.pollUrl !== 'string')
                 throw new OpenmaicError('invalid-response');
             const poll = pollingUrl(submitted.pollUrl, submitted.jobId, identity.baseUrl);

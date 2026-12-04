@@ -367,7 +367,7 @@ export class TextbookStore {
             }
             const receipt = await open(journal, 'wx', 0o600);
             try {
-                await receipt.writeFile(JSON.stringify({ revision: page.revision + 1, sha256: hash(command.markdown), content, status: next.status, position: next.position, printedPage: next.printedPage }));
+                await receipt.writeFile(JSON.stringify({ revision: page.revision + 1, sha256: hash(command.markdown), previousSha256: hash(await this.bytes(content.path)), content, status: next.status, position: next.position, printedPage: next.printedPage }));
                 await receipt.sync();
             }
             finally {
@@ -420,14 +420,20 @@ export class TextbookStore {
                 return;
             throw error;
         }
-        const receipt = z.object({ revision: z.number(), sha256: z.string(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes));
+        const receipt = z.object({ revision: z.number(), sha256: z.string(), previousSha256: z.string().optional(), content: pageSchema.shape.content.unwrap(), status: z.string(), position: z.number(), printedPage: z.string() }).parse(JSON.parse(bytes));
         const record = await this.load(recordPath, pageSchema.parse);
         const committed = record && record.value.revision >= receipt.revision && JSON.stringify(record.value.content) === JSON.stringify(receipt.content) && hash(await this.bytes(relativePath)) === receipt.sha256;
         if (!committed) {
             if (record && record.value.revision >= receipt.revision)
                 throw new TextbookError('conflict', '正文恢复与已保存记录不一致，请保留恢复文件并核对。');
-            await this.bytes(`${relativePath}.previous`);
-            await rename(`${target}.previous`, target);
+            try {
+                await this.bytes(`${relativePath}.previous`);
+                await rename(`${target}.previous`, target);
+            }
+            catch (error) {
+                if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT') || !receipt.previousSha256 || hash(await this.bytes(relativePath)) !== receipt.previousSha256)
+                    throw error;
+            }
         }
         else
             await unlink(`${target}.previous`).catch(error => { if (error.code !== 'ENOENT')

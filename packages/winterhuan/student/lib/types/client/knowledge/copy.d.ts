@@ -4,6 +4,8 @@ export declare const zh: {
     existingCourses: string;
     title: string;
     subtitle: string;
+    teachingRequest: string;
+    selectPages: string;
     thisUnit: string;
     thisChapter: string;
     course: string;

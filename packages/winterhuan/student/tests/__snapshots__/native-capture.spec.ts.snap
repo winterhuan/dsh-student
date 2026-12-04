@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`measures the added tool context against the same native first-turn request 1`] = `
+{
+  "description": "Generate an admitted textbook course. List or read the selection, then continue its id. The Host attaches the selected pages.",
+  "name": "study_course",
+  "parameters": {
+    "properties": {
+      "action": {
+        "description": "list finds courses; read returns saved state; continue starts or refreshes the same generation job.",
+        "enum": [
+          "list",
+          "read",
+          "continue",
+        ],
+        "type": "string",
+      },
+      "id": {
+        "description": "Course id from the textbook library.",
+        "type": "string",
+      },
+      "requirement": {
+        "description": "Teaching goal and user instructions for initial generation.",
+        "type": "string",
+      },
+    },
+    "required": [
+      "action",
+    ],
+    "type": "object",
+  },
+}
+`;

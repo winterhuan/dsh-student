@@ -3,65 +3,56 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/winterhuan/student/README.md
 /:
-  en: 79dc289b70b3e525
-  zh: ff84b973e8850c08
+  en: ce44ddc9a719a35a
+  zh: 4f8f527ce26c9ed5
 /winterhuan-dsh-student:
   en: 5b3269c4c4dc7fa0
   zh: 178d1bb16b0aae32
 /winterhuan-dsh-student/summary:
-  en: be07e7491f665cb3
-  zh: e96f7aeb132e3a59
+  en: d6d9f0b3b482731b
+  zh: 6ddb43e0d384814d
 /winterhuan-dsh-student/table-of-contents:
   en: d152484eb41ac6b4
   zh: b3ad7867f23dad1c
 /winterhuan-dsh-student/use-this-package:
-  en: 1c62a7d9377c0f74
-  zh: 3ec841cd51f70146
+  en: 58735b156969bf02
+  zh: d2661ea2322c30ff
+/winterhuan-dsh-student/use-this-package/generate-and-study-a-course:
+  en: 6db7d5587e9fcf10
+  zh: 69c8096d553b139d
+/winterhuan-dsh-student/use-this-package/configure-openmaic:
+  en: 9c57c2250619986a
+  zh: 31c93b28d91c375b
 /winterhuan-dsh-student/use-this-package/import-photographed-textbooks:
-  en: 4b01eed9836e936a
-  zh: 14d2c215605f6fb4
-/winterhuan-dsh-student/use-this-package/use-the-integrated-knowledge-base:
-  en: 7c3c2a2d8fc4a9be
-  zh: 18df866424733000
-/winterhuan-dsh-student/use-this-package/use-the-learning-content-sidebar:
-  en: 5ee609f970ca0d4a
-  zh: d16dccfc50264f34
-/winterhuan-dsh-student/use-this-package/open-an-interactive-lesson:
-  en: d8812e2dbac80e06
-  zh: 5b1f0128259cc4c0
-/winterhuan-dsh-student/use-this-package/profile-and-history:
-  en: 639e0db957f67095
-  zh: 5617b65e23126598
-/winterhuan-dsh-student/use-this-package/default-textbooks-and-knowledge-maps:
-  en: e54b2dfd62db017d
-  zh: ae43853d389e8c25
+  en: 40bc4a8d0f8a0933
+  zh: 1a3a740da4a61896
+/winterhuan-dsh-student/use-this-package/browse-textbook-sources:
+  en: 8bf6420d06c5f9d1
+  zh: a4ad4d5075186917
 /winterhuan-dsh-student/understand-the-implementation:
-  en: fbf7c95efa4d784c
-  zh: eda43070ee4966f7
-/winterhuan-dsh-student/understand-the-implementation/validation-and-recovery:
-  en: bbbccfaedc69a74d
-  zh: 308b73523fb28f16
+  en: 9c038c5ef696319b
+  zh: 93f13a352e9f4cb4
 /winterhuan-dsh-student/further-exploration:
-  en: c36a09dea72e3ed3
-  zh: d114f2a168d0f2c3
+  en: aa509b6219cbe3f7
+  zh: 51c33a5f9484fe92
 /winterhuan-dsh-student/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90
-/winterhuan-dsh-student/model-experience/study-guidance-and-records:
-  en: cc51be71883c8c73
-  zh: 3b0cb38a8f2a85a2
-/winterhuan-dsh-student/model-experience/study-guidance-and-records/what-the-model-sees:
-  en: 7c0ec06a5d7f0626
-  zh: d6e3b5e30ddbdfb0
-/winterhuan-dsh-student/model-experience/study-guidance-and-records/token-effect:
-  en: c6c2137f40ee2f3e
-  zh: f79e8af53a1af23a
-/winterhuan-dsh-student/model-experience/study-guidance-and-records/kv-cache-effect:
-  en: b8cd92f106af6d4c
-  zh: ba5c19e1a3131e72
+/winterhuan-dsh-student/model-experience/course-generation:
+  en: d444065bfd514c1c
+  zh: dce5de8bbaebbe8e
+/winterhuan-dsh-student/model-experience/course-generation/what-the-model-sees:
+  en: 7fc003f4e49539a4
+  zh: 0fb4db09081f53b2
+/winterhuan-dsh-student/model-experience/course-generation/token-effect:
+  en: 23d357c8186fce8a
+  zh: ee312b85532c4aba
+/winterhuan-dsh-student/model-experience/course-generation/kv-cache-effect:
+  en: 6e3d2e8bde55a741
+  zh: 6edaabdffeae72d9
 /winterhuan-dsh-student/known-limitations-and-deferred-work:
-  en: 0cabb2d464412b4c
-  zh: 38b779dbab6c1eee
+  en: 2f2674ce5b47489a
+  zh: ed1bd17fc06c68bd
 /winterhuan-dsh-student/known-limitations-and-deferred-work/dev-note:
   en: 0a1253c6f7b5e8b9
   zh: 9f56528562c7c914

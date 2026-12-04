@@ -1,11 +1,20 @@
 import { z } from 'zod';
 import { OpenmaicConnection } from './connection.ts';
+/** Maximum UTF-16 length of the complete outbound classroom requirement. */
+export declare const COURSE_REQUIREMENT_LIMIT = 8000;
 /** Generation and continuation input with stable Student activity ownership. */
 export declare const generationRequestSchema: z.ZodObject<{
     learnerId: z.ZodString;
     termId: z.ZodString;
     blockId: z.ZodString;
-    reviewId: z.ZodOptional<z.ZodString>;
+    material: z.ZodOptional<z.ZodObject<{
+        filename: z.ZodString;
+        text: z.ZodString;
+        images: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            filename: z.ZodString;
+            data: z.ZodString;
+        }, z.core.$strip>>>;
+    }, z.core.$strip>>;
     jobId: z.ZodOptional<z.ZodString>;
     requirement: z.ZodOptional<z.ZodString>;
     language: z.ZodOptional<z.ZodEnum<{
@@ -70,11 +79,6 @@ export declare class OpenmaicGeneration {
      * @returns Whether the protected ready job owns this exact classroom.
      */
     verify(owner: Pick<OpenmaicGenerationRequest, 'learnerId' | 'termId' | 'blockId'>, classroomId: string, signal: AbortSignal): Promise<boolean>;
-    /** Read the protected pre-generation review identity for this original job.
-     * @param owner - Original learner, term and block.
-     * @returns The review that authorized submission, absent for legacy jobs.
-     */
-    reviewedPlan(owner: Pick<OpenmaicGenerationRequest, 'learnerId' | 'termId' | 'blockId'>): Promise<string | undefined>;
     private perform;
     private result;
 }

@@ -23,7 +23,7 @@ function show(initial = catalog) {
   const openKnowledge = vi.fn()
   const addresses: string[] = []
   function View({ content = initial, available = true, running = false }) {
-    const useResource = (address: string) => { addresses.push(address); return { status: available ? 'live' : 'failed', value: { status: 'partial', versions: [], data: { ...owner, catalog: content } } } }
+    const useResource = (address: string) => { addresses.push(address); return { status: available ? 'live' : 'failed', value: { status: 'valid', versions: [], data: { ...owner, catalog: content } } } }
     return <LearningSidebar sessionId={sessionId} visible pending={false} {...{ t, useResource, running, openLesson, pollLesson, prepareLesson, openKnowledge }} />
   }
   const { rerender, unmount } = render(<View />)
@@ -55,15 +55,15 @@ it('shows newly saved content from the resource stream and keeps it after remoun
   expect(screen.getByText(lesson.title)).toBeTruthy()
 })
 
-it('retains failed and unreviewed courses without treating them as playable', async () => {
+it('allows retry on failed courses and opens ready official classrooms', async () => {
   const f = show({ ...catalog, lessons: [
     { ...lesson, id: 'draft', title: 'Draft course', status: 'planned' },
     { ...lesson, id: 'preparing', title: 'Preparing course', status: 'generating' },
     { ...lesson, id: 'unreviewed', title: 'Unreviewed course', purpose: 'full' },
     { ...lesson, id: 'failed', title: 'Failed course', status: 'failed' },
   ] })
-  expect(screen.queryByRole('button', { name: en.contentOpenCourse })).toBeNull()
-  expect(screen.getByText(en.courseReview)).toBeTruthy()
+  expect(screen.getByRole('button', { name: en.contentOpenCourse })).toBeTruthy()
+  expect(screen.queryByText('Content awaiting review')).toBeNull()
   expect(screen.getByText(en.openmaicFailed)).toBeTruthy()
   fireEvent.click(within(screen.getAllByRole('article')[0]!).getByRole('button', { name: en.contentPrepare }))
   expect(f.prepareLesson).toHaveBeenCalledWith(sessionId, 'draft')
@@ -92,10 +92,6 @@ it('does not show another learner or term and keeps the knowledge library focuse
 it('queries an existing generation job without starting a tutor turn, then prepares the result', async () => {
   const f = show({ ...catalog, lessons: [{ ...lesson, status: 'generating' }] })
   click(en.openmaicQuery)
-  await screen.findByText(en.courseReview)
-  expect(f.pollLesson).toHaveBeenCalledWith(sessionId, lesson.id, expect.any(AbortSignal))
-  expect(f.prepareLesson).not.toHaveBeenCalled()
-  click(en.contentPrepare)
   expect(f.prepareLesson).toHaveBeenCalledWith(sessionId, lesson.id)
   f.update(catalog)
   await screen.findByRole('button', { name: en.contentOpenCourse })

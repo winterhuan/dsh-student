@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BUNDLED_SKILL_RANK } from '@deepseek-ai/dsh-skill';
-/** Provide the study Skill, teaching references and default textbook pages from the installed package. */
+/** Provide the study skill from the installed package. */
 export function createStudySkillProvider() {
     const root = fileURLToPath(new URL('../knowledge/skills/study/', import.meta.url));
     const path = `${root}SKILL.md`;

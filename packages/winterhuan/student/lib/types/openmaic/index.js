@@ -6,5 +6,4 @@ export * from "./browser.js";
 export * from "./playback.js";
 export * from "./feedback.js";
 export * from "./feedback-schema.js";
-export * from "./feedback-consumer.js";
 //# sourceMappingURL=index.js.map

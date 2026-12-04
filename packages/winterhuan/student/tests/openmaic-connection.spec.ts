@@ -46,10 +46,9 @@ it('persists the generation identity before returning and resumes it after a Hos
   }
   const connection = new OpenmaicConnection(config, store(), { fetch: external, now: () => 0, encryptPassword: async () => 'encrypted' })
   const jobs = { async load() { return saved }, async save(_owner: unknown, value: unknown) { saved = structuredClone(value) } }
-  const request = { learnerId: 'student-1', termId: 'term-1', blockId: 'block-1', requirement: 'Count to ten', reviewId: 'a'.repeat(64) }
+  const request = { learnerId: 'student-1', termId: 'term-1', blockId: 'block-1', requirement: 'Count to ten' }
   expect(await new OpenmaicGeneration(connection, jobs).run(request, new AbortController().signal)).toMatchObject({ status: 'generating', jobId: 'job-1' })
   expect(await new OpenmaicGeneration(connection, jobs).run({ ...request, jobId: 'job-1' }, new AbortController().signal)).toMatchObject({ status: 'ready', classroomId: 'stage-1' })
-  expect(await new OpenmaicGeneration(connection, jobs).reviewedPlan(request)).toBe(request.reviewId)
   expect(submissions).toBe(1)
   await expect(new OpenmaicGeneration(connection, jobs).run({ ...request, learnerId: 'other-child', jobId: 'job-1' }, new AbortController().signal)).rejects.toMatchObject({ code: 'identity-changed' })
 })
@@ -326,4 +325,46 @@ it('never submits or authenticates when progress is requested for a missing or u
   const generation = new OpenmaicGeneration(connection, { async load() { return undefined }, async save() { throw new Error('No save is allowed') } })
   await expect(generation.poll(owner, new AbortController().signal)).rejects.toMatchObject({ code: 'generation-unknown' })
   expect(requests).toBe(0)
+})
+
+it.each(['upload', 'refused', 'unknown'] as const)('recovers a %s failure without losing material or duplicating an uncertain classroom', async failure => {
+  let saved: unknown
+  let uploads = 0, submissions = 0
+  const requests: { path: string; body: unknown }[] = []
+  const external: typeof fetch = async (url, init) => {
+    const path = new URL(String(url)).pathname
+    if (path.endsWith('get_public_key')) return json({ is_success: true, data: 'key' })
+    if (path.endsWith('/user/login')) return json({ is_success: true, data: { token: token(7 * 86400), id: 'account-1' } })
+    if (path.endsWith('/learner-key')) return json({ learnerKey: 'user:account-1' })
+    if (path.endsWith('/access-code/verify')) return json({ success: true })
+    requests.push({ path, body: init?.body })
+    if (path === '/api/materials') {
+      uploads++
+      if (failure === 'upload' && uploads === 1) return json({}, 413)
+      return json({ materialId: `material-${uploads}` }, 201)
+    }
+    if (path === '/api/generate-classroom') {
+      submissions++
+      if (submissions === 1 && failure === 'refused') return json({}, 422)
+      if (failure === 'unknown') throw new TypeError('Connection lost after submission')
+      return json({ jobId: 'job', pollUrl: '/api/generate-classroom/job' }, 202)
+    }
+    return json({ status: 'running' })
+  }
+  const connection = new OpenmaicConnection(config, store(), { fetch: external, now: () => 0, encryptPassword: async () => 'encrypted' })
+  const jobs = { async load() { return saved }, async save(_owner: unknown, value: unknown) { saved = structuredClone(value) } }
+  const input = { learnerId: 'student', termId: 'term', blockId: 'course', requirement: 'One task at a time', material: { filename: 'lesson.md', text: 'Original textbook content', images: [{ filename: 'page-1.webp', data: Buffer.from('image bytes').toString('base64') }] } }
+  const run = () => new OpenmaicGeneration(connection, jobs).run(input, new AbortController().signal)
+  await expect(run()).rejects.toThrow()
+  if (failure === 'unknown') {
+    await expect(run()).rejects.toMatchObject({ code: 'generation-unknown' })
+    expect(submissions).toBe(1)
+  } else {
+    expect(await run()).toMatchObject({ status: 'generating', jobId: 'job' })
+    const submission = JSON.parse(String(requests.filter(row => row.path === '/api/generate-classroom').at(-1)!.body))
+    expect(submission).toMatchObject({ requirement: input.requirement, materialIds: [expect.any(String), expect.any(String)] })
+    expect(JSON.stringify(submission)).not.toContain(input.material.text)
+    expect(requests.some(row => row.path === '/api/materials' && row.body === input.material.text)).toBe(true)
+    expect(requests.some(row => row.path === '/api/materials' && Buffer.isBuffer(row.body) && row.body.toString() === 'image bytes')).toBe(true)
+  }
 })

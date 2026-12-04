@@ -1,8 +1,9 @@
+/** Generate the classroom for a selection and retain the provider's own results. */
 import { z } from 'zod';
 import type { ToolExecution } from '@deepseek-ai/dsh-tools';
-import type { StudentJsonValue } from '../types.ts';
 import { type KnowledgeGeneration, type KnowledgeBook } from '../knowledge/schema.ts';
 import { type StudentRecordStore } from './store.ts';
+import type { StudentJsonValue } from '../types.ts';
 type Execution = Pick<ToolExecution, 'agent' | 'signal'>;
 declare const requestSchema: z.ZodObject<{
     id: z.ZodString;
@@ -19,10 +20,9 @@ declare const requestSchema: z.ZodObject<{
         }, z.core.$strict>, z.ZodObject<{
             lessonId: z.ZodString;
         }, z.core.$strict>]>;
-        mode: z.ZodEnum<{
-            course: "course";
-            widget: "widget";
-        }>;
+        mode: z.ZodLiteral<"course">;
+        requirement: z.ZodOptional<z.ZodString>;
+        pageIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strict>;
     title: z.ZodString;
     subject: z.ZodEnum<{
@@ -37,19 +37,20 @@ declare const requestSchema: z.ZodObject<{
 }, z.core.$strict>;
 /** Persisted admission is visible before any model output or external submission. */
 export type CourseRequest = z.infer<typeof requestSchema>;
-/** Small commands shared by native tools, the authenticated CLI and Client. */
-export interface CourseCommand {
-    action: 'list' | 'read' | 'validate' | 'schema' | 'profile' | 'prepare' | 'continue' | 'sync' | 'finish' | 'results' | 'backup' | 'restore';
-    id?: string;
-    draftPath?: string;
-}
-/** List bounded request cards; no reads invoke models or migrate files. */
+declare const commandSchema: z.ZodObject<{
+    action: z.ZodEnum<{
+        list: "list";
+        continue: "continue";
+        read: "read";
+        results: "results";
+    }>;
+    id: z.ZodOptional<z.ZodString>;
+    requirement: z.ZodOptional<z.ZodString>;
+}, z.core.$strict>;
+/** Course generation actions and the UI-only result read. */
+export type CourseCommand = z.infer<typeof commandSchema>;
 export declare function courseRequests(store: StudentRecordStore | undefined): CourseRequest[];
-/** Store selected material and the request in one transaction before native admission. */
 export declare function admitCourse(exec: Execution, requestId: string, hash: string, selection: KnowledgeGeneration, books: KnowledgeBook[]): Promise<CourseRequest>;
-/** Execute one authorized operation; external calls run outside SQLite transactions. */
 export declare function courseOperation(exec: Execution, raw: CourseCommand): Promise<StudentJsonValue>;
-/** Save all original answers before isolated assessment review; interruptions leave them recoverable. */
-export declare function syncCourse(exec: Execution, lessonId: string): Promise<StudentJsonValue>;
 export {};
 //# sourceMappingURL=courses.d.ts.map

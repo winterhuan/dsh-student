@@ -14,7 +14,7 @@ import { waitFor } from '@testing-library/react'
 import type { ConnectionGeneration } from '@deepseek-ai/dsh-client-connection/client'
 
 function snapshot(token: string, status: StudentQueryResult['status'] = 'valid'): StudentQueryResult {
-  return { status, token, readAt: 100, refreshAfter: 1000, versions: [], data: status === 'valid' ? { nickname: token } : null, native: { status: 'available', inputs: [], admissions: [], omitted: 0, omittedAdmissions: 0 }, backupIssues: [] }
+  return { status, token, readAt: 100, refreshAfter: 1000, versions: [], data: status === 'valid' ? { nickname: token } : null }
 }
 it('retains visibly stale data after a current invalid read and drops late frames after release', async () => {
   const runtime = await SlotTestRuntime.create()

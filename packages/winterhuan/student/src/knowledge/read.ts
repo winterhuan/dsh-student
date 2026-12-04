@@ -18,12 +18,15 @@ export function selectedKnowledgeLesson(books: KnowledgeBook[], selection: Knowl
 }
 
 /** Resolve the selected chapter or unit against the exact directory shown by the library. */
-export function selectedGenerationScope(books: KnowledgeBook[], selection: Pick<KnowledgeGeneration, 'bookId' | 'target' | 'indexSha256'>) {
+export function selectedGenerationScope(books: KnowledgeBook[], selection: Pick<KnowledgeGeneration, 'bookId' | 'target' | 'indexSha256' | 'pageIds'>) {
   const book = books.find(item => item.book.id === selection.bookId)
   const { target } = selection
   const lessons = book?.index?.lessons.filter(item => !item.supplemental && ('unit' in target ? item.unit === target.unit : item.id === target.lessonId))
   if (!book || book.indexState !== 'current' || book.index?.review.candidateSha256 !== selection.indexSha256 || !lessons?.length) throw new TextbookError('conflict', '课文目录已改变或尚未审核，请刷新后重新选择')
-  return { book, lessons }
+  if (!selection.pageIds) return { book, lessons }
+  const selected = new Set(selection.pageIds)
+  if (selected.size !== selection.pageIds.length || selection.pageIds.some(id => !lessons.some(lesson => lesson.pageIds.includes(id)))) throw new TextbookError('conflict', '所选页不属于当前教材范围')
+  return { book, lessons: lessons.map(lesson => ({ ...lesson, pageIds: lesson.pageIds.filter(id => selected.has(id)) })).filter(lesson => lesson.pageIds.length) }
 }
 
 /** Read navigation or one exact page revision without activating a tutor or changing records. */

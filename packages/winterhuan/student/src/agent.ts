@@ -14,7 +14,7 @@ export const inject = ['skills', 'tools', 'systemPrompt']
  */
 export function apply(context: Context): void {
   context.effect(() => context.skills.registerProvider(() => createStudySkillProvider()), 'student: skills')
-  context.systemPrompt.section({ name: 'student-panel', order: 45, text: 'Load study for a course selected in the textbook library. Use study_course continue with its id. The Host uploads the selected material. Open the classroom and read its official results from the course list.' })
+  context.systemPrompt.section({ name: 'student-panel', order: 45, text: 'Load study for a course selected in the textbook library. Generate it with openmaic_generate and its course id. The Host attaches the selected material and saves the classroom. The course list opens classrooms and reads official results.' })
   registerCourseTool(context)
   context.plugin(OpenmaicAgent)
 }

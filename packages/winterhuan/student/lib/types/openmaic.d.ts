@@ -22,6 +22,23 @@ export declare function effectiveOpenmaicBase(saved: string | undefined, env: st
  * @returns an http(s) URL with no embedded credentials, or undefined when it is unsafe or invalid.
  */
 export declare function lessonHttpUrl(value: string): string | undefined;
+/** Maximum UTF-16 length of the complete outbound classroom requirement. */
+export declare const COURSE_REQUIREMENT_LIMIT = 8000;
+/** Official generation flags, sent only when explicitly supplied. */
+export declare const courseGenerationOptionsSchema: z.ZodObject<{
+    language: z.ZodOptional<z.ZodEnum<{
+        "zh-CN": "zh-CN";
+        "en-US": "en-US";
+    }>>;
+    enableWebSearch: z.ZodOptional<z.ZodBoolean>;
+    enableImageGeneration: z.ZodOptional<z.ZodBoolean>;
+    enableVideoGeneration: z.ZodOptional<z.ZodBoolean>;
+    enableTTS: z.ZodOptional<z.ZodBoolean>;
+    agentMode: z.ZodOptional<z.ZodEnum<{
+        default: "default";
+        generate: "generate";
+    }>>;
+}, z.core.$strict>;
 /** Validated interactive course saved in the protected database. */
 export declare const lessonSchema: z.ZodObject<{
     id: z.ZodString;
@@ -36,6 +53,20 @@ export declare const lessonSchema: z.ZodObject<{
     updatedAt: z.ZodString;
     title: z.ZodString;
     requirement: z.ZodString;
+    generationOptions: z.ZodOptional<z.ZodObject<{
+        language: z.ZodOptional<z.ZodEnum<{
+            "zh-CN": "zh-CN";
+            "en-US": "en-US";
+        }>>;
+        enableWebSearch: z.ZodOptional<z.ZodBoolean>;
+        enableImageGeneration: z.ZodOptional<z.ZodBoolean>;
+        enableVideoGeneration: z.ZodOptional<z.ZodBoolean>;
+        enableTTS: z.ZodOptional<z.ZodBoolean>;
+        agentMode: z.ZodOptional<z.ZodEnum<{
+            default: "default";
+            generate: "generate";
+        }>>;
+    }, z.core.$strict>>;
     subject: z.ZodOptional<z.ZodEnum<{
         chinese: "chinese";
         math: "math";

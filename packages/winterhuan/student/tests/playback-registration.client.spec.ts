@@ -68,6 +68,6 @@ it('keeps playback Session-bound while registering the primary knowledge library
   expect(create).toHaveBeenCalledExactlyOnceWith({ workspaceId: 'books', agentPreset: 'student' })
   const selection: KnowledgeGeneration = { bookId: 'book', indexSha256: 'a'.repeat(64), target: { unit: 'Unit One' }, mode: 'course' }
   await generation.submit(target, selection, 'generate')
-  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId: 'new-learning', request: { requestId: 'generate', intent: { version: 2, nativeSessionId: 'new-learning', generation: selection, request: expect.stringContaining('study_course') } } } }, expect.any(AbortSignal))
+  expect(call).toHaveBeenLastCalledWith('/api', 'student/submitIntent', { args: { sessionId: 'new-learning', request: { requestId: 'generate', intent: { version: 2, nativeSessionId: 'new-learning', generation: selection, request: expect.stringContaining('openmaic_generate') } } } }, expect.any(AbortSignal))
   expect(openSession).toHaveBeenLastCalledWith('new-learning')
 })

@@ -58,6 +58,18 @@ export function lessonHttpUrl(value: string): string | undefined {
 const httpLessonUrl = z.string().trim().max(2000).refine(value => lessonHttpUrl(value) !== undefined, '课堂地址需要是 http 或 https URL')
 const pollUrl = z.string().trim().max(500).refine(value => value.startsWith('/') && !value.startsWith('//') || lessonHttpUrl(value) !== undefined, '轮询地址需要是相对路径或 http(s) URL')
 
+/** Maximum UTF-16 length of the complete outbound classroom requirement. */
+export const COURSE_REQUIREMENT_LIMIT = 8000
+/** Official generation flags, sent only when explicitly supplied. */
+export const courseGenerationOptionsSchema = z.object({
+  language: z.enum(['zh-CN', 'en-US']).optional(),
+  enableWebSearch: z.boolean().optional(),
+  enableImageGeneration: z.boolean().optional(),
+  enableVideoGeneration: z.boolean().optional(),
+  enableTTS: z.boolean().optional(),
+  agentMode: z.enum(['default', 'generate']).optional(),
+}).strict()
+
 /** Validated interactive course saved in the protected database. */
 export const lessonSchema = z.object({
   id: lessonId,
@@ -65,7 +77,8 @@ export const lessonSchema = z.object({
   createdAt: stamp,
   updatedAt: stamp,
   title: z.string().trim().min(1).max(120),
-  requirement: z.string().trim().min(1).max(4000),
+  requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT),
+  generationOptions: courseGenerationOptionsSchema.optional(),
   subject: z.enum(['chinese', 'math', 'english']).optional(),
   objectiveId: knowledgeIdSchema.optional(),
   base: z.string().trim().min(1).max(200).refine(value => normalizeOpenmaicBase(value) !== undefined && normalizeOpenmaicBase(value) !== '', 'OpenMAIC 地址无效'),

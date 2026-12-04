@@ -14,6 +14,12 @@ const _winterhuan_dsh_student_student_course_parameter_0$schema = () => (_winter
 let _winterhuan_dsh_student_student_course_parameter_1$schema$value
 const _winterhuan_dsh_student_student_course_parameter_1$schema = () => (_winterhuan_dsh_student_student_course_parameter_1$schema$value ??= z.object({
   'action': z.union([z.literal("list"), z.literal("read"), z.literal("continue"), z.literal("results")]),
+  'language': z.union([z.undefined(), z.literal("zh-CN"), z.literal("en-US")]).optional(),
+  'enableWebSearch': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'enableImageGeneration': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'enableVideoGeneration': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'enableTTS': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'agentMode': z.union([z.undefined(), z.literal("default"), z.literal("generate")]).optional(),
   'id': z.union([z.undefined(), z.string()]).optional(),
   'requirement': z.union([z.undefined(), z.string()]).optional(),
 }))
@@ -679,6 +685,12 @@ const _winterhuan_dsh_student_student_course_parameter_0_strict$schema = () => (
 let _winterhuan_dsh_student_student_course_parameter_1_strict$schema$value
 const _winterhuan_dsh_student_student_course_parameter_1_strict$schema = () => (_winterhuan_dsh_student_student_course_parameter_1_strict$schema$value ??= z.strictObject({
   'action': z.union([z.literal("list"), z.literal("read"), z.literal("continue"), z.literal("results")]),
+  'language': z.union([z.undefined(), z.literal("zh-CN"), z.literal("en-US")]).optional(),
+  'enableWebSearch': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'enableImageGeneration': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'enableVideoGeneration': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'enableTTS': z.union([z.undefined(), z.literal(false), z.literal(true)]).optional(),
+  'agentMode': z.union([z.undefined(), z.literal("default"), z.literal("generate")]).optional(),
   'id': z.union([z.undefined(), z.string()]).optional(),
   'requirement': z.union([z.undefined(), z.string()]).optional(),
 }))
@@ -871,13 +883,13 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#CourseCommand',
             create: _winterhuan_dsh_student_student_course_parameter_1$schema,
-            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","read","continue","results"]},"id":{"type":"string"},"requirement":{"type":"string"}},"required":["action"],"additionalProperties":true},
+            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","read","continue","results"]},"language":{"type":"string","enum":["zh-CN","en-US"]},"enableWebSearch":{"type":"boolean","enum":[false,true]},"enableImageGeneration":{"type":"boolean","enum":[false,true]},"enableVideoGeneration":{"type":"boolean","enum":[false,true]},"enableTTS":{"type":"boolean","enum":[false,true]},"agentMode":{"type":"string","enum":["default","generate"]},"id":{"type":"string"},"requirement":{"type":"string"}},"required":["action"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@winterhuan/dsh-student/types#CourseCommand',
             create: _winterhuan_dsh_student_student_course_parameter_1_strict$schema,
-            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","read","continue","results"]},"id":{"type":"string"},"requirement":{"type":"string"}},"required":["action"],"additionalProperties":false},
+            jsonSchema: {"type":"object","properties":{"action":{"type":"string","enum":["list","read","continue","results"]},"language":{"type":"string","enum":["zh-CN","en-US"]},"enableWebSearch":{"type":"boolean","enum":[false,true]},"enableImageGeneration":{"type":"boolean","enum":[false,true]},"enableVideoGeneration":{"type":"boolean","enum":[false,true]},"enableTTS":{"type":"boolean","enum":[false,true]},"agentMode":{"type":"string","enum":["default","generate"]},"id":{"type":"string"},"requirement":{"type":"string"}},"required":["action"],"additionalProperties":false},
           },
         },
       ],

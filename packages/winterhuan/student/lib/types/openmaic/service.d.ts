@@ -12,6 +12,8 @@ declare module '@deepseek-ai/cordis' {
 /** Host account settings name credential references; secret values stay in credentials-local. */
 export interface StudentOpenmaicConfig extends OpenmaicConnectionConfig {
     browserProfileRoot: string;
+    pollIntervalMs?: number;
+    maxWaitMs?: number;
 }
 /** Host defaults for the official service, credential references and private browser root. */
 export declare const openmaicConfig: z<StudentOpenmaicConfig>;
@@ -21,6 +23,10 @@ export declare class StudentOpenmaic extends Service {
     static Config: z<StudentOpenmaicConfig>;
     /** Verified account transport shared across Student conversations. */
     readonly connection: OpenmaicConnection;
+    /** Delay between classroom generation status reads. */
+    readonly pollIntervalMs: number;
+    /** Maximum wait for one native generation tool call. */
+    readonly maxWaitMs: number;
     /** Dedicated Chrome profile and process owned by this service. */
     readonly browser: OpenmaicBrowser;
     private readonly feedbackReaders;

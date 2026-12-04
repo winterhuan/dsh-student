@@ -206,6 +206,17 @@ function lessonHttpUrl(value) {
 }
 const httpLessonUrl = z.string().trim().max(2e3).refine((value) => lessonHttpUrl(value) !== void 0, "课堂地址需要是 http 或 https URL");
 const pollUrl = z.string().trim().max(500).refine((value) => value.startsWith("/") && !value.startsWith("//") || lessonHttpUrl(value) !== void 0, "轮询地址需要是相对路径或 http(s) URL");
+/** Maximum UTF-16 length of the complete outbound classroom requirement. */
+const COURSE_REQUIREMENT_LIMIT = 8e3;
+/** Official generation flags, sent only when explicitly supplied. */
+const courseGenerationOptionsSchema = z.object({
+	language: z.enum(["zh-CN", "en-US"]).optional(),
+	enableWebSearch: z.boolean().optional(),
+	enableImageGeneration: z.boolean().optional(),
+	enableVideoGeneration: z.boolean().optional(),
+	enableTTS: z.boolean().optional(),
+	agentMode: z.enum(["default", "generate"]).optional()
+}).strict();
 /** Validated interactive course saved in the protected database. */
 const lessonSchema = z.object({
 	id: lessonId,
@@ -219,7 +230,8 @@ const lessonSchema = z.object({
 	createdAt: stamp,
 	updatedAt: stamp,
 	title: z.string().trim().min(1).max(120),
-	requirement: z.string().trim().min(1).max(4e3),
+	requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT),
+	generationOptions: courseGenerationOptionsSchema.optional(),
 	subject: z.enum([
 		"chinese",
 		"math",
@@ -632,4 +644,4 @@ var OpenmaicConnection = class {
 	}
 };
 //#endregion
-export { snapshotRevisionSchema as _, lessonSchema as a, officialAnswerSchema as c, officialReviewSchema as d, officialRuntimePayloadSchema as f, pendingOpenmaicSchema as g, openmaicResponseSourceSchema as h, interactiveLessonsView as i, officialQuestionSchema as l, openmaicQuestionSchema as m, OpenmaicError as n, feedbackBindingSchema as o, officialRuntimeRecordSchema as p, boundedOpenmaicOperation as r, feedbackCheckpointSchema as s, OpenmaicConnection as t, officialResultSchema as u };
+export { openmaicResponseSourceSchema as _, courseGenerationOptionsSchema as a, feedbackBindingSchema as c, officialQuestionSchema as d, officialResultSchema as f, openmaicQuestionSchema as g, officialRuntimeRecordSchema as h, COURSE_REQUIREMENT_LIMIT as i, feedbackCheckpointSchema as l, officialRuntimePayloadSchema as m, OpenmaicError as n, interactiveLessonsView as o, officialReviewSchema as p, boundedOpenmaicOperation as r, lessonSchema as s, OpenmaicConnection as t, officialAnswerSchema as u, pendingOpenmaicSchema as v, snapshotRevisionSchema as y };

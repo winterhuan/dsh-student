@@ -41,6 +41,7 @@ async function fixture() {
   await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access' })
   await ctx.plugin(SessionQuery)
   await ctx.plugin(SkillRegistry)
+  ctx.provide('studentOpenmaic', { connection: { baseUrl: 'https://class.test' }, pollIntervalMs: 5000, maxWaitMs: 600000 })
   await ctx.plugin(JsonlPersistence, { root: join(cwd, 'history'), compression: 'zstd' })
   await ctx.plugin(AgentLoop, { agents: [] })
   const adapter = new Replies()
@@ -55,7 +56,8 @@ it('measures the added tool context against the same native first-turn request',
   const f = await fixture()
   await f.answer('Start learning.')
   const request = f.adapter.requests[0]!
-  expect(request.tools?.find(tool => tool.name === 'study_course')).toMatchSnapshot()
+  expect(request.tools?.filter(tool => ['study_course', 'openmaic_generate'].includes(tool.name))).toMatchSnapshot()
+  expect(request.messages.filter(message => message.role === 'system').flatMap(message => message.content)).toMatchSnapshot()
   const before = structuredClone(request.tools ?? []).filter(tool => tool.name !== 'study_course')
   const messages = request.messages.reduce((sum, message) => sum + estimateMessage(message), 0)
   const prior = messages + estimateToolsTokens({ tools: before } as never)

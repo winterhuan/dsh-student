@@ -1,9 +1,20 @@
 import { z } from 'zod';
+export { COURSE_REQUIREMENT_LIMIT } from '../openmaic.ts';
 import { OpenmaicConnection } from './connection.ts';
-/** Maximum UTF-16 length of the complete outbound classroom requirement. */
-export declare const COURSE_REQUIREMENT_LIMIT = 8000;
 /** Generation and continuation input with stable Student activity ownership. */
 export declare const generationRequestSchema: z.ZodObject<{
+    language: z.ZodOptional<z.ZodEnum<{
+        "zh-CN": "zh-CN";
+        "en-US": "en-US";
+    }>>;
+    enableWebSearch: z.ZodOptional<z.ZodBoolean>;
+    enableImageGeneration: z.ZodOptional<z.ZodBoolean>;
+    enableVideoGeneration: z.ZodOptional<z.ZodBoolean>;
+    enableTTS: z.ZodOptional<z.ZodBoolean>;
+    agentMode: z.ZodOptional<z.ZodEnum<{
+        default: "default";
+        generate: "generate";
+    }>>;
     learnerId: z.ZodString;
     termId: z.ZodString;
     blockId: z.ZodString;
@@ -17,18 +28,6 @@ export declare const generationRequestSchema: z.ZodObject<{
     }, z.core.$strip>>;
     jobId: z.ZodOptional<z.ZodString>;
     requirement: z.ZodOptional<z.ZodString>;
-    language: z.ZodOptional<z.ZodEnum<{
-        "zh-CN": "zh-CN";
-        "en-US": "en-US";
-    }>>;
-    enableWebSearch: z.ZodOptional<z.ZodBoolean>;
-    enableImageGeneration: z.ZodOptional<z.ZodBoolean>;
-    enableVideoGeneration: z.ZodOptional<z.ZodBoolean>;
-    enableTTS: z.ZodOptional<z.ZodBoolean>;
-    agentMode: z.ZodOptional<z.ZodEnum<{
-        default: "default";
-        generate: "generate";
-    }>>;
 }, z.core.$strict>;
 /** Generation input; a continuation does not need to resend the requirement. */
 export type OpenmaicGenerationRequest = z.infer<typeof generationRequestSchema>;

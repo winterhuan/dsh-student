@@ -1,4 +1,4 @@
-import { a as lessonSchema, f as officialRuntimePayloadSchema, l as officialQuestionSchema, m as openmaicQuestionSchema, n as OpenmaicError, o as feedbackBindingSchema, p as officialRuntimeRecordSchema, r as boundedOpenmaicOperation, s as feedbackCheckpointSchema, t as OpenmaicConnection } from "./connection-Bp9dBeRm.js";
+import { a as courseGenerationOptionsSchema, c as feedbackBindingSchema, d as officialQuestionSchema, g as openmaicQuestionSchema, h as officialRuntimeRecordSchema, i as COURSE_REQUIREMENT_LIMIT, l as feedbackCheckpointSchema, m as officialRuntimePayloadSchema, n as OpenmaicError, r as boundedOpenmaicOperation, s as lessonSchema, t as OpenmaicConnection } from "./connection-rdz2nb_g.js";
 import { chmod, lstat, mkdir } from "node:fs/promises";
 import { z } from "zod";
 import { createHash } from "node:crypto";
@@ -12,8 +12,6 @@ import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 //#region lib/types/openmaic/generation.js
 /** Durable generation transport identity is separate from agent-authored learning files. */
 const id = z.string().min(1).max(200);
-/** Maximum UTF-16 length of the complete outbound classroom requirement. */
-const COURSE_REQUIREMENT_LIMIT = 8e3;
 /** Generation and continuation input with stable Student activity ownership. */
 const generationRequestSchema = z.object({
 	learnerId: id,
@@ -29,12 +27,7 @@ const generationRequestSchema = z.object({
 	}).optional(),
 	jobId: id.optional(),
 	requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT).optional(),
-	language: z.enum(["zh-CN", "en-US"]).optional(),
-	enableWebSearch: z.boolean().optional(),
-	enableImageGeneration: z.boolean().optional(),
-	enableVideoGeneration: z.boolean().optional(),
-	enableTTS: z.boolean().optional(),
-	agentMode: z.enum(["default", "generate"]).optional()
+	...courseGenerationOptionsSchema.shape
 }).strict();
 const jobSchema = z.object({
 	learnerId: id,
@@ -936,6 +929,8 @@ var OpenmaicFeedback = class {
 /** Host OpenMAIC connection reuses DSH's protected credential provider. */
 /** Host defaults for the official service, credential references and private browser root. */
 const openmaicConfig = z$1.object({
+	pollIntervalMs: z$1.number().step(1).min(1e3).max(2147483647).default(5e3),
+	maxWaitMs: z$1.number().step(1).min(1e3).max(2147483647).default(6e5),
 	requestTimeoutMs: z$1.number().step(1).min(1).max(2147483647).default(3e4),
 	operationTimeoutMs: z$1.number().step(1).min(1).max(2147483647).default(12e4),
 	browserProfileRoot: z$1.string().default(""),
@@ -953,12 +948,18 @@ var StudentOpenmaic = class extends Service {
 	static Config = openmaicConfig;
 	/** Verified account transport shared across Student conversations. */
 	connection;
+	/** Delay between classroom generation status reads. */
+	pollIntervalMs;
+	/** Maximum wait for one native generation tool call. */
+	maxWaitMs;
 	/** Dedicated Chrome profile and process owned by this service. */
 	browser;
 	feedbackReaders = /* @__PURE__ */ new Map();
 	generations = /* @__PURE__ */ new Map();
 	constructor(ctx, config) {
 		super(ctx, "studentOpenmaic");
+		this.pollIntervalMs = config.pollIntervalMs ?? 5e3;
+		this.maxWaitMs = config.maxWaitMs ?? 6e5;
 		for (const ref of [
 			config.accountRef,
 			config.passwordRef,
@@ -1169,4 +1170,4 @@ let StudentOpenmaicPlayback = (() => {
 	};
 })();
 //#endregion
-export { openmaicEntityId as a, COURSE_REQUIREMENT_LIMIT as c, OpenmaicFeedback as i, OpenmaicGeneration as l, StudentOpenmaic as n, canonical as o, openmaicConfig as r, OpenmaicBrowser as s, StudentOpenmaicPlayback as t, generationRequestSchema as u };
+export { openmaicEntityId as a, OpenmaicGeneration as c, OpenmaicFeedback as i, generationRequestSchema as l, StudentOpenmaic as n, canonical as o, openmaicConfig as r, OpenmaicBrowser as s, StudentOpenmaicPlayback as t };

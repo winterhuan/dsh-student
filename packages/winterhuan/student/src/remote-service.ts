@@ -175,14 +175,14 @@ export class StudentRemote extends TypertRemoteService {
     const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation)
     const accepted = await admitCourse({ agent, signal }, request.requestId, hash, intent.generation, catalog.books)
     const { target } = intent.generation
-    const display = `${'unit' in target ? target.unit : lessons[0]!.title} · ${panelDisplay(intent)} · ${book.book.title} · study_course continue id=${accepted.id}`
+    const display = `${'unit' in target ? target.unit : lessons[0]!.title} · ${panelDisplay(intent)} · ${book.book.title} · openmaic_generate blockId=${accepted.id}`
     let requests = this.panelIntents.get(agent)
     if (!requests) { requests = new Map(); this.panelIntents.set(agent, requests) }
     const existing = requests.get(request.requestId)
     if (existing) { if (existing.hash !== hash) throw new Error('Student request identity already belongs to a different input.'); return existing.pending }
     const principal = principalOf(this.ctx.invocation)
     const pending = (async (): Promise<StudentPanelReply> => {
-      const content = [{ type: 'text' as const, text: display }]
+      const content = [{ type: 'text' as const, text: `${display}\n${intent.request}${intent.generation.requirement ? `\n用户要求：${intent.generation.requirement}` : ''}` }]
       signal.throwIfAborted()
       if (this.ctx.agents.get(sessionId) !== agent) throw new Error('The original session was closed during admission.')
       if (!admitted()) agent.followup(createUserMessage({ source: { kind: 'user', rpcId: request.requestId, studentRequestHash: hash, studentIntent: intent, ...(principal ? { principal } : {}) }, content }))

@@ -37,7 +37,7 @@ The profile layer adds the Student Host, Student mode, knowledge library and cou
 ### Generate and study a course
 
 1. Open the knowledge library, choose a lesson or unit, select its pages, and choose Generate interactive course. Optionally specify teaching goals, pacing or a question count.
-2. Student saves the request and source snapshot before generation. It uploads Markdown and page images separately from the teaching instructions. Official OpenMAIC owns the teaching sequence, interaction and rendering.
+2. Student saves the request and source snapshot before generation. It uploads Markdown and page images separately from the teaching instructions. The agent calls `openmaic_generate` with the course ID and teaching requirement. The tool waits for completion and returns the classroom link. Official OpenMAIC owns the teaching sequence, interaction and rendering.
 3. Use the course card to check generation, retry a failed request or open the ready classroom. Later visits reopen the same classroom. An upload failure or definite submission refusal can be retried on the same record; an unknown submission outcome blocks resubmission to avoid duplicate classrooms.
 4. After submitting answers in the classroom, choose View learning results. Student reads and saves original questions, answers, feedback and official grades. Ungraded answers and no submissions have separate displays. Repeated reads retain previous answers and update available official feedback.
 
@@ -47,7 +47,7 @@ No Student CLI, DSH address, draft file, additional course review, manual synchr
 
 In Plugins → Built-in plugin settings → Student → OpenMAIC authorization, save the account, password and access code. Blank fields retain saved values; secrets are not echoed into chat. Student uses the official service by default. Keep the account that owns existing classrooms.
 
-Credentials resolve through the profile’s DSH provider, using `OPEN_MAIC_USER`, `OPEN_MAIC_PASSWORD` and `OPEN_MAIC_ACCESS_CODE` by default. The Host renews expiring authorization and verifies the learner identity. `openmaic.requestTimeoutMs` defaults to 30,000 and `openmaic.operationTimeoutMs` to 120,000. Canceling local waiting does not cancel a remote job.
+Credentials resolve through the profile’s DSH provider, using `OPEN_MAIC_USER`, `OPEN_MAIC_PASSWORD` and `OPEN_MAIC_ACCESS_CODE` by default. The Host renews expiring authorization and verifies the learner identity. `openmaic.requestTimeoutMs` defaults to 30,000 and `openmaic.operationTimeoutMs` to 120,000. `openmaic.pollIntervalMs` defaults to 5,000 and `openmaic.maxWaitMs` to 600,000 for the generation tool. Canceling or timing out local waiting retains the remote job; repeat the same call to continue it.
 
 Opening a classroom uses a dedicated installed Chrome profile and the official login flow. A login challenge leaves that window available for the account owner. `openmaic.browserProfileRoot` defaults to `$DSH_HOME/student-openmaic-browser`, or `~/.dsh/student-openmaic-browser`.
 
@@ -105,15 +105,15 @@ On first use, cutover deletes old courses, answers, reviews and Student learning
 
 #### What the model sees
 
-Student exposes `study_course` with `list`, `read` and `continue`, plus the official plugin’s four tools and four skills. The package’s study skill contains only the generation workflow; it has no extra website skills, references or bundled textbooks. The Host uploads material and keeps credentials outside tool arguments.
+Student uses the official `openmaic_generate` description, generation parameters, prompt and text result, with a required `blockId` for the selected Student course. Its transport adds authenticated attachments and durable job storage. `study_course` only lists or reads courses. The study skill does not require teaching or display skills before generation. The original user requirements remain in the outgoing request when the agent adds instructions; combined instructions over 8,000 UTF-16 units are rejected without truncation. Optional generation flags are retained for retries.
 
 #### Token effect
 
-The fixed-density first-turn probe measures 173 tokens without `study_course` and 326 with it, an increase of 153. This isolates tool definition cost; it does not measure provider billing or a complete course.
+With the official tools loaded, the same fixed-density first-turn probe measures 1,413 tokens before the generation correction and 1,638 after it. The read-only `study_course` contributes 105 tokens. Restoring the official generation flags and prompt increases the total; these estimates do not measure provider billing or a complete course.
 
 #### KV Cache effect
 
-Skills load on demand and tools use ordinary DSH history. Student does not rewrite previous messages or launch a separate course-review model context.
+Skills load on demand and tools use ordinary DSH history. Student does not rewrite previous messages or launch a separate course-review model context. The textbook selection message includes the user’s requirements in model-visible text.
 
 ## Known Limitations and Deferred Work
 

@@ -3,15 +3,14 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { courseOperation } from './courses.ts'
 
-/** Register course authoring and recovery without exposing SQL or formal file mutation. */
+/** Register read-only course discovery for selected textbook generation. */
 export function registerCourseTool(ctx: Context): void {
   ctx.effect(() => ctx.tools.register(defineTool({
     name: 'study_course',
-    description: 'Generate an admitted textbook course. List or read the selection, then continue its id. The Host attaches the selected pages.',
+    description: 'Find saved textbook courses or read their selected material, user requirements and local generation state.',
     parameters: {
-      action: { type: 'string', required: true, enum: ['list', 'read', 'continue'], description: 'list finds courses; read returns saved state; continue starts or refreshes the same generation job.' },
+      action: { type: 'string', required: true, enum: ['list', 'read'], description: 'list finds courses; read returns the selection and saved state.' },
       id: { type: 'string', description: 'Course id from the textbook library.' },
-      requirement: { type: 'string', description: 'Teaching goal and user instructions for initial generation.' },
     },
     output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
     isConcurrencySafe: () => false,

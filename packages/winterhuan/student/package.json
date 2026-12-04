@@ -1,6 +1,6 @@
 {
   "name": "@winterhuan/dsh-student",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "description": "Textbook-based interactive OpenMAIC courses and saved official learning results",
   "type": "module",
   "license": "MIT",

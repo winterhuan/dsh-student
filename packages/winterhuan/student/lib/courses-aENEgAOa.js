@@ -1,4 +1,4 @@
-import { a as lessonSchema, l as officialQuestionSchema, n as OpenmaicError } from "./connection-Bp9dBeRm.js";
+import { a as courseGenerationOptionsSchema, d as officialQuestionSchema, i as COURSE_REQUIREMENT_LIMIT, n as OpenmaicError, s as lessonSchema } from "./connection-rdz2nb_g.js";
 import { link, lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -1451,7 +1451,8 @@ const commandSchema = z.object({
 		"results"
 	]),
 	id: z.string().min(1).max(160).optional(),
-	requirement: z.string().trim().min(1).max(4e3).optional()
+	requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT).optional(),
+	...courseGenerationOptionsSchema.shape
 }).strict();
 function courseRequests(store) {
 	return (store?.interactiveCards() ?? []).map((row) => requestSchema.parse(JSON.parse(String(row.admission))));
@@ -1621,12 +1622,20 @@ async function courseOperation(exec, raw) {
 			return z.json().parse({ answers });
 		}
 		if (lesson.status === "ready") return z.json().parse(lesson);
-		if (command.requirement && lesson.jobId && command.requirement !== lesson.requirement) throw new Error("This course already has a generation job.");
-		const requirement = command.requirement ?? lesson.requirement;
+		const original = request.selection.requirement;
+		const requirement = command.requirement === void 0 || command.requirement === lesson.requirement ? lesson.requirement : original && !command.requirement.includes(original) ? `用户要求：\n${original}\n\n制课说明：\n${command.requirement}` : command.requirement;
+		const { action: _action, id: _id, requirement: _requirement, ...flags } = command;
+		const generationOptions = courseGenerationOptionsSchema.parse({
+			...lesson.generationOptions,
+			...flags
+		});
+		lessonSchema.shape.requirement.parse(requirement);
+		if (lesson.jobId && (requirement !== lesson.requirement || JSON.stringify(generationOptions) !== JSON.stringify(lesson.generationOptions ?? {}))) throw new Error("This course already has a generation job. Resume with the original instructions and options.");
 		try {
 			const result = await provider.generation(workspace).run({
 				...owner,
 				...lesson.jobId && lesson.status !== "failed" ? { jobId: lesson.jobId } : {
+					...generationOptions,
 					requirement,
 					material: {
 						filename: request.title.slice(0, 100) + ".md",
@@ -1642,6 +1651,7 @@ async function courseOperation(exec, raw) {
 				...lesson,
 				...owner,
 				requirement,
+				generationOptions,
 				status: result.status,
 				jobId: result.jobId,
 				classroomId: result.classroomId,
@@ -1656,6 +1666,7 @@ async function courseOperation(exec, raw) {
 			store.saveInteractive(request.id, "lesson", {
 				...lesson,
 				requirement,
+				generationOptions,
 				error: String(error instanceof Error ? error.message : error).slice(0, 500)
 			});
 			throw error;

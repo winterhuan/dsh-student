@@ -11,6 +11,8 @@ import { OpenmaicFeedback } from "./feedback.js";
 import { OpenmaicGeneration } from "./generation.js";
 /** Host defaults for the official service, credential references and private browser root. */
 export const openmaicConfig = z.object({
+    pollIntervalMs: z.number().step(1).min(1000).max(2_147_483_647).default(5000),
+    maxWaitMs: z.number().step(1).min(1000).max(2_147_483_647).default(600000),
     requestTimeoutMs: z.number().step(1).min(1).max(2_147_483_647).default(30000),
     operationTimeoutMs: z.number().step(1).min(1).max(2_147_483_647).default(120000),
     browserProfileRoot: z.string().default(''),
@@ -28,12 +30,18 @@ export class StudentOpenmaic extends Service {
     static Config = openmaicConfig;
     /** Verified account transport shared across Student conversations. */
     connection;
+    /** Delay between classroom generation status reads. */
+    pollIntervalMs;
+    /** Maximum wait for one native generation tool call. */
+    maxWaitMs;
     /** Dedicated Chrome profile and process owned by this service. */
     browser;
     feedbackReaders = new Map();
     generations = new Map();
     constructor(ctx, config) {
         super(ctx, 'studentOpenmaic');
+        this.pollIntervalMs = config.pollIntervalMs ?? 5000;
+        this.maxWaitMs = config.maxWaitMs ?? 600000;
         for (const ref of [config.accountRef, config.passwordRef, config.accessCodeRef, config.tokenRef])
             if (ref)
                 credentialRef(ref);

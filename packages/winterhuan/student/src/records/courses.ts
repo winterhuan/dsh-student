@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { TextbookStore } from '../textbooks/store.ts'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { workspaceStudyFiles } from '../files/application.ts'
-import { lessonSchema } from '../openmaic.ts'
+import { COURSE_REQUIREMENT_LIMIT, courseGenerationOptionsSchema, lessonSchema } from '../openmaic.ts'
 import { officialQuestionSchema } from '../openmaic/feedback-schema.ts'
 import { OpenmaicError } from '../openmaic/connection.ts'
 import { knowledgeGenerationSchema, type KnowledgeGeneration, type KnowledgeBook } from '../knowledge/schema.ts'
@@ -18,7 +18,7 @@ type Execution = Pick<ToolExecution, 'agent' | 'signal'>
 const requestSchema = z.object({ id: z.string(), requestId: z.string(), hash: z.string(), sessionId: z.string(), learnerId: z.string(), termId: z.string(), selection: knowledgeGenerationSchema, title: z.string(), subject: z.enum(['math', 'chinese', 'english']), sourcePath: z.string(), sourceHash: z.string(), lessonId: z.string().optional(), createdAt: z.number() }).strict()
 /** Persisted admission is visible before any model output or external submission. */
 export type CourseRequest = z.infer<typeof requestSchema>
-const commandSchema = z.object({ action: z.enum(['list', 'read', 'continue', 'results']), id: z.string().min(1).max(160).optional(), requirement: z.string().trim().min(1).max(4000).optional() }).strict()
+const commandSchema = z.object({ action: z.enum(['list', 'read', 'continue', 'results']), id: z.string().min(1).max(160).optional(), requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT).optional(), ...courseGenerationOptionsSchema.shape }).strict()
 /** Course generation actions and the UI-only result read. */
 export type CourseCommand = z.infer<typeof commandSchema>
 export function courseRequests(store: StudentRecordStore | undefined): CourseRequest[] {
@@ -117,15 +117,20 @@ export async function courseOperation(exec: Execution, raw: CourseCommand): Prom
       return z.json().parse({ answers })
     }
     if (lesson.status === 'ready') return z.json().parse(lesson)
-    if (command.requirement && lesson.jobId && command.requirement !== lesson.requirement) throw new Error('This course already has a generation job.')
-    const requirement = command.requirement ?? lesson.requirement
+    const original = request.selection.requirement
+    const requirement = command.requirement === undefined || command.requirement === lesson.requirement ? lesson.requirement
+      : original && !command.requirement.includes(original) ? `用户要求：\n${original}\n\n制课说明：\n${command.requirement}` : command.requirement
+    const { action: _action, id: _id, requirement: _requirement, ...flags } = command
+    const generationOptions = courseGenerationOptionsSchema.parse({ ...lesson.generationOptions, ...flags })
+    lessonSchema.shape.requirement.parse(requirement)
+    if (lesson.jobId && (requirement !== lesson.requirement || JSON.stringify(generationOptions) !== JSON.stringify(lesson.generationOptions ?? {}))) throw new Error('This course already has a generation job. Resume with the original instructions and options.')
     try {
-      const result = await provider.generation(workspace).run({ ...owner, ...(lesson.jobId && lesson.status !== 'failed' ? { jobId: lesson.jobId } : { requirement, material: { filename: request.title.slice(0, 100) + '.md', text: String(row.source), images: z.array(z.object({ filename: z.string(), data: z.string() })).parse(JSON.parse(String(row.images ?? '[]'))) } }) }, exec.signal)
-      const updated = lessonSchema.parse({ ...lesson, ...owner, requirement, status: result.status, jobId: result.jobId, classroomId: result.classroomId, url: result.url, learnerKey: result.learnerKey, error: result.status === 'failed' ? '课堂生成失败，可重试。' : undefined, updatedAt: new Date().toISOString() })
+      const result = await provider.generation(workspace).run({ ...owner, ...(lesson.jobId && lesson.status !== 'failed' ? { jobId: lesson.jobId } : { ...generationOptions, requirement, material: { filename: request.title.slice(0, 100) + '.md', text: String(row.source), images: z.array(z.object({ filename: z.string(), data: z.string() })).parse(JSON.parse(String(row.images ?? '[]'))) } }) }, exec.signal)
+      const updated = lessonSchema.parse({ ...lesson, ...owner, requirement, generationOptions, status: result.status, jobId: result.jobId, classroomId: result.classroomId, url: result.url, learnerKey: result.learnerKey, error: result.status === 'failed' ? '课堂生成失败，可重试。' : undefined, updatedAt: new Date().toISOString() })
       store.saveInteractive(request.id, 'lesson', updated)
       return z.json().parse(JSON.parse(JSON.stringify(updated)))
     } catch (error) {
-      store.saveInteractive(request.id, 'lesson', { ...lesson, requirement, error: String(error instanceof Error ? error.message : error).slice(0, 500) })
+      store.saveInteractive(request.id, 'lesson', { ...lesson, requirement, generationOptions, error: String(error instanceof Error ? error.message : error).slice(0, 500) })
       throw error
     }
   })

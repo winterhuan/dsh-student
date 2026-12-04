@@ -212,7 +212,7 @@ let StudentRemote = (() => {
             const { book, lessons } = selectedGenerationScope(catalog.books, intent.generation);
             const accepted = await admitCourse({ agent, signal }, request.requestId, hash, intent.generation, catalog.books);
             const { target } = intent.generation;
-            const display = `${'unit' in target ? target.unit : lessons[0].title} · ${panelDisplay(intent)} · ${book.book.title} · study_course continue id=${accepted.id}`;
+            const display = `${'unit' in target ? target.unit : lessons[0].title} · ${panelDisplay(intent)} · ${book.book.title} · openmaic_generate blockId=${accepted.id}`;
             let requests = this.panelIntents.get(agent);
             if (!requests) {
                 requests = new Map();
@@ -226,7 +226,7 @@ let StudentRemote = (() => {
             }
             const principal = principalOf(this.ctx.invocation);
             const pending = (async () => {
-                const content = [{ type: 'text', text: display }];
+                const content = [{ type: 'text', text: `${display}\n${intent.request}${intent.generation.requirement ? `\n用户要求：${intent.generation.requirement}` : ''}` }];
                 signal.throwIfAborted();
                 if (this.ctx.agents.get(sessionId) !== agent)
                     throw new Error('The original session was closed during admission.');

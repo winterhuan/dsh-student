@@ -1,6 +1,6 @@
-import { a as applicationStudyFiles, c as knowledgeGenerationSchema, d as TextbookStore, f as TextbookError, h as uploadSchema, i as selectedGenerationScope, l as knowledgeIndexSchema, m as textbookId, n as courseOperation, o as StudentRecordStore, p as textbookCommand, r as readKnowledge, s as recordHash, t as admitCourse, u as termSettingsSchema } from "./courses-C54VQQ3l.js";
-import { a as lessonSchema, i as interactiveLessonsView } from "./connection-Bp9dBeRm.js";
-import { n as StudentOpenmaic, o as canonical, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-BMkqi7js.js";
+import { a as applicationStudyFiles, c as knowledgeGenerationSchema, d as TextbookStore, f as TextbookError, h as uploadSchema, i as selectedGenerationScope, l as knowledgeIndexSchema, m as textbookId, n as courseOperation, o as StudentRecordStore, p as textbookCommand, r as readKnowledge, s as recordHash, t as admitCourse, u as termSettingsSchema } from "./courses-aENEgAOa.js";
+import { o as interactiveLessonsView, s as lessonSchema } from "./connection-rdz2nb_g.js";
+import { n as StudentOpenmaic, o as canonical, r as openmaicConfig, t as StudentOpenmaicPlayback } from "./playback-qqc_1nZ4.js";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { defineTool } from "@deepseek-ai/dsh-tools";
@@ -9,13 +9,13 @@ import sharp from "sharp";
 import { X509Certificate, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
+import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { Service } from "@deepseek-ai/cordis";
 import { credentialKey, credentialRef } from "@deepseek-ai/dsh-credentials";
 import z$1 from "@deepseek-ai/schemastery";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
 import { Remote, RemoteError, TypertRemoteService, principalOf } from "@deepseek-ai/dsh-typert-protocol";
 import Include from "@deepseek-ai/cordis-plugin-include";
-import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { brandNumber, brandString } from "@deepseek-ai/dsh-brand";
 import { createServer } from "node:https";
 import { isIP } from "node:net";
@@ -2485,7 +2485,7 @@ let StudentRemote = (() => {
 				signal
 			}, request.requestId, hash, intent.generation, catalog.books);
 			const { target } = intent.generation;
-			const display = `${"unit" in target ? target.unit : lessons[0].title} · ${panelDisplay(intent)} · ${book.book.title} · study_course continue id=${accepted.id}`;
+			const display = `${"unit" in target ? target.unit : lessons[0].title} · ${panelDisplay(intent)} · ${book.book.title} · openmaic_generate blockId=${accepted.id}`;
 			let requests = this.panelIntents.get(agent);
 			if (!requests) {
 				requests = /* @__PURE__ */ new Map();
@@ -2500,7 +2500,7 @@ let StudentRemote = (() => {
 			const pending = (async () => {
 				const content = [{
 					type: "text",
-					text: display
+					text: `${display}\n${intent.request}${intent.generation.requirement ? `\n用户要求：${intent.generation.requirement}` : ""}`
 				}];
 				signal.throwIfAborted();
 				if (this.ctx.agents.get(sessionId) !== agent) throw new Error("The original session was closed during admission.");

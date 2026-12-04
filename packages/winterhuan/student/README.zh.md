@@ -37,7 +37,7 @@ dsh plugin --profile student-preview add ./packages/winterhuan/student
 ### 生成并学习课程
 
 1. 打开知识库，选择课文或单元、勾选页码，点击「生成互动课程」。可补充教学目标、节奏或检验题数。
-2. Student 先保存请求和材料快照，再将 Markdown 正文与页图作为附件上传，教学要求单独提交。官方 OpenMAIC 负责教学步骤、互动和呈现。
+2. Student 先保存请求和材料快照，再将 Markdown 正文与页图作为附件上传，教学要求单独提交。Agent 将课程 ID 和教学要求传给 `openmaic_generate`，工具等待生成完成并返回课堂链接。官方 OpenMAIC 负责教学步骤、互动和呈现。
 3. 在课程卡片查询生成进度、重试失败请求或打开已就绪课堂。以后仍打开同一课堂。附件失败或明确提交拒绝可沿原记录重试；提交结果未知时阻止重交，以免生成重复课堂。
 4. 在课堂提交回答后，点击「查看学习结果」。Student 读取并保存原题、原回答、反馈和官方评分。「未评分」与「暂无学习结果」分别显示。重复读取保留已有回答，并更新可用的官方反馈。
 
@@ -47,7 +47,7 @@ dsh plugin --profile student-preview add ./packages/winterhuan/student
 
 在「插件 → 内置插件配置 → Student → OpenMAIC 授权」保存账号、密码和 accessCode。留空保留已保存值，凭据不回显到对话。Student 默认使用官方服务；保留已有课堂所属账号。
 
-凭据通过 profile 的 DSH provider 解析，默认引用 `OPEN_MAIC_USER`、`OPEN_MAIC_PASSWORD` 和 `OPEN_MAIC_ACCESS_CODE`。Host 自动续期并核对学习者身份。`openmaic.requestTimeoutMs` 默认 30,000，`openmaic.operationTimeoutMs` 默认 120,000。取消本地等待不会取消远端任务。
+凭据通过 profile 的 DSH provider 解析，默认引用 `OPEN_MAIC_USER`、`OPEN_MAIC_PASSWORD` 和 `OPEN_MAIC_ACCESS_CODE`。Host 自动续期并核对学习者身份。`openmaic.requestTimeoutMs` 默认 30,000，`openmaic.operationTimeoutMs` 默认 120,000。`openmaic.pollIntervalMs` 默认 5,000，生成工具的 `openmaic.maxWaitMs` 默认 600,000。取消本地等待或等待超时会保留远端任务；用原参数再次调用即可继续。
 
 打开课堂使用已安装 Chrome 的独立 profile 和官方登录流程。遇到登录挑战时保留窗口供账号所有者处理。`openmaic.browserProfileRoot` 默认是 `$DSH_HOME/student-openmaic-browser`，未设置 DSH_HOME 时为 `~/.dsh/student-openmaic-browser`。
 
@@ -105,15 +105,15 @@ dsh plugin --profile student-preview add ./packages/winterhuan/student
 
 #### 模型可见内容
 
-Student 提供 `study_course` 的 `list`、`read`、`continue`，以及官方插件的四个工具和四个技能。随包 study 技能仅描述制课流程，不含额外官网技能、references 或教材。Host 上传材料，凭据不进入工具参数。
+Student 沿用官方 `openmaic_generate` 的说明、生成参数、提示词和文本结果，增加必填的 `blockId` 关联选定的 Student 课程。传输适配负责鉴权附件和任务持久化。`study_course` 只列出或读取课程。study 技能不要求在制课前加载教学或展示技能。Agent 补充说明时，用户原要求仍完整保留在发出的请求中；合并指令超过 8,000 个 UTF-16 单元会报错，不会截断。可选生成参数会保存并用于重试。
 
 #### Token 影响
 
-固定密度首轮探针测得：不含 `study_course` 为 173 tokens，加入后为 326，增加 153。这只衡量工具定义成本，不代表提供方计费或整课成本。
+在加载官方工具的同一固定密度首轮探针中，制课修正前为 1,413 tokens，修正后为 1,638；只读 `study_course` 占 105。恢复官方生成参数和提示词使总量增加；估算不代表提供方计费或整课成本。
 
 #### KV Cache 影响
 
-技能按需加载，工具使用普通 DSH 历史。Student 不重写已有消息，也不启动独立的课程复核模型上下文。
+技能按需加载，工具使用普通 DSH 历史。Student 不重写已有消息，也不启动独立的课程复核模型上下文。教材选页消息会将用户要求写入模型可见正文。
 
 ## 已知限制与待办
 

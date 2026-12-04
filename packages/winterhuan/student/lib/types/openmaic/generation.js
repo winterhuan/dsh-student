@@ -1,12 +1,12 @@
 /** Durable generation transport identity is separate from agent-authored learning files. */
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { COURSE_REQUIREMENT_LIMIT, courseGenerationOptionsSchema } from "../openmaic.js";
+export { COURSE_REQUIREMENT_LIMIT } from "../openmaic.js";
 import { boundedOpenmaicOperation, OpenmaicError } from "./connection.js";
 const id = z.string().min(1).max(200);
-/** Maximum UTF-16 length of the complete outbound classroom requirement. */
-export const COURSE_REQUIREMENT_LIMIT = 8000;
 /** Generation and continuation input with stable Student activity ownership. */
-export const generationRequestSchema = z.object({ learnerId: id, termId: id, blockId: id, material: z.object({ filename: z.string().min(1).max(200), text: z.string().min(1), images: z.array(z.object({ filename: z.string().min(1).max(200), data: z.string().min(1) })).max(20).optional() }).optional(), jobId: id.optional(), requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT).optional(), language: z.enum(['zh-CN', 'en-US']).optional(), enableWebSearch: z.boolean().optional(), enableImageGeneration: z.boolean().optional(), enableVideoGeneration: z.boolean().optional(), enableTTS: z.boolean().optional(), agentMode: z.enum(['default', 'generate']).optional() }).strict();
+export const generationRequestSchema = z.object({ learnerId: id, termId: id, blockId: id, material: z.object({ filename: z.string().min(1).max(200), text: z.string().min(1), images: z.array(z.object({ filename: z.string().min(1).max(200), data: z.string().min(1) })).max(20).optional() }).optional(), jobId: id.optional(), requirement: z.string().trim().min(1).max(COURSE_REQUIREMENT_LIMIT).optional(), ...courseGenerationOptionsSchema.shape }).strict();
 const jobSchema = z.object({ learnerId: id, termId: id, blockId: id, learnerKey: id, baseUrl: z.string(), requirementHash: z.string(), status: z.enum(['starting', 'generating', 'ready', 'failed']), jobId: id.optional(), pollUrl: z.string().optional(), classroomId: id.optional(), url: z.string().optional() }).strict();
 function object(value) { const parsed = z.record(z.string(), z.unknown()).safeParse(value); if (!parsed.success)
     throw new OpenmaicError('invalid-response'); return parsed.data; }
